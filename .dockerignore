@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+legacy
+backups
+docs
+*.md
+.env
+.env.*
+!.env.example

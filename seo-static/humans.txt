@@ -1,0 +1,10 @@
+/* TEAM */
+Publisher: Elvoroz
+Site: https://elvoroz.com
+Contact: contact@elvoroz.com
+Location: India
+
+/* SITE */
+Languages: English, Hindi, Marathi, Punjabi, Gujarati, Bengali
+Standards: HTML5, CSS3, WCAG 2.2 AA (target)
+Components: Next.js, React, TypeScript, MongoDB

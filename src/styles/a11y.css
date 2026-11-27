@@ -1,0 +1,304 @@
+/*
+ * Accessibility: floating button, settings panel, and the document-level
+ * overrides driven by data-a11y-* attributes on <html> (see lib/client/a11y.ts).
+ */
+
+/* ── Overrides ────────────────────────────────────────── */
+:root[data-a11y-lh="relaxed"] body { line-height: 1.8; }
+:root[data-a11y-lh="loose"] body { line-height: 2.05; }
+:root[data-a11y-lh="relaxed"] .th-stage { --stage-lh: 2.15; }
+:root[data-a11y-lh="loose"] .th-stage { --stage-lh: 2.45; }
+:root[data-a11y-lh] p, :root[data-a11y-lh] li { margin-bottom: 0.9em; }
+
+:root[data-a11y-ls="wide"] body { letter-spacing: 0.035em; word-spacing: 0.14em; }
+:root[data-a11y-ls="wide"] .th-stage-inner { letter-spacing: 0.06em; word-spacing: 0.2em; }
+
+:root[data-a11y-font="lexend"] {
+  --th-font-ui: "Lexend Variable", "Noto Sans Devanagari Variable", system-ui, sans-serif;
+  --th-font-display: "Lexend Variable", "Noto Sans Devanagari Variable", system-ui, sans-serif;
+}
+:root[data-a11y-font="dyslexic"] {
+  --th-font-ui: "OpenDyslexic", "Noto Sans Devanagari Variable", "Comic Sans MS", sans-serif;
+  --th-font-display: "OpenDyslexic", "Noto Sans Devanagari Variable", "Comic Sans MS", sans-serif;
+  --th-font-type: "OpenDyslexic", "Noto Sans Devanagari Variable", monospace;
+}
+:root[data-a11y-font="dyslexic"] body { letter-spacing: -0.05em; word-spacing: -0.05em; }
+:root[data-a11y-font="dyslexic"][data-a11y-ls="wide"] body { letter-spacing: 0.01em; }
+
+/* Large text: compact header so nothing wraps or spills sideways. */
+:root[data-a11y-big] .th-header-search-text,
+:root[data-a11y-big] .th-header-search-kbd { display: none; }
+:root[data-a11y-big] .th-header-search { width: 40px; min-width: 0; padding: 0; justify-content: center; }
+@media (max-width: 1700px) {
+  :root[data-a11y-big] .th-header-link { font-size: 0; gap: 0; padding-inline: 0.6rem; }
+  :root[data-a11y-big] .th-header-link svg { width: 22px; height: 22px; }
+}
+
+/* High contrast keeps the palette but pushes text and borders to the extremes. */
+:root[data-a11y-contrast="high"] {
+  --th-text: #000;
+  --th-text-2: #1a1f33;
+  --th-text-3: #2f3650;
+  --th-pending: #4a5272;
+  --th-line: #6b7591;
+  --th-line-strong: #2a3150;
+  --th-bg: #f6f8fc;
+  --th-bg-raised: #fff;
+  --th-indigo: #1a2aa0;
+  --th-ribbon: #a8001c;
+  --th-leaf: #00663d;
+}
+:root.dark[data-a11y-contrast="high"] {
+  --th-text: #fff;
+  --th-text-2: #e6eaff;
+  --th-text-3: #c7cdea;
+  --th-pending: #a9b1d4;
+  --th-line: #8c97c4;
+  --th-line-strong: #c9d0f0;
+  --th-bg: #000;
+  --th-bg-raised: #0b1020;
+  --th-bg-sunken: #000;
+  --th-indigo: #b7c0ff;
+  --th-ribbon: #ff9aa8;
+  --th-leaf: #7ff0c0;
+}
+
+/* Colour-blind safe: blue = right, orange = wrong (also keeps the wavy underline). */
+:root[data-a11y-colorsafe] {
+  --th-ribbon: #c75a00;
+  --th-ribbon-soft: #ffe6cc;
+  --th-leaf: #1f5fd1;
+  --th-leaf-soft: #dce8ff;
+}
+:root.dark[data-a11y-colorsafe] {
+  --th-ribbon: #ffa24d;
+  --th-ribbon-soft: #47300f;
+  --th-leaf: #7fb2ff;
+  --th-leaf-soft: #172a4d;
+}
+
+:root[data-a11y-links] main a:not(.th-btn, .th-chip, .th-gamecard, .th-examcard, .th-drill-card, .th-tabbar-link, .th-header-link),
+:root[data-a11y-links] .th-footer a { text-decoration: underline; text-decoration-thickness: 2px; }
+
+:root[data-a11y-focus] :focus-visible {
+  outline: 4px solid var(--th-marigold);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--th-indigo) 55%, transparent);
+}
+
+:root[data-a11y-targets] .th-btn { min-height: 52px; padding-inline: 1.25rem; }
+:root[data-a11y-targets] .th-chip { min-height: 44px; padding-inline: 1rem; }
+:root[data-a11y-targets] .th-icon-btn { min-width: 48px; min-height: 48px; }
+
+:root[data-a11y-motion="reduce"] *,
+:root[data-a11y-motion="reduce"] *::before,
+:root[data-a11y-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* ── Floating button ──────────────────────────────────── */
+.th-a11y-fab {
+  position: fixed;
+  z-index: 70;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, #fff 30%, var(--th-indigo));
+  background: var(--th-indigo);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--th-indigo) 70%, transparent), 0 2px 6px rgb(0 0 0 / 20%);
+  transition: transform 0.2s var(--th-ease), opacity 0.2s, background 0.15s;
+}
+.th-a11y-fab:hover { background: var(--th-indigo-strong); transform: scale(1.06); }
+:root.dark .th-a11y-fab { color: #0b1020; }
+.th-a11y-fab[aria-expanded="true"] { transform: rotate(-12deg) scale(1.04); }
+/* fades away while you type so it never covers the passage */
+.th-a11y-fab.is-quiet { opacity: 0.35; transform: scale(0.82); }
+.th-a11y-fab.is-quiet:hover, .th-a11y-fab.is-quiet:focus-visible { opacity: 1; transform: none; }
+
+@media (max-width: 860px) {
+  .th-a11y-fab { bottom: calc(var(--th-tabbar-h) + env(safe-area-inset-bottom) + 0.75rem); width: 46px; height: 46px; }
+}
+
+/* ── Dialog ───────────────────────────────────────────── */
+.th-a11y-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgb(8 12 28 / 45%);
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: 1rem;
+  animation: th-a11y-fade 0.18s var(--th-ease);
+}
+.th-a11y-dialog {
+  width: min(30rem, 100%);
+  max-height: min(48rem, calc(100dvh - 2rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--th-bg-raised);
+  color: var(--th-text);
+  border: 1px solid var(--th-line);
+  border-radius: var(--th-r-stage);
+  box-shadow: 0 30px 70px -20px rgb(0 0 0 / 55%);
+  animation: th-a11y-rise 0.24s var(--th-ease);
+}
+.th-a11y-dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.1rem 0.75rem;
+  background: var(--th-bg-raised);
+  border-bottom: 1px solid var(--th-line);
+}
+.th-a11y-dialog-head h2 { margin: 0; font-size: var(--th-fs-xl); display: flex; gap: 0.5rem; align-items: center; }
+@keyframes th-a11y-fade { from { opacity: 0; } }
+@keyframes th-a11y-rise { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+
+@media (max-width: 600px) {
+  .th-a11y-backdrop { padding: 0; align-items: flex-end; }
+  .th-a11y-dialog { width: 100%; max-height: 88dvh; border-radius: var(--th-r-stage) var(--th-r-stage) 0 0; padding-bottom: env(safe-area-inset-bottom); }
+}
+
+/* ── Panel ────────────────────────────────────────────── */
+.th-a11y-panel { display: grid; gap: 0.25rem; padding: 0.5rem 1.1rem 1.1rem; }
+.th-a11y-panel:not(.is-compact) { padding: 0; gap: 1rem; }
+.th-a11y-group { display: grid; gap: 0.7rem; padding: 0.9rem 0; border-bottom: 1px solid var(--th-line); }
+.th-a11y-panel:not(.is-compact) .th-a11y-group { padding: 1.1rem 1.2rem; border: 1px solid var(--th-line); border-radius: var(--th-r-panel); background: var(--th-bg-raised); }
+.th-a11y-h { margin: 0; font: 700 var(--th-fs-md) / 1.2 var(--th-font-display); display: flex; gap: 0.5rem; align-items: center; color: var(--th-text); }
+.th-a11y-h svg { color: var(--th-indigo); }
+
+.th-a11y-size { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 0.6rem; }
+.th-a11y-size-btn { border: 1px solid var(--th-line); border-radius: 50%; }
+.th-a11y-size-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.th-a11y-size-val { min-width: 3.4em; text-align: right; font: 700 var(--th-fs-md) / 1 var(--th-font-type); font-variant-numeric: tabular-nums; }
+.th-a11y-range { width: 100%; accent-color: var(--th-indigo); height: 28px; cursor: pointer; }
+.th-a11y-preview {
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--th-r-control);
+  background: var(--th-bg-sunken);
+  color: var(--th-text);
+  font-size: var(--th-fs-md);
+}
+
+.th-a11y-row { display: grid; gap: 0.4rem; }
+.th-a11y-label { display: inline-flex; gap: 0.35rem; align-items: center; font-weight: 600; font-size: var(--th-fs-sm); color: var(--th-text-2); }
+.th-a11y-seg { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.25rem; border-radius: 12px; background: var(--th-bg-sunken); }
+.th-a11y-seg-btn {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 38px;
+  padding: 0.35rem 0.7rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--th-text-2);
+  font: 600 var(--th-fs-sm) / 1.1 var(--th-font-ui);
+  cursor: pointer;
+}
+.th-a11y-seg-btn:hover { color: var(--th-text); }
+.th-a11y-seg-btn[aria-checked="true"] { background: var(--th-bg-raised); color: var(--th-indigo); box-shadow: 0 1px 3px rgb(0 0 0 / 14%); }
+/* preview each font option in its own face */
+.th-a11y-seg[aria-label="Font"] .th-a11y-seg-btn:nth-child(2) { font-family: "Lexend Variable", sans-serif; }
+.th-a11y-seg[aria-label="Font"] .th-a11y-seg-btn:nth-child(3) { font-family: "OpenDyslexic", sans-serif; font-size: 0.8em; }
+
+.th-a11y-toggles { display: grid; gap: 0.35rem; }
+.th-a11y-toggle {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--th-r-control);
+  cursor: pointer;
+}
+.th-a11y-toggle:hover { background: var(--th-bg-sunken); }
+.th-a11y-toggle-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--th-indigo-soft); color: var(--th-indigo); }
+.th-a11y-toggle-text { display: grid; gap: 0.1rem; min-width: 0; }
+.th-a11y-toggle-text strong { font-size: var(--th-fs-sm); }
+.th-a11y-toggle-text span { font-size: var(--th-fs-xs); color: var(--th-text-3); }
+
+.th-a11y-switch {
+  appearance: none;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--th-line-strong);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.th-a11y-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+  transition: transform 0.18s var(--th-ease);
+}
+.th-a11y-switch:checked { background: var(--th-indigo); }
+.th-a11y-switch:checked::after { transform: translateX(20px); }
+
+.th-a11y-note { margin: 0; font-size: var(--th-fs-xs); color: var(--th-text-3); }
+.th-a11y-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; padding-top: 0.9rem; }
+.th-a11y-panel:not(.is-compact) .th-a11y-foot { padding-top: 0; }
+.th-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ── Reading guide ────────────────────────────────────── */
+.th-a11y-guide {
+  position: fixed;
+  z-index: 65;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 44px;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--th-marigold) 16%, transparent);
+  border-block: 2px solid color-mix(in srgb, var(--th-marigold) 55%, transparent);
+  transform: translateY(-200px);
+  mix-blend-mode: multiply;
+}
+:root.dark .th-a11y-guide { mix-blend-mode: screen; }
+
+/* Inline "accessibility" link-buttons used around the site */
+.th-a11y-inline { display: inline-flex; align-items: center; gap: 0.4rem; }
+/* A button that reads like an inline link (opens a dialog rather than navigating) */
+.th-linkbtn { display: inline; padding: 0; border: 0; background: none; color: var(--th-indigo); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.th-linkbtn:hover { color: var(--th-indigo-strong); }
+
+/* Very large text on phones: keep the header and test toolbar inside the screen */
+:root[data-a11y-big] .th-test > *,
+:root[data-a11y-big] .th-main > * { min-width: 0; }
+@media (max-width: 600px) {
+  :root[data-a11y-big] .th-logo-name { display: none; }
+  :root[data-a11y-big] .th-header-actions { gap: 0.15rem; }
+  :root[data-a11y-big] .th-test-summary { flex-wrap: wrap; }
+  :root[data-a11y-big] .th-test-summary-text { flex-basis: 100%; order: 3; }
+  :root[data-a11y-big] .th-live-item { flex-wrap: wrap; }
+}
+/* Large text: let buttons and chips wrap instead of pushing past the screen */
+:root[data-a11y-big] .th-btn,
+:root[data-a11y-big] .th-chip { white-space: normal; max-width: 100%; text-align: center; height: auto; }
+:root[data-a11y-big] .th-examcard,
+:root[data-a11y-big] .th-examcard * { min-width: 0; overflow-wrap: anywhere; }

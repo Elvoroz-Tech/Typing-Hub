@@ -1,0 +1,61 @@
+{
+  "name": "typinghub",
+  "version": "2.3.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "docker:up": "docker compose up -d --build",
+    "docker:backup-now": "docker compose run --rm backup bash /scripts/backup-once.sh",
+    "test": "node --conditions=react-server --import tsx --test tests/*.test.ts",
+    "content:check": "tsx scripts/content-check.ts",
+    "test:e2e": "playwright test",
+    "seo:export": "tsx --conditions=react-server scripts/seo-export.ts"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/lexend": "^5.3.0",
+    "@fontsource-variable/noto-sans-bengali": "^5.3.0",
+    "@fontsource-variable/noto-sans-devanagari": "^5.3.0",
+    "@fontsource-variable/noto-sans-gujarati": "^5.3.0",
+    "@fontsource-variable/noto-sans-gurmukhi": "^5.3.0",
+    "@fontsource/atkinson-hyperlegible-mono": "^5.3.0",
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.0",
+    "@fontsource/opendyslexic": "^5.3.0",
+    "@sendgrid/mail": "^8.1.6",
+    "bcryptjs": "^3.0.3",
+    "cloudinary": "^2.11.0",
+    "jose": "^6.2.18",
+    "lucide-react": "^1.80.0",
+    "mongoose": "^9.13.1",
+    "next": "^16.4.6",
+    "nodemailer": "^10.6.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.1",
+    "server-only": "^0.0.1",
+    "stripe": "^23.2.0",
+    "sweetalert2": "^11.26.26",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
+  }
+}

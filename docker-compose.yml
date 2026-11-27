@@ -1,0 +1,81 @@
+# ── VPS deployment ─────────────────────────────────────────────────────────
+# The database stays ONLINE (MongoDB Atlas) exactly as on Vercel — nothing
+# heavy runs on the VPS disk. The VPS only keeps compressed nightly backups.
+#
+#   cp .env.example .env   # fill it in (set ENABLE flags to true here)
+#   docker compose up -d --build
+#
+# Services:
+#   app        Next.js (site + API)                      → 127.0.0.1:3000
+#   backup     nightly mongodump of Atlas → ./backups     (02:30 IST by default)
+#   scheduler  daily account clean-up (calls /api/cron/cleanup)
+#   caddy      HTTPS reverse proxy with automatic certificates (optional profile)
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME}
+        NEXT_PUBLIC_APP_SHORT_NAME: ${NEXT_PUBLIC_APP_SHORT_NAME:-}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+        NEXT_PUBLIC_SUPPORT_EMAIL: ${NEXT_PUBLIC_SUPPORT_EMAIL:-}
+        NEXT_PUBLIC_ENABLE_ADS: ${NEXT_PUBLIC_ENABLE_ADS:-false}
+        NEXT_PUBLIC_ENABLE_PAID_PLANS: ${NEXT_PUBLIC_ENABLE_PAID_PLANS:-false}
+        NEXT_PUBLIC_ENABLE_GOOGLE_LOGIN: ${NEXT_PUBLIC_ENABLE_GOOGLE_LOGIN:-false}
+    env_file: .env
+    environment:
+      TRUST_PROXY_HEADERS: "true"
+    ports:
+      - "127.0.0.1:3000:3000"   # only reachable through the reverse proxy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+
+  backup:
+    image: mongo:7
+    env_file: .env
+    environment:
+      BACKUP_DIR: /backups
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup:/scripts:ro
+    entrypoint: ["/bin/bash", "/scripts/backup-loop.sh"]
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  scheduler:
+    image: alpine:3.20
+    env_file: .env
+    command: ["/bin/sh", "/scripts/cleanup-loop.sh"]
+    volumes:
+      - ./scripts/backup:/scripts:ro
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  caddy:
+    profiles: ["proxy"]
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-example.com}
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  caddy_data:

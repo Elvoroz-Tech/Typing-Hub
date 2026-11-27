@@ -1,0 +1,65 @@
+# TypingHub
+
+> TypingHub is a free typing practice platform for SSC, RRB, High Court, CPCT, state clerk and other Indian government typing tests — real exam patterns, Hindi and English, finger guidance, drills and typing games.
+
+## Main pages
+- [Typing test](https://your-domain.com/): free typing test in English, Hindi, Marathi, Punjabi, Gujarati and Bengali
+- [Government exam typing tests](https://your-domain.com/exams): 50 exam presets scored with each exam's own rules
+- [Steno dictation](https://your-domain.com/steno): free dictation at exact WPM + transcription test
+- [Keyboard check](https://your-domain.com/keyboard-check): finds double-typing, stuck and dead keys
+- [Hindi keyboard](https://your-domain.com/hindi-keyboard): Remington GAIL, Inscript, Kruti Dev online + Kruti Dev to Unicode converter
+- [10-key test](https://your-domain.com/10-key-test): numeric keypad speed in KPH
+- [Study plan](https://your-domain.com/study-plan): day-by-day plan to an exam date
+
+## Exams
+- [SSC CHSL Typing Test (LDC / JSA)](https://your-domain.com/exams/ssc-chsl-typing-test)
+- [SSC CHSL DEO Skill Test (8,000 KDPH)](https://your-domain.com/exams/ssc-chsl-deo-typing-test)
+- [SSC CHSL DEO (C&AG) — 15,000 KDPH](https://your-domain.com/exams/ssc-chsl-deo-cag-typing-test)
+- [SSC CGL DEST (Data Entry Speed Test)](https://your-domain.com/exams/ssc-cgl-dest-typing-test)
+- [SSC Stenographer Grade C & D — Transcription Typing](https://your-domain.com/exams/ssc-stenographer-transcription-practice)
+- [Delhi Police Head Constable (Ministerial) Typing Test](https://your-domain.com/exams/delhi-police-head-constable-ministerial-typing-test)
+- [CAPF Head Constable (Ministerial) — CRPF / CISF / BSF / ITBP / SSB / AR](https://your-domain.com/exams/crpf-cisf-bsf-head-constable-ministerial-typing-test)
+- [RRB NTPC Computer Based Typing Skill Test (CBTST)](https://your-domain.com/exams/rrb-ntpc-typing-skill-test)
+- [RRB Ministerial & Isolated — Junior Stenographer / JSA Typing](https://your-domain.com/exams/rrb-ministerial-jsa-typing-test)
+- [Supreme Court of India — Junior Court Assistant (JCA)](https://your-domain.com/exams/supreme-court-junior-court-assistant-typing-test)
+- [Delhi High Court — Junior Judicial Assistant / Restorer](https://your-domain.com/exams/delhi-high-court-jja-typing-test)
+- [Delhi High Court — Personal Assistant / Senior PA (Stage I)](https://your-domain.com/exams/delhi-high-court-personal-assistant-typing-test)
+- [Allahabad High Court — Group C (Clerk / Junior Assistant)](https://your-domain.com/exams/allahabad-high-court-group-c-typing-test)
+- [Allahabad High Court — RO / ARO Typing Test](https://your-domain.com/exams/allahabad-high-court-ro-aro-typing-test)
+- [Patna High Court — Computer Operator cum Typist](https://your-domain.com/exams/patna-high-court-computer-operator-typist-test)
+- [MP High Court — Assistant Grade-III (District Courts)](https://your-domain.com/exams/mp-high-court-assistant-grade-3-typing-test)
+- [Rajasthan High Court — Clerk Grade-II / Junior Assistant](https://your-domain.com/exams/rajasthan-high-court-clerk-typing-test)
+- [Himachal Pradesh High Court / District Judiciary Clerk](https://your-domain.com/exams/himachal-high-court-clerk-typing-test)
+- [High Court Clerk — General Practice](https://your-domain.com/exams/high-court-clerk-typing-test)
+- [District Court Clerk / Typist — General Practice](https://your-domain.com/exams/district-court-clerk-typing-test)
+- [EPFO Social Security Assistant (SSA) Typing Test](https://your-domain.com/exams/epfo-ssa-typing-test)
+- [ESIC UDC / LDC Skill Test](https://your-domain.com/exams/esic-udc-typing-skill-test)
+- [AIIMS CRE — LDC / UDC / Junior Administrative Assistant](https://your-domain.com/exams/aiims-cre-ldc-udc-typing-test)
+- [KVS / NVS — Junior Secretariat Assistant (LDC)](https://your-domain.com/exams/kvs-nvs-jsa-ldc-typing-test)
+- [CSIR — Junior Secretariat Assistant](https://your-domain.com/exams/csir-jsa-typing-test)
+- [DDA — Junior Secretariat Assistant](https://your-domain.com/exams/dda-jsa-typing-test)
+- [CBSE — Junior Assistant / Junior Accountant](https://your-domain.com/exams/cbse-junior-assistant-typing-test)
+- [DRDO CEPTAM — Admin & Allied (Admin Assistant)](https://your-domain.com/exams/drdo-ceptam-admin-assistant-typing-test)
+- [UPSSSC Junior Assistant / Junior Clerk](https://your-domain.com/exams/upsssc-junior-assistant-typing-test)
+- [UP Police SI (Confidential) / ASI (Clerk)](https://your-domain.com/exams/up-police-asi-clerk-typing-test)
+- [RSMSSB / RSSB — LDC Grade-II & Junior Assistant](https://your-domain.com/exams/rsmssb-ldc-junior-assistant-typing-test)
+- [MP CPCT — Computer Proficiency Certification Test](https://your-domain.com/exams/mp-cpct-typing-test)
+- [DSSSB — LDC / Junior Assistant](https://your-domain.com/exams/dsssb-ldc-typing-test)
+- [BPSC LDC — Hindi Typing Test](https://your-domain.com/exams/bpsc-ldc-hindi-typing-test)
+- [BSSC Inter Level / Clerk](https://your-domain.com/exams/bssc-inter-level-typing-test)
+- [HSSC Clerk (Haryana)](https://your-domain.com/exams/hssc-clerk-typing-test)
+- [PSSSB Clerk / Clerk-cum-DEO (Punjab) — English](https://your-domain.com/exams/psssb-clerk-typing-test)
+- [HPRCA / HPSSC Clerk (Himachal Pradesh)](https://your-domain.com/exams/hprca-hp-clerk-typing-test)
+- [UKSSSC Clerk / Account Clerk (Uttarakhand)](https://your-domain.com/exams/uksssc-clerk-typing-test)
+- [State Police Clerk / ASI (Ministerial) — General Practice](https://your-domain.com/exams/state-police-clerk-typing-test)
+- [Maharashtra GCC-TBC Computer Typing — 30 WPM (Marathi / English)](https://your-domain.com/exams/gcc-tbc-30-wpm-marathi-english-typing-test)
+- [Maharashtra GCC-TBC Computer Typing — 40 WPM (Marathi / English)](https://your-domain.com/exams/gcc-tbc-40-wpm-marathi-english-typing-test)
+- [MPSC Clerk-Typist Skill Test (Marathi 30 / English 40)](https://your-domain.com/exams/mpsc-clerk-typist-marathi-typing-test)
+- [PSSSB Clerk — Punjabi Typing (practice)](https://your-domain.com/exams/psssb-clerk-punjabi-typing-test)
+
+## For professionals
+- [Typing practice for doctors](https://your-domain.com/for/doctors)
+- [Typing practice for lawyers & court staff](https://your-domain.com/for/lawyers)
+- [Typing practice for data entry](https://your-domain.com/for/data-entry)
+
+Exam figures are practice presets; always verify the current official notice.

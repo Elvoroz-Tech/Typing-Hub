@@ -1,0 +1,5 @@
+Contact: mailto:contact@elvoroz.com
+Expires: 2027-11-27T10:38:31.484Z
+Preferred-Languages: en, hi
+Canonical: https://your-domain.com/.well-known/security.txt
+Policy: https://your-domain.com/terms

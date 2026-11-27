@@ -1,0 +1,6 @@
+# Automatic HTTPS for your domain. Start with: docker compose --profile proxy up -d
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+	header -Server
+}

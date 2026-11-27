@@ -1,0 +1,102 @@
+/*
+ * Design tokens.
+ * Palette is drawn from exam-hall stationery: carbon-copy indigo, a marigold
+ * highlighter caret, ribbon-red corrections and slate paper.
+ * Class naming convention: th-{area}-{element}  (th = TypingHub, internal —
+ * NOT tied to the public site name, which is dynamic).
+ */
+:root {
+  /* brand */
+  --th-indigo: #3146c9;
+  --th-indigo-strong: #2235a8;
+  --th-indigo-soft: #e4e8fb;
+  --th-marigold: #f2a93b;
+  --th-marigold-soft: #fff1d6;
+  --th-ribbon: #d6364f;
+  --th-ribbon-soft: #fde3e7;
+  --th-leaf: #1f9d6a;
+  --th-leaf-soft: #dcf5ea;
+
+  /* surfaces (light: slate paper) */
+  --th-bg: #eef1f6;
+  --th-bg-raised: #ffffff;
+  --th-bg-sunken: #e3e7ef;
+  --th-line: #d3d9e5;
+  --th-line-strong: #b7c0d2;
+  --th-text: #172038;
+  --th-text-2: #4a5574;
+  --th-text-3: #75809b;
+  --th-pending: #8a94ad;
+  --th-focus: #3146c9;
+  --th-shadow: 0 1px 2px rgb(23 32 56 / 6%), 0 8px 24px -12px rgb(23 32 56 / 18%);
+
+  /* type */
+  --th-font-display: "Bricolage Grotesque Variable", "Segoe UI", system-ui, sans-serif;
+  --th-font-ui: "Atkinson Hyperlegible Next", "Noto Sans Devanagari Variable", "Noto Sans Gurmukhi Variable", "Noto Sans Gujarati Variable", "Noto Sans Bengali Variable", "Segoe UI", system-ui, sans-serif;
+  --th-font-type: "Atkinson Hyperlegible Mono", "Noto Sans Devanagari Variable", ui-monospace, "Cascadia Mono", monospace;
+  --th-font-hindi: "Noto Sans Devanagari Variable", "Noto Sans Gurmukhi Variable", "Noto Sans Gujarati Variable", "Noto Sans Bengali Variable", "Mangal", "Raavi", "Shruti", "Vrinda", sans-serif;
+
+  /* scale (≈ minor third) */
+  --th-fs-xs: 0.8125rem;
+  --th-fs-sm: 0.9rem;
+  --th-fs-md: 1rem;
+  --th-fs-lg: 1.2rem;
+  --th-fs-xl: 1.5rem;
+  --th-fs-2xl: clamp(1.7rem, 1.2rem + 1.6vw, 2.3rem);
+  --th-fs-3xl: clamp(2.1rem, 1.3rem + 3vw, 3.4rem);
+
+  /* geometry: radius encodes hierarchy (controls < panels < stage) */
+  --th-r-control: 10px;
+  --th-r-panel: 16px;
+  --th-r-stage: 22px;
+  --th-gap: 1rem;
+  --th-header-h: 3.75rem;
+  --th-tabbar-h: 64px;
+  --th-max: 76rem;
+
+  /*
+   * Root text scale. Phones keep 16px; laptops and desktops read from further
+   * away, so the whole rem-based UI grows a step at each width. The user's
+   * accessibility text size (--th-a11y-scale) multiplies on top.
+   */
+  --th-root-scale: 1;
+
+  --th-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: light;
+}
+
+:root.dark {
+  --th-indigo: #7d8cff;
+  --th-indigo-strong: #a3adff;
+  --th-indigo-soft: #222a55;
+  --th-marigold: #f5b54f;
+  --th-marigold-soft: #3c2f17;
+  --th-ribbon: #ff6b80;
+  --th-ribbon-soft: #43202a;
+  --th-leaf: #3fd29a;
+  --th-leaf-soft: #133a2c;
+
+  --th-bg: #121a30;
+  --th-bg-raised: #1a2340;
+  --th-bg-sunken: #0e1527;
+  --th-line: #2a3559;
+  --th-line-strong: #3a4775;
+  --th-text: #e8ecfb;
+  --th-text-2: #b2bad6;
+  --th-text-3: #8691b4;
+  --th-pending: #6f7aa1;
+  --th-focus: #a3adff;
+  --th-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 30px -14px rgb(0 0 0 / 60%);
+  color-scheme: dark;
+}
+
+@media (min-width: 1024px) { :root { --th-root-scale: 1.0625; } } /* 17px */
+@media (min-width: 1360px) { :root { --th-root-scale: 1.125; } }  /* 18px */
+@media (min-width: 1800px) { :root { --th-root-scale: 1.1875; } } /* 19px */
+@media (min-width: 2400px) { :root { --th-root-scale: 1.3125; } } /* 21px, 4K / TV */
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --th-ease: linear;
+  }
+}

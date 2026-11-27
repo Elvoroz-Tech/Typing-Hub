@@ -1,0 +1,17 @@
+.th-admin { display: grid; grid-template-columns: 240px 1fr; min-height: 100dvh; }
+.th-admin-side { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem 0.75rem; background: var(--th-bg-raised); border-right: 1px solid var(--th-line); }
+.th-admin-brand { font: 750 1.1rem / 1.2 var(--th-font-display); padding: 0 0.5rem; }
+.th-admin-side nav { display: grid; gap: 0.2rem; }
+.th-admin-link { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.7rem; border-radius: var(--th-r-control); border: 0; background: none; color: var(--th-text-2); font: 600 var(--th-fs-sm) / 1 var(--th-font-ui); cursor: pointer; text-align: left; }
+.th-admin-link:hover { background: var(--th-bg-sunken); color: var(--th-text); }
+.th-admin-link[aria-current="page"] { background: var(--th-indigo-soft); color: var(--th-indigo); }
+.th-admin-me { margin-top: auto; display: flex; justify-content: space-between; align-items: center; padding: 0 0.5rem; }
+.th-admin-main { padding: 1.5rem clamp(1rem, 3vw, 2rem); min-width: 0; }
+.th-admin-main h1 { font-size: var(--th-fs-2xl); }
+@media (max-width: 800px) {
+  .th-admin { grid-template-columns: 1fr; }
+  .th-admin-side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; border-right: 0; border-bottom: 1px solid var(--th-line); }
+  .th-admin-side nav { display: flex; overflow-x: auto; width: 100%; }
+  .th-admin-link span { white-space: nowrap; }
+  .th-admin-me { margin: 0 0 0 auto; }
+}

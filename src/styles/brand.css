@@ -1,0 +1,282 @@
+/* ── Elvoroz door intro ──────────────────────────────────────────────────
+   Hidden unless the head script sets html[data-th-intro] (see
+   src/lib/client/brandIntro.ts). Colours come from the Elvoroz logo. */
+
+.th-intro {
+  --ev-ink: #0b0d15;
+  --ev-violet: #5e17eb;
+  --ev-purple: #8c51ff;
+  --ev-orchid: #cb6ce6;
+  --ev-gold: #c9a45f;
+  --ev-gold-2: #e6cf98;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: none;
+  place-items: center;
+  overflow: hidden;
+  background: var(--ev-ink);
+  color: #f4f1ff;
+  perspective: 1800px;
+  cursor: pointer;
+  transition: opacity 0.55s ease, visibility 0.55s;
+}
+html[data-th-intro] .th-intro { display: grid; }
+html[data-th-intro] body { overflow: hidden; }
+.th-intro[data-stage="leaving"] { opacity: 0; visibility: hidden; }
+
+/* The room behind the doors */
+.th-intro-room {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 55% at 50% 48%, rgba(140, 81, 255, 0.28), transparent 70%),
+    radial-gradient(40% 40% at 50% 100%, rgba(203, 108, 230, 0.18), transparent 70%),
+    var(--ev-ink);
+}
+.th-intro-glow {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: radial-gradient(50% 50% at 50% 50%, rgba(230, 207, 152, 0.55), rgba(203, 108, 230, 0.25) 45%, transparent 75%);
+  box-shadow: 0 0 40px 10px rgba(203, 108, 230, 0.45);
+  opacity: 0;
+  animation: th-intro-seam 0.65s ease-out 0.05s forwards;
+}
+/* Light spilling through the gap, then settling */
+.th-intro[data-stage="open"] .th-intro-glow,
+.th-intro[data-stage="leaving"] .th-intro-glow {
+  animation: th-intro-spill 1.1s ease-out forwards;
+}
+@keyframes th-intro-spill {
+  0% { opacity: 1; width: 2px; }
+  35% { opacity: 0.9; width: 28vw; }
+  100% { opacity: 0; width: 70vw; }
+}
+@keyframes th-intro-seam { to { opacity: 1; } }
+
+/* Welcome text */
+.th-intro-welcome {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 1.5rem;
+  text-align: center;
+  opacity: 0;
+  transform: scale(0.92) translateY(12px);
+  transition: opacity 0.8s ease 0.45s, transform 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s;
+}
+.th-intro[data-stage="open"] .th-intro-welcome,
+.th-intro[data-stage="leaving"] .th-intro-welcome { opacity: 1; transform: none; }
+.th-intro-logo {
+  width: clamp(180px, 30vw, 270px);
+  height: auto;
+  margin-bottom: 0.75rem;
+  filter: drop-shadow(0 10px 30px rgba(140, 81, 255, 0.45));
+}
+.th-intro-eyebrow {
+  margin: 0;
+  font-family: var(--th-font-ui);
+  font-size: clamp(0.8rem, 1.6vw, 0.95rem);
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--ev-gold-2);
+}
+.th-intro-title {
+  margin: 0;
+  font-family: var(--th-font-display);
+  font-size: clamp(2rem, 6.5vw, 4.25rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  background: linear-gradient(100deg, #fff 10%, var(--ev-orchid) 55%, var(--ev-purple) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.th-intro-sub {
+  margin: 0.4rem 0 0;
+  max-width: 34rem;
+  font-size: clamp(0.92rem, 2vw, 1.1rem);
+  color: rgba(244, 241, 255, 0.78);
+}
+.th-intro-sub strong { color: #fff; }
+.th-intro-line {
+  width: 0;
+  height: 2px;
+  margin-top: 1rem;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--ev-violet), var(--ev-orchid), var(--ev-gold));
+  transition: width 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s;
+}
+.th-intro[data-stage="open"] .th-intro-line { width: min(220px, 50vw); }
+
+/* Doors */
+.th-intro-doors {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+.th-intro-door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  display: grid;
+  grid-template-rows: 1fr 1.35fr;
+  gap: clamp(14px, 3vh, 28px);
+  padding: clamp(22px, 6vh, 64px) clamp(18px, 4vw, 56px);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 30%),
+    linear-gradient(135deg, #1a1430 0%, #120f22 45%, #0e0c1b 100%);
+  backface-visibility: hidden;
+  transition: transform 1.25s cubic-bezier(0.65, 0, 0.25, 1), filter 1.25s ease;
+  will-change: transform;
+}
+.th-intro-door-left {
+  left: 0;
+  transform-origin: left center;
+  border-right: 1px solid rgba(201, 164, 95, 0.55);
+  box-shadow: inset -18px 0 40px rgba(0, 0, 0, 0.45);
+}
+.th-intro-door-right {
+  right: 0;
+  transform-origin: right center;
+  border-left: 1px solid rgba(201, 164, 95, 0.55);
+  box-shadow: inset 18px 0 40px rgba(0, 0, 0, 0.45);
+}
+.th-intro-panel {
+  border-radius: 6px;
+  border: 1px solid rgba(201, 164, 95, 0.28);
+  background: linear-gradient(160deg, rgba(140, 81, 255, 0.1), rgba(94, 23, 235, 0.04));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -12px 24px rgba(0, 0, 0, 0.35);
+}
+.th-intro-handle {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: clamp(54px, 11vh, 96px);
+  border-radius: 6px;
+  transform: translateY(-50%);
+  background: linear-gradient(180deg, var(--ev-gold-2), var(--ev-gold) 50%, #8a6a32);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+.th-intro-door-left .th-intro-handle { right: clamp(18px, 2.4vw, 34px); }
+.th-intro-door-right .th-intro-handle { left: clamp(18px, 2.4vw, 34px); }
+
+.th-intro[data-stage="open"] .th-intro-door-left,
+.th-intro[data-stage="leaving"] .th-intro-door-left { transform: rotateY(-104deg); filter: brightness(0.55); }
+.th-intro[data-stage="open"] .th-intro-door-right,
+.th-intro[data-stage="leaving"] .th-intro-door-right { transform: rotateY(104deg); filter: brightness(0.55); }
+
+/* Seal with the Elvoroz mark across the seam */
+.th-intro-seal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: clamp(96px, 14vw, 132px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 30%, #241a45, #0f0c1d 70%);
+  border: 2px solid var(--ev-gold);
+  box-shadow:
+    0 0 0 6px rgba(201, 164, 95, 0.12),
+    0 0 50px rgba(140, 81, 255, 0.55);
+  animation: th-intro-pulse 1.4s ease-in-out infinite alternate;
+  transition: opacity 0.4s ease 0.3s, transform 0.6s ease 0.25s;
+}
+.th-intro-seal img { width: 64%; height: auto; }
+.th-intro[data-stage="open"] .th-intro-seal,
+.th-intro[data-stage="leaving"] .th-intro-seal { opacity: 0; transform: translate(-50%, -50%) scale(1.35); }
+@keyframes th-intro-pulse {
+  from { box-shadow: 0 0 0 6px rgba(201, 164, 95, 0.12), 0 0 34px rgba(140, 81, 255, 0.4); }
+  to { box-shadow: 0 0 0 10px rgba(201, 164, 95, 0.18), 0 0 64px rgba(203, 108, 230, 0.65); }
+}
+
+/* Skip */
+.th-intro-skip {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(11, 13, 21, 0.6);
+  color: #fff;
+  font: 600 0.9rem/1 var(--th-font-ui);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.th-intro-skip:hover { background: rgba(140, 81, 255, 0.35); }
+.th-intro-skip:focus-visible { outline: 3px solid var(--ev-gold-2); outline-offset: 2px; }
+
+/* Reduced motion: no swinging, just a gentle fade */
+@media (prefers-reduced-motion: reduce) {
+  .th-intro-door, .th-intro-welcome, .th-intro-line, .th-intro-glow, .th-intro-seal { transition: opacity 0.4s ease !important; animation: none !important; }
+  .th-intro[data-stage="open"] .th-intro-door { transform: none !important; opacity: 0; }
+}
+html[data-a11y-motion="reduce"] .th-intro-door,
+html[data-a11y-motion="reduce"] .th-intro-welcome,
+html[data-a11y-motion="reduce"] .th-intro-seal { transition: opacity 0.4s ease !important; animation: none !important; }
+html[data-a11y-motion="reduce"] .th-intro[data-stage="open"] .th-intro-door { transform: none !important; opacity: 0; }
+
+@media print { .th-intro { display: none !important; } }
+
+/* ── "By Elvoroz" lockups (footer, about page) ───────────────────────── */
+.th-byline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+}
+.th-byline img { width: 28px; height: auto; }
+.th-byline:hover span { text-decoration: underline; }
+.th-footer-maker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.9rem;
+  padding: 0.45rem 0.8rem 0.45rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--th-line);
+  font-size: 0.85rem;
+  text-decoration: none;
+  color: inherit;
+}
+.th-footer-maker img { width: 34px; height: auto; }
+.th-footer-maker b { letter-spacing: 0.08em; }
+.th-footer-maker:hover { border-color: #8c51ff; }
+.th-about-maker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 2rem;
+  margin: 1.5rem 0;
+  padding: 1.25rem 1.5rem;
+  border-radius: 16px;
+  background: #0b0d15;
+  color: #f4f1ff;
+}
+.th-about-maker img { width: 150px; height: auto; }
+.th-about-maker p { margin: 0; max-width: 36rem; color: rgba(244, 241, 255, 0.82); }
+.th-about-maker a { color: #e6cf98; }

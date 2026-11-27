@@ -1,0 +1,67 @@
+.th-hands {
+  --th-hand-fill: #c9a083;
+  --th-hand-line: #8f6b52;
+  margin: 0.5rem auto 0;
+  width: 100%;
+  max-width: 820px;
+}
+:root.dark .th-hands { --th-hand-fill: #d9b39a; --th-hand-line: #e8c9b3; }
+.th-hands-svg { width: 100%; height: auto; overflow: visible; }
+
+/* keys */
+.th-key-cap { fill: var(--th-bg-raised); stroke: var(--th-line-strong); stroke-width: 0.35; transition: fill 0.15s, transform 0.08s; }
+.th-key-zone { fill: var(--zone); opacity: 0.13; pointer-events: none; }
+:root.dark .th-key-zone { opacity: 0.2; }
+.th-key-heat { fill: var(--th-ribbon); pointer-events: none; }
+.th-key-label { font: 600 3.4px var(--th-font-ui); fill: var(--th-text-2); text-anchor: middle; pointer-events: none; }
+.th-key-mod { font-size: 2.6px; fill: var(--th-text-3); }
+.th-key-hi { font-family: var(--th-font-hindi); font-size: 3.8px; }
+.th-key-sub { font-size: 2.4px; text-anchor: start; fill: var(--th-text-3); }
+.th-key-en { font: 600 2.1px var(--th-font-ui); fill: var(--th-text-3); text-anchor: end; }
+.th-key-bump { fill: var(--th-text-3); }
+.th-key.is-home .th-key-cap { stroke: color-mix(in srgb, var(--zone) 70%, var(--th-line-strong)); stroke-width: 0.5; }
+.th-key.is-target .th-key-cap { fill: var(--th-marigold); stroke: var(--th-marigold); stroke-width: 0.8; }
+.th-key.is-target .th-key-label,
+.th-key.is-target .th-key-hi { fill: #2b1d05; font-weight: 800; }
+.th-key.is-target { animation: th-key-pulse 1.2s var(--th-ease) infinite; transform-box: fill-box; transform-origin: center; }
+.th-key.is-shift .th-key-cap { fill: var(--th-marigold-soft); stroke: var(--th-marigold); stroke-width: 0.6; }
+.th-key.is-ghost .th-key-cap { stroke: var(--th-indigo); stroke-dasharray: 1.2 1; stroke-width: 0.5; }
+.th-key.is-pressed .th-key-cap { transform: translateY(0.5px); fill: var(--th-indigo-soft); }
+.th-key.is-wrong .th-key-cap { fill: var(--th-ribbon); stroke: var(--th-ribbon); }
+.th-key.is-wrong { animation: th-key-shake 0.32s; transform-box: fill-box; transform-origin: center; }
+@keyframes th-key-pulse { 50% { transform: scale(1.06); } }
+@keyframes th-key-shake { 25% { transform: translateX(-0.8px); } 75% { transform: translateX(0.8px); } }
+
+.th-reach { stroke-width: 0.7; stroke-dasharray: 1.4 1.2; opacity: 0.8; marker-end: none; animation: th-dash 0.8s linear infinite; }
+@keyframes th-dash { to { stroke-dashoffset: -2.6; } }
+
+/* hands */
+.th-hands-hands { pointer-events: none; }
+.th-palm { stroke: var(--th-hand-line); stroke-width: 0.35; stroke-opacity: 0.5; }
+.th-finger-body { stroke: var(--th-hand-fill); stroke-opacity: 0.42; stroke-linecap: round; transition: stroke 0.2s, stroke-opacity 0.2s; }
+.th-finger-tip { fill: var(--th-hand-fill); fill-opacity: 0.25; stroke: var(--th-hand-line); stroke-width: 0.3; stroke-opacity: 0.55; transition: fill 0.2s; }
+.th-finger.is-active .th-finger-body { stroke: var(--finger); stroke-opacity: 0.85; }
+.th-finger.is-active .th-finger-tip { fill: var(--finger); fill-opacity: 0.95; stroke: #fff; stroke-width: 0.5; stroke-opacity: 0.9; }
+
+.th-hands-hint {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  font-size: var(--th-fs-sm);
+  color: var(--th-text-2);
+  text-align: center;
+  min-height: 1.6em;
+}
+.th-hands-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.th-hands-mini { max-width: 520px; margin: 0; }
+.th-hands-mini .th-hands-hint { display: none; }
+
+@media (max-width: 600px) {
+  .th-hands-main .th-hands-hands { display: none; } /* keyboard only on phones — hands would be too small to read */
+  .th-hands-main .th-hands-svg { aspect-ratio: 150 / 51; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .th-key.is-target, .th-reach { animation: none; }
+}

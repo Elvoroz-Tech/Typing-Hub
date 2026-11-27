@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+# next
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+# env
+.env
+.env.*
+!.env.example
+# logs / misc
+npm-debug.log*
+.DS_Store
+.vercel
+coverage/
+# backups (VPS only — never commit database dumps)
+backups/
+*.archive.gz
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
