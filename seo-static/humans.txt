@@ -1,7 +1,7 @@
 /* TEAM */
 Publisher: Elvoroz
 Site: https://elvoroz.com
-Contact: contact@elvoroz.com
+Contact: contact@typingyatra.online
 Location: India
 
 /* SITE */

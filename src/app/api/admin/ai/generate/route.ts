@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { route, readJson, ok } from "@/lib/server/http";
+import { route, readJson, ok, clientIp } from "@/lib/server/http";
 import { connectDB } from "@/lib/server/db";
 import { requireAdmin } from "@/lib/server/auth";
 import { audit } from "@/lib/server/audit";
@@ -37,7 +37,8 @@ export const POST = route(async (req: NextRequest) => {
     const r = await runAI({
       feature: "passage-batch",
       input: { ...b, k, seed },
-      actor: `admin:${admin._id}`,
+      // Admins go through the same guard (limits, token budget, lock) — a stolen admin session cannot burn money either.
+      actor: { key: `admin:${admin._id}`, ip: clientIp(req) },
       system: "You write ORIGINAL typing-test passages in the style of Indian government recruitment exams. Never copy real exam papers, news articles or books.",
       prompt: () =>
         `Write one original ${b.language === "hindi" ? "Hindi (Devanagari, formal राजभाषा style)" : "English"} passage of about ${b.words} words in the "${b.style}" style, ${b.difficulty} difficulty, with numbers, dates and punctuation typical of SSC/RRB/court typing tests. One paragraph, no headings. Return {"text": "..."}.`,

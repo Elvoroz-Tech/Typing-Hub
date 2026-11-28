@@ -54,10 +54,45 @@ export function readQuery<T>(req: NextRequest, schema: ZodType<T>): T {
 }
 
 /** Best-effort client IP (Vercel sets x-forwarded-for; on the VPS Nginx/Caddy does). */
+/**
+ * The visitor's IP, taken ONLY from values our own proxy wrote.
+ *
+ * X-Forwarded-For is a list the client can pre-fill with anything; each proxy
+ * APPENDS the address it saw. So the first entry is attacker-controlled and
+ * must never be used for rate limits. We count `TRUSTED_PROXY_HOPS` entries
+ * from the RIGHT (default 1 = the address seen by the proxy in front of us:
+ * Vercel's edge, or Caddy in docker-compose). Behind Cloudflare → Caddy use 2,
+ * or set TRUST_CLOUDFLARE=true to read CF-Connecting-IP.
+ * IPv6 addresses are grouped by /64 (one home/phone connection), so rotating
+ * through a block of addresses does not give fresh limits.
+ */
 export function clientIp(req: NextRequest | Request): string {
-  const xff = req.headers.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0]!.trim();
-  return req.headers.get("x-real-ip") || "unknown";
+  const h = req.headers;
+  let ip: string | null = null;
+  if (process.env.TRUST_CLOUDFLARE === "true") ip = h.get("cf-connecting-ip");
+  if (!ip && process.env.VERCEL) ip = h.get("x-vercel-forwarded-for")?.split(",")[0] ?? null;
+  if (!ip) {
+    const list = (h.get("x-forwarded-for") || "").split(",").map((s) => s.trim()).filter(Boolean);
+    const hops = Math.max(1, Math.min(5, Number(process.env.TRUSTED_PROXY_HOPS) || 1));
+    if (list.length) ip = list[Math.max(0, list.length - hops)]!;
+  }
+  if (!ip) ip = h.get("x-real-ip");
+  return normalizeIp(ip || "unknown");
+}
+
+export function normalizeIp(raw: string): string {
+  let ip = raw.trim().toLowerCase().replace(/^\[|\](:\d+)?$/g, "");
+  if (ip.startsWith("::ffff:")) ip = ip.slice(7);
+  if (/^\d{1,3}(\.\d{1,3}){3}(:\d+)?$/.test(ip)) return ip.replace(/:\d+$/, "");
+  if (ip.includes(":")) {
+    // expand "::" then keep the first four groups (/64)
+    const [head, tail = ""] = ip.split("::");
+    const a = head ? head.split(":") : [];
+    const b = ip.includes("::") ? (tail ? tail.split(":") : []) : [];
+    const groups = ip.includes("::") ? [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b] : a;
+    return `${groups.slice(0, 4).map((g) => g || "0").join(":")}::/64`;
+  }
+  return ip.slice(0, 64) || "unknown";
 }
 
 /**

@@ -11,6 +11,7 @@ import { CATEGORIES, type Category, type CategoryAllowance } from "@/lib/shared/
 import { useI18n } from "@/components/providers/I18nProvider";
 import { usePrint } from "@/components/ui/PrintPortal";
 import { withAI } from "@/lib/client/ai";
+import { safeWord } from "@/lib/shared/ai/payload";
 import { siteConfig } from "@/config/site";
 import type { DictKey } from "@/i18n/dict";
 
@@ -50,7 +51,8 @@ export function ScoringReport({ score, result, model, examName, requiredWpm, all
     if (!local) return;
     setExpl((e) => ({ ...e, [i]: local }));
     // Optional AI rewording (never changes the score). Falls back instantly without a key.
-    const r = await withAI("explain", { item, model, lang }, () => local);
+    const payload = { item: { target: safeWord(item.target), typed: safeWord(item.typed), verdict: item.verdict, rule: item.rule }, model, lang };
+    const r = await withAI("explain", payload, () => local);
     if (r.source !== "fallback") setExpl((e) => ({ ...e, [i]: r.data }));
   };
 

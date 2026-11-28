@@ -3,7 +3,7 @@
 ## What it is
 A free typing-practice platform for **Indian government exam aspirants**. It reproduces the real rules of each exam's typing/skill test (speed, duration, language, backspace rule and mistake model), scores attempts the way the recruiting body does, and makes daily practice enjoyable with drills, a daily challenge and 14 typing games.
 
-The public name is **dynamic** (`NEXT_PUBLIC_APP_NAME`, default "TypingHub"). It is published by **Elvoroz**.
+The site is **Typing Yatra** at **https://typingyatra.online**. The public name stays **dynamic** (`NEXT_PUBLIC_APP_NAME`, default "Typing Yatra"). It is published by **Elvoroz**.
 
 ## Feature list
 
@@ -35,7 +35,7 @@ The public name is **dynamic** (`NEXT_PUBLIC_APP_NAME`, default "TypingHub"). It
 * **Lucide** icons, **SweetAlert2** dialogs, **Recharts** charts
 * Plain CSS design system (`src/styles/*.css`) — no CSS framework
 * Self-hosted fonts via **@fontsource** (Bricolage Grotesque, Atkinson Hyperlegible Next/Mono, Noto Sans Devanagari, Gurmukhi, Gujarati, Bengali)
-* Optional: SendGrid/SMTP, Cloudinary, Google OAuth, Razorpay (default payments), Stripe (alternative)
+* Optional: Twilio Email API, Cloudinary, Google OAuth, Razorpay (default payments), Stripe (alternative)
 
 ## Folder map
 ```

@@ -2,13 +2,13 @@
  * Writes static copies of robots.txt, sitemap.xml, llms.txt, humans.txt,
  * security.txt and opensearch.xml into seo-static/ for reference or for
  * hosts that need flat files.  Usage:
- *   SITE_URL=https://your-domain.com npm run seo:export
+ *   npm run seo:export   (defaults to https://typingyatra.online; override with SITE_URL=…)
  * The live site serves the dynamic versions (src/app/*) — don't copy these into public/.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const url = (process.env.SITE_URL || "https://example.com").replace(/\/$/, "");
+const url = (process.env.SITE_URL || "https://typingyatra.online").replace(/\/$/, "");
 process.env.NEXT_PUBLIC_SITE_URL = url;
 
 async function main() {

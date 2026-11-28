@@ -1,6 +1,6 @@
-# TypingHub
+# Typing Yatra
 
-> The public name is configurable (`NEXT_PUBLIC_APP_NAME`); "TypingHub" is the default.
+> **https://typingyatra.online** — an Elvoroz product. The public name is configurable (`NEXT_PUBLIC_APP_NAME`, default "Typing Yatra").
 
 Free typing practice for **Indian government exam aspirants**, built around the real rules of each typing test: speed, duration, language, backspace policy and how mistakes are counted. Practice in **English and हिंदी**, see exactly which words cost you marks, follow an animated finger guide, and keep practice fun with drills, a daily challenge and 14 typing games.
 
@@ -13,7 +13,9 @@ Free typing practice for **Indian government exam aspirants**, built around the 
 - **14 typing games:** animated characters and scenes, stories, bosses and power-ups. Exam Mode paces any game to your exam's required speed.
 - **Word & Excel practice:** for computer skill tests.
 - **Progress tracking:** levels, achievements, analytics and leaderboards. An account is optional.
-- **Works everywhere:** responsive from small phones to large screens, with light and dark themes. Text grows on laptops and desktops.
+- **Works everywhere:** responsive from 320 px phones through tablets to large screens, with light and dark themes. The text you type stays on screen while you type (phones included), and a **full-screen landscape mode** is made for phones/tablets with a USB keyboard on an OTG cable.
+- **Smart search:** understands spelling mistakes, missing letters, short forms (hc, deo, ldc) and Hindi.
+- **Hindi everywhere:** switch the interface to हिंदी and, if you like, every typing test, game and drill to Hindi (Remington GAIL) in one step.
 - **Accessibility settings on every page:** text size up to 160%, Lexend or dyslexia-friendly font, line and letter spacing, high contrast, reduced motion, colour-blind safe typing colours, bigger buttons and a reading guide.
 
 ## Tech
@@ -22,14 +24,26 @@ Next.js 16 (App Router) · React 19 · TypeScript · MongoDB (Mongoose) · zod �
 ## Getting started
 ```bash
 npm ci
-cp .env.example .env.local   # add MONGODB_URI and JWT secrets
-npm run dev
+npm run env:setup   # creates .env from .env.example (or adds any missing keys) — then fill in MONGODB_URI
+npm run dev         # http://localhost:3000  (set NEXT_PUBLIC_SITE_URL=http://localhost:3000 for local dev)
 ```
-Open http://localhost:3000.
+
+### Useful scripts
+| Command | What it does |
+|---|---|
+| `npm run env:setup` | Create `.env` from `.env.example`, or append only the missing keys (with their comments) to an existing `.env`. Works for every `.env.example` in the repo. Never overwrites your values; generates empty JWT/cron/bootstrap secrets. |
+| `npm run env:check` | List missing keys (exit code 1 if any) — changes nothing |
+| `npm run env:secret` | Print a fresh random secret |
+| `npm run docker:up` | Start the **whole stack** (site + API in one app, nightly backups, clean-up scheduler) — runs env:setup first |
+| `npm run docker:up:proxy` | Same, plus Caddy HTTPS for `SITE_DOMAIN` |
+| `npm run docker:down` | Stop and remove everything started above |
+| `npm run docker:restart` / `docker:logs` / `docker:ps` | Restart / follow logs / status |
+| `npm run check` | Typecheck + lint + unit tests |
+| `npm run clean` | Delete the `.next` build cache |
 
 ## Deployment
 - **Vercel:** import the repo, add the environment variables from `.env.example`, deploy. See `docs/14-deploy-vercel.md`.
-- **Your own server:** `docker compose up -d --build`. This runs the app, nightly database backups and the daily maintenance job. See `docs/15-deploy-vps-docker-and-backups.md`.
+- **Your own server:** `npm run docker:up` (stop with `npm run docker:down`). This runs the app, nightly database backups and the daily maintenance job. See `docs/15-deploy-vps-docker-and-backups.md`.
 
 ## Configuration
 Everything is set through environment variables (`.env.example`). Renaming the site takes one variable plus a redeploy. Optional features (Google sign-in, ads, a paid plan through Razorpay by default or Stripe) are switched on with flags. Full reference: `docs/04-configuration-and-feature-flags.md`.

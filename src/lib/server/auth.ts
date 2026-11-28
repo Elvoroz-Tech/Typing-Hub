@@ -5,7 +5,7 @@ import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { Types } from "mongoose";
 import { env, isProd } from "./env";
-import { connectDB } from "./db";
+import { connectDB, op } from "./db";
 import { HttpError, clientIp } from "./http";
 import { randomToken, sha256 } from "./crypto";
 import { Session } from "@/models/Session";
@@ -151,7 +151,7 @@ export async function endSession(kind: Kind) {
 export async function revokeAllSessions(kind: Kind, subject: string, exceptSessionId?: string) {
   await connectDB();
   const filter: Record<string, unknown> = { subject: new Types.ObjectId(subject), kind, revokedAt: null };
-  if (exceptSessionId) filter._id = { $ne: new Types.ObjectId(exceptSessionId) };
+  if (exceptSessionId) filter._id = op({ $ne: new Types.ObjectId(exceptSessionId) });
   await Session().updateMany(filter, { $set: { revokedAt: new Date() } });
 }
 

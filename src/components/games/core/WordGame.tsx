@@ -9,6 +9,9 @@ import { round1 } from "@/lib/shared/scoring";
 import { lsGet, lsSet, LS } from "@/lib/client/storage";
 import { A11Y_EVENT, prefersCalm, textScale } from "@/lib/client/a11y";
 import { clamp, easeOutBack, glow, rgba, vignette, TAU } from "./art";
+import { useGameFocus } from "@/hooks/useTypingFocus";
+import { WordDeck, paceOf, type GamePace } from "./deck";
+import { focusNoScroll } from "@/lib/client/typingFocus";
 
 export interface GameOptions {
   difficulty: "easy" | "normal" | "hard";
@@ -20,6 +23,8 @@ export interface GameOptions {
   sessionSec?: number;
   examId?: string | null;
   examName?: string;
+  /** Speed preset on top of difficulty (Relaxed / Normal / Fast / Turbo). Ignored in exam mode. */
+  pace?: GamePace;
 }
 
 interface EndStats {
@@ -38,26 +43,37 @@ interface EndStats {
 const DIFF = { easy: { speed: 0.75, spawn: 1.35, lives: 2 }, normal: { speed: 1, spawn: 1, lives: 0 }, hard: { speed: 1.3, spawn: 0.75, lives: -1 } };
 const DEATH_DUR: Record<DeathStyle, number> = { pop: 0.3, burst: 0.22, fall: 0.75, fade: 0.4, none: 0 };
 
+/** First letters of the words currently on screen (no two live targets may share one). */
+const firstsOnScreen = (s: GameState | null) => new Set(s?.entities.filter((e) => !e.dead).map((e) => e.word[0]));
+
 /** Particle budget: calm mode and slow machines get fewer. */
 function fxCount(s: GameState, n: number) {
   return Math.max(1, Math.round(n * (s.calm ? 0.35 : s.lowFx ? 0.55 : 1)));
 }
 
 /** Build a fresh game state (also used by the poster previews). */
-export function createState(def: GameDef, w: number, h: number, opts: Pick<GameOptions, "difficulty" | "hindi">): GameState {
+export function createState(def: GameDef, w: number, h: number, opts: Pick<GameOptions, "difficulty" | "hindi"> & { pace?: GamePace; mode?: GameOptions["mode"] }): GameState {
   const d = DIFF[opts.difficulty];
+  const p = opts.mode === "exam" ? paceOf("normal") : paceOf(opts.pace);
   const lives = Math.max(1, def.lives + d.lives);
   return {
     t: 0, w, h, dt: 0, entities: [], particles: [], floaters: [], score: 0, combo: 0, maxCombo: 0,
     lives, maxLives: lives, wave: 1, waveKills: 0, waveGoal: def.waveGoal(1), kills: 0, correctChars: 0, typedChars: 0, errors: 0,
-    targetId: null, shake: 0, freeze: 0, shield: 0, slow: 0, charge: 0, coins: 0, speedMul: d.speed, spawnMul: d.spawn, bossActive: false,
+    targetId: null, shake: 0, freeze: 0, shield: 0, slow: 0, charge: 0, coins: 0, speedMul: d.speed * p.speed, spawnMul: d.spawn * p.spawn, bossActive: false,
     phase: "intro", banner: null, g: { spawnT: 1.2 }, playerX: 0, playerY: 0, lastHitAt: -9, hindi: opts.hindi,
     dying: [], shotAt: -9, calm: prefersCalm(), textScale: textScale(), lowFx: false,
   };
 }
 
 /** The effect half of the API — shared by the live game and the poster previews. */
-export function makeFxApi(get: () => GameState, sfx: SoundBank, pickWord: (min?: number, max?: number) => string, idRef: { current: number }): GameApi {
+export function makeFxApi(
+  get: () => GameState,
+  sfx: SoundBank,
+  pickWord: (min?: number, max?: number) => string,
+  idRef: { current: number },
+  pickMany?: (n: number) => string[],
+  pickThemed?: (list: readonly string[], min?: number, max?: number) => string,
+): GameApi {
   const api: GameApi = {
     spawn: (o) => {
       const s = get();
@@ -100,7 +116,13 @@ export function makeFxApi(get: () => GameState, sfx: SoundBank, pickWord: (min?:
     },
     banner: (text, sub) => (get().banner = { text, sub, life: 2.4 }),
     word: (a, b) => pickWord(a, b),
-    sentence: (n) => Array.from({ length: n }, () => pickWord(4, 9)),
+    sentence: (n) => (pickMany ? pickMany(n) : Array.from({ length: n }, () => pickWord(4, 9))),
+    themed: (list, min = 2, max = 12) => {
+      if (pickThemed) return pickThemed(list, min, max);
+      const used = new Set(get().entities.filter((e) => !e.dead).map((e) => e.word[0]));
+      const ok = list.filter((w) => !used.has(w[0]) && [...w].length >= min && [...w].length <= max);
+      return ok.length ? ok[Math.floor(Math.random() * ok.length)]! : pickWord(min, max);
+    },
     rand: (a, b) => a + Math.random() * (b - a),
     ring: (x, y, color, radius = 46) => {
       get().particles.push({ x, y, vx: 0, vy: 0, life: 0.42, max: 0.42, color, size: radius, shape: "ring" });
@@ -445,25 +467,38 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
   const save = useSaveResult();
   const optsRef = useRef(options);
   optsRef.current = options;
+  const rootRef = useRef<HTMLDivElement>(null);
+  useGameFocus({ rootRef, inputRef, playing: phase === "play" && !paused && !end });
 
-  // ── word supply: unique first letters among live entities (Z-Type rule) ──
+  // ── word supply: a no-repeat deck + unique first letters among live entities (Z-Type rule) ──
+  const deckRef = useRef<WordDeck | null>(null);
+  const themedDecks = useRef(new Map<readonly string[], WordDeck>());
   const pickWord = useCallback((min = 3, max = 8): string => {
-    const s = stateRef.current;
-    const pool = optsRef.current.words;
-    const used = new Set(s?.entities.filter((e) => !e.dead).map((e) => e.word[0]));
-    let fallback = pool[0] || "type";
-    for (let tries = 0; tries < 60; tries++) {
-      const w = pool[Math.floor(Math.random() * pool.length)];
-      const len = [...w].length;
-      if (len < min || len > max) {
-        fallback = w;
-        continue;
-      }
-      if (!used.has(w[0])) return w;
-      fallback = w;
-    }
-    return fallback;
+    const deck = (deckRef.current ??= new WordDeck(optsRef.current.words));
+    const used = firstsOnScreen(stateRef.current);
+    const len = (w: string) => [...w].length;
+    return (
+      deck.next((w) => len(w) >= min && len(w) <= max && !used.has(w[0])) ??
+      deck.next((w) => len(w) >= min && len(w) <= max) ??
+      deck.next((w) => !used.has(w[0])) ??
+      deck.next() ??
+      "type"
+    );
   }, []);
+  const pickMany = useCallback((n: number): string[] => {
+    const deck = (deckRef.current ??= new WordDeck(optsRef.current.words));
+    const out = deck.many(n, (w) => [...w].length >= 3 && [...w].length <= 10);
+    return out.length ? out : ["type", "faster"];
+  }, []);
+  const pickThemed = useCallback(
+    (list: readonly string[], min = 2, max = 12): string => {
+      let deck = themedDecks.current.get(list);
+      if (!deck) themedDecks.current.set(list, (deck = new WordDeck(list)));
+      const used = firstsOnScreen(stateRef.current);
+      return deck.next((w) => !used.has(w[0]) && [...w].length >= min && [...w].length <= max) ?? pickWord(Math.max(3, min), max);
+    },
+    [pickWord],
+  );
 
   const apiRef = useRef<GameApi | null>(null);
 
@@ -479,9 +514,11 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
       s.g.examSpawn = 1 / (wordsPerSec * 1.05);
     }
     stateRef.current = s;
-    apiRef.current = makeFxApi(() => stateRef.current!, sfx.current, pickWord, idRef);
+    deckRef.current = new WordDeck(o.words);
+    themedDecks.current.clear();
+    apiRef.current = makeFxApi(() => stateRef.current!, sfx.current, pickWord, idRef, pickMany, pickThemed);
     def.setup?.(s, apiRef.current);
-  }, [def, pickWord]);
+  }, [def, pickWord, pickMany, pickThemed]);
 
   const finish = useCallback(
     async (won: boolean) => {
@@ -638,6 +675,12 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
       // spawning
       s.g.spawnT = (s.g.spawnT as number) - dt;
       const alive = s.entities.filter((e) => !e.dead).length;
+      // Never leave a fast typist waiting: an empty field gets its next word almost
+      // at once, and a thin field (fewer than 2 targets from wave 2) fills twice as fast.
+      if (!s.bossActive && s.t > 0.6) {
+        if (alive === 0) s.g.spawnT = Math.min(s.g.spawnT as number, 0.15);
+        else if (alive < Math.min(2, def.maxAlive(s)) && s.wave >= 2) s.g.spawnT = (s.g.spawnT as number) - dt;
+      }
       if (!s.bossActive && (s.g.spawnT as number) <= 0 && alive < def.maxAlive(s) && s.waveKills + alive < s.waveGoal + 2) {
         def.spawnOne(s, api);
         const base = o.mode === "exam" && s.g.examSpawn ? (s.g.examSpawn as number) : def.spawnEvery(s) * s.spawnMul;
@@ -758,7 +801,7 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
     setPhase("play");
     startedAt.current = performance.now();
     apiRef.current!.banner(optsRef.current.mode === "exam" ? `${optsRef.current.examName} — exam pace` : "Wave 1", optsRef.current.mode === "exam" ? `Keep up with ${optsRef.current.targetWpm} WPM` : undefined);
-    inputRef.current?.focus();
+    focusNoScroll(inputRef.current);
   };
 
   const restart = () => {
@@ -773,13 +816,13 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
   const togglePause = () => {
     pausedRef.current = !pausedRef.current;
     setPaused(pausedRef.current);
-    if (!pausedRef.current) inputRef.current?.focus();
+    if (!pausedRef.current) focusNoScroll(inputRef.current);
   };
 
   const introLine = def.intro[introStep];
 
   return (
-    <div className="th-game" style={{ ["--g1" as string]: def.bg[0], ["--g2" as string]: def.bg[1], ["--gacc" as string]: def.accent }}>
+    <div ref={rootRef} className={`th-game${phase === "play" ? " is-playing" : ""}`} style={{ ["--g1" as string]: def.bg[0], ["--g2" as string]: def.bg[1], ["--gacc" as string]: def.accent }}>
       <div className="th-game-hud" aria-live="off">
         <span className="th-game-hud-item"><strong>{hud.score.toLocaleString("en-IN")}</strong> score</span>
         <span className="th-game-hud-item th-game-lives" aria-label={`${hud.lives} lives`}>
@@ -803,7 +846,7 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
         </span>
       </div>
 
-      <div className="th-game-stage" ref={wrapRef} onMouseDown={(e) => { e.preventDefault(); inputRef.current?.focus(); }}>
+      <div className="th-game-stage" ref={wrapRef} onMouseDown={(e) => { e.preventDefault(); focusNoScroll(inputRef.current); }}>
         <canvas ref={canvasRef} className="th-game-canvas" aria-label={`${title} game area`} role="img" />
         <input
           ref={inputRef}
@@ -841,7 +884,7 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
         />
         {hud.buffer && phase === "play" && <div className={`th-game-buffer${stateRef.current?.hindi ? " th-hindi" : ""}`}>{hud.buffer}</div>}
         {phase === "play" && !focused && !paused && (
-          <button className="th-game-veil" onClick={() => inputRef.current?.focus()}>Click to keep typing</button>
+          <button className="th-game-veil" onClick={() => focusNoScroll(inputRef.current)}>Tap or click to keep typing</button>
         )}
 
         {phase === "intro" && (

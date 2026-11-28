@@ -6,14 +6,15 @@ Node.js ≥ 20.9 (22 recommended), npm, a MongoDB database (free Atlas M0 is fin
 ## First run
 ```bash
 npm ci
-cp .env.example .env.local      # fill MONGODB_URI and the three JWT secrets at minimum
-npm run dev                     # http://localhost:3000
+npm run env:setup               # .env from .env.example (JWT secrets generated); fill MONGODB_URI
+                                # and set NEXT_PUBLIC_SITE_URL=http://localhost:3000 for local dev
+npm run dev                     # http://localhost:3000 (runs env:setup again first — adds new keys only)
 ```
 Generate secrets with:
 ```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 ```
-With `EMAIL_PROVIDER=console`, OTP emails are printed in the terminal — handy for local signup.
+With `EMAIL_PROVIDER=console` (or `twilio` without keys, in dev), OTP emails are printed in the terminal — handy for local signup.
 
 ## Scripts
 | Command | Does |
@@ -22,7 +23,15 @@ With `EMAIL_PROVIDER=console`, OTP emails are printed in the terminal — handy 
 | `npm run build` / `npm start` | Production build / serve |
 | `npm run typecheck` | `tsc --noEmit` (strict) |
 | `npm run lint` | ESLint (Next config) |
-| `npm run docker:up` | Build + start the VPS stack |
+| `npm run check` | typecheck + lint + unit tests |
+| `npm run clean` | delete `.next` |
+| `npm run env:setup` | Create/complete `.env` from every `.env.example` in the repo (missing keys appended with their comments under a dated header; existing values never touched). `--target .env.local` or `--dir <folder>` to narrow it |
+| `npm run env:check` | Report missing keys, exit 1 if any |
+| `npm run env:secret` | Print a random secret |
+| `npm run docker:up` | env:setup, then build + start the whole stack (site + API, backups, scheduler) |
+| `npm run docker:up:proxy` | Same + Caddy HTTPS |
+| `npm run docker:down` | Stop and remove the stack (including Caddy) |
+| `npm run docker:restart` / `docker:logs` / `docker:ps` | Restart / follow logs / status |
 | `npm run docker:backup-now` | Run one backup immediately |
 
 ## Create the first admin

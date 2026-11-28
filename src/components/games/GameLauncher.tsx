@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { openA11yPanel } from "@/lib/client/a11y";
 import Link from "next/link";
-import { Play, GraduationCap, Infinity as InfinityIcon, BookOpen, ArrowLeft } from "lucide-react";
+import { Play, GraduationCap, Infinity as InfinityIcon, BookOpen, ArrowLeft, Gauge } from "lucide-react";
 import { gameBySlug } from "@/data/games";
 import { EXAMS, examById } from "@/data/exams";
 import { gameWords } from "@/lib/shared/textgen";
@@ -13,7 +13,13 @@ import { RaceGame } from "./RaceGame";
 import { DuelGame } from "./DuelGame";
 import { DetectiveGame } from "./DetectiveGame";
 import { useInterstitial } from "@/components/ads/Interstitial";
-import { lsGet, LS } from "@/lib/client/storage";
+import { lsGet, lsSet, LS } from "@/lib/client/storage";
+import { PACES, type GamePace } from "./core/deck";
+import { useTypingLangPref } from "@/hooks/useTypingLangPref";
+import { useI18n } from "@/components/providers/I18nProvider";
+
+const PREFS_KEY = "th.game.prefs.v1";
+type GamePrefs = { difficulty?: GameOptions["difficulty"]; pace?: GamePace };
 import { GameArt } from "./GameArt";
 
 export function GameLauncher({ slug }: { slug: string }) {
@@ -22,7 +28,17 @@ export function GameLauncher({ slug }: { slug: string }) {
   const [mode, setMode] = useState<GameOptions["mode"]>("story");
   const [examId, setExamId] = useState("ssc_chsl");
   const [hindi, setHindi] = useState(false);
+  const [pace, setPace] = useState<GamePace>("normal");
   const [playing, setPlaying] = useState<GameOptions | null>(null);
+  const { L } = useI18n();
+  // Remember difficulty + speed across games; default language follows the typing preference.
+  useEffect(() => {
+    const p = lsGet<GamePrefs>(PREFS_KEY, {});
+    if (p.difficulty) setDifficulty(p.difficulty);
+    if (p.pace && PACES.some((x) => x.id === p.pace)) setPace(p.pace);
+  }, []);
+  useEffect(() => lsSet(PREFS_KEY, { difficulty, pace } satisfies GamePrefs), [difficulty, pace]);
+  useTypingLangPref((l) => setHindi(l === "hindi"));
   const { gate, modal } = useInterstitial("game-start");
   const best = useMemo(() => (typeof window === "undefined" ? {} : lsGet<Record<string, number>>(LS.games, {})), [playing]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -43,6 +59,7 @@ export function GameLauncher({ slug }: { slug: string }) {
       sessionSec: mode === "exam" ? 180 : undefined,
       examId: mode === "exam" ? exam.id : null,
       examName: exam.shortName,
+      pace,
     };
   };
 
@@ -97,6 +114,14 @@ export function GameLauncher({ slug }: { slug: string }) {
                   <legend className="th-ctl-label">Difficulty</legend>
                   <div className="th-chips">
                     {(["easy", "normal", "hard"] as const).map((d) => <button key={d} className="th-chip" aria-pressed={difficulty === d} onClick={() => setDifficulty(d)}>{d[0].toUpperCase() + d.slice(1)}</button>)}
+                  </div>
+                </fieldset>
+              )}
+              {meta.engine !== "race" && mode !== "exam" && (
+                <fieldset className="th-ctl">
+                  <legend className="th-ctl-label"><Gauge size={13} aria-hidden="true" /> {L("Speed", "गति")}</legend>
+                  <div className="th-chips">
+                    {PACES.map((p) => <button key={p.id} className="th-chip" aria-pressed={pace === p.id} onClick={() => setPace(p.id)}>{L(p.label, p.hi)}</button>)}
                   </div>
                 </fieldset>
               )}

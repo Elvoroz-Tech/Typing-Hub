@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Lightbulb, ArrowRight } from "lucide-react";
 import { coachTips, type CoachInput, type CoachTip } from "@/lib/shared/coach/coach";
 import { withAI } from "@/lib/client/ai";
+import { coachPayload } from "@/lib/shared/ai/payload";
 import { useI18n } from "@/components/providers/I18nProvider";
 
 /** "Your next 3 steps" — rule engine first (instant), optional AI rewording after. */
@@ -19,8 +20,9 @@ export function CoachPanel({ input }: { input: Omit<CoachInput, "lang"> }) {
     const local = coachTips({ ...input, lang });
     setTips(local);
     setAi(false);
-    // Send only the compact facts — never the full typed text.
-    const facts = { lang, tips: local.map((x) => ({ id: x.id, title: x.title, text: x.text })), wpm: input.wpm, accuracy: input.accuracy, exam: input.exam ? { required: input.exam.required, netWpm: input.exam.netWpm, errorPct: input.exam.errorPct, passed: input.exam.passed } : null };
+    // Send only numbers and single keys — never text. The server rebuilds the
+    // same tips from these facts, so nothing typed here can reach the model.
+    const facts = coachPayload({ ...input, lang });
     withAI("coach", facts, () => ({ tips: local.map((x) => ({ id: x.id, title: x.title, text: x.text })) })).then((r) => {
       if (!alive || r.source === "fallback") return;
       const byId = new Map(r.data.tips.map((x) => [x.id, x]));

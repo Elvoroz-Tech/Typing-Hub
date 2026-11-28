@@ -7,5 +7,5 @@ Disallow: /read
 Disallow: /offline
 Disallow: /verify/
 
-Host: https://your-domain.com
-Sitemap: https://your-domain.com/sitemap.xml
+Host: https://typingyatra.online
+Sitemap: https://typingyatra.online/sitemap.xml

@@ -3,7 +3,7 @@ import { z } from "zod";
 
 /**
  * Server-side environment, validated once at first use.
- * Missing OPTIONAL integrations (SendGrid, Cloudinary, Stripe, Google) never
+ * Missing OPTIONAL integrations (Twilio Email, Cloudinary, Stripe, Google) never
  * crash the app — the matching feature responds 503 instead.
  */
 const bool = z
@@ -31,13 +31,14 @@ const schema = z.object({
   /** Shared secret Vercel Cron / the VPS scheduler sends as Bearer token. */
   CRON_SECRET: z.string().min(16).optional(),
 
-  EMAIL_PROVIDER: z.enum(["sendgrid", "smtp", "console"]).default("console"),
-  SENDGRID_API_KEY: z.string().optional(),
+  /** twilio = Twilio Email API (production) · console = print to the server log (local dev). */
+  EMAIL_PROVIDER: z.enum(["twilio", "console"]).default("console"),
+  TWILIO_EMAIL_API_KEY: z.string().optional(),
+  TWILIO_EMAIL_API_SECRET: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
-  SMTP_HOST: z.string().optional(),
-  SMTP_PORT: z.coerce.number().optional(),
-  SMTP_USER: z.string().optional(),
-  SMTP_PASS: z.string().optional(),
+  EMAIL_FROM_NAME: z.string().optional(),
+  /** Shown at the bottom of every email ("Questions? Write to …"). */
+  CONTACT_EMAIL: z.string().optional(),
 
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),

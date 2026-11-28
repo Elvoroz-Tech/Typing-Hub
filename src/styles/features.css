@@ -42,7 +42,7 @@
 }
 
 /* ── Tools grid ─────────────────────────────────────────────────────────── */
-.th-tools-grid { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); margin-top: 1.2rem; }
+.th-tools-grid { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); margin-top: 1.2rem; }
 .th-tool-card {
   display: grid; gap: 0.35rem; padding: 1.1rem; border-radius: var(--th-r-panel);
   background: var(--th-bg-raised); border: 1px solid var(--th-line); color: var(--th-text); text-decoration: none;
@@ -110,7 +110,7 @@
   border: 0; background: none; color: var(--th-indigo); font: 700 var(--th-fs-sm) var(--th-font-ui); cursor: pointer; min-height: 36px;
 }
 .th-bundle-list { display: grid; gap: 0.1rem; margin-top: 0.3rem; padding-top: 0.4rem; border-top: 1px dashed var(--th-line); }
-.th-bundles { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); align-items: start; }
+.th-bundles { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); align-items: start; }
 
 .th-presets { border: 0; padding: 0; margin: 0; }
 .th-presets-row { display: grid; gap: 0.6rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -315,16 +315,16 @@
 
 /* ── Hindi keyboard page ────────────────────────────────────────────────── */
 .th-hk { display: grid; gap: 1rem; }
-.th-hk-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); align-items: start; }
+.th-hk-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); align-items: start; }
 .th-hk-pad textarea { font-size: var(--th-fs-xl); line-height: 1.7; width: 100%; }
 .th-hk-table td, .th-hk-table th { padding: 0.3rem 0.5rem; text-align: left; }
 .th-hk-table td.th-hindi { font-size: var(--th-fs-lg); }
 .th-hk-table code { font: 700 var(--th-fs-md) var(--th-font-type); }
-.th-hk-conv { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin-bottom: 0.6rem; }
+.th-hk-conv { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); margin-bottom: 0.6rem; }
 .th-hk-conv textarea { width: 100%; font-size: var(--th-fs-lg); }
 
 /* ── Steno ──────────────────────────────────────────────────────────────── */
-.th-steno-presets { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+.th-steno-presets { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); }
 .th-steno-voice { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
 .th-steno-summary { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; padding: 0.7rem 0.9rem; border-radius: var(--th-r-control); background: var(--th-bg-sunken); }
 .th-steno-live { display: grid; gap: 0.6rem; }
@@ -363,7 +363,7 @@
 
 /* ── Study plan ─────────────────────────────────────────────────────────── */
 .th-plan-phases { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 0.8rem; }
-.th-plan-days { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+.th-plan-days { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); }
 .th-plan-day h3 { margin: 0 0 0.4rem; font-size: var(--th-fs-md); }
 .th-plan-day ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
 .th-plan-day li { display: flex; gap: 0.4rem; align-items: flex-start; }

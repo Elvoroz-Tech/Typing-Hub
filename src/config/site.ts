@@ -15,9 +15,11 @@ const bool = (v: string | undefined, fallback = false): boolean => {
   return ["1", "true", "yes", "on"].includes(v.trim().toLowerCase());
 };
 
-const appName = (process.env.NEXT_PUBLIC_APP_NAME || "TypingHub").trim();
+const appName = (process.env.NEXT_PUBLIC_APP_NAME || "Typing Yatra").trim();
 
-const rawUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").trim();
+/** Official domain. Override with NEXT_PUBLIC_SITE_URL (e.g. http://localhost:3000 in local dev). */
+export const OFFICIAL_DOMAIN = "typingyatra.online";
+const rawUrl = (process.env.NEXT_PUBLIC_SITE_URL || `https://${OFFICIAL_DOMAIN}`).trim();
 const siteUrl = rawUrl.replace(/\/+$/, "");
 
 export const siteConfig = {
@@ -31,7 +33,7 @@ export const siteConfig = {
     process.env.NEXT_PUBLIC_APP_DESCRIPTION ||
     `${appName} is a free typing practice platform for SSC, RRB, High Court, CPCT, state clerk and other Indian government typing tests — real exam patterns, Hindi and English, finger guidance, drills and typing games.`,
   url: siteUrl,
-  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "contact@elvoroz.com",
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "contact@typingyatra.online",
   /** Publisher / brand that owns the product (used in footer + JSON-LD). */
   publisher: {
     name: process.env.NEXT_PUBLIC_PUBLISHER_NAME || "Elvoroz",
@@ -50,6 +52,8 @@ export const siteConfig = {
     url: "https://reforix.org",
   },
   keywords: [
+    "Typing Yatra",
+    "typingyatra",
     "typing test",
     "government exam typing test",
     "SSC CHSL typing test",

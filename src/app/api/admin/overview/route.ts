@@ -1,5 +1,5 @@
 import { route, ok } from "@/lib/server/http";
-import { connectDB } from "@/lib/server/db";
+import { connectDB, op } from "@/lib/server/db";
 import { requireAdmin } from "@/lib/server/auth";
 import { User } from "@/models/User";
 import { TestResult } from "@/models/TestResult";
@@ -13,12 +13,12 @@ export const GET = route(async () => {
   const week = new Date(Date.now() - 7 * 86400000);
   const [users, newUsers7d, active24h, tests24h, tests7d, openEnquiries, recentSecurity, testsByDay, topExams] = await Promise.all([
     User().countDocuments({ isDeleted: false }),
-    User().countDocuments({ isDeleted: false, createdAt: { $gte: week } }),
-    User().countDocuments({ isDeleted: false, lastLogin: { $gte: day } }),
-    TestResult().countDocuments({ createdAt: { $gte: day } }),
-    TestResult().countDocuments({ createdAt: { $gte: week } }),
+    User().countDocuments({ isDeleted: false, createdAt: op({ $gte: week }) }),
+    User().countDocuments({ isDeleted: false, lastLogin: op({ $gte: day }) }),
+    TestResult().countDocuments({ createdAt: op({ $gte: day }) }),
+    TestResult().countDocuments({ createdAt: op({ $gte: week }) }),
     Enquiry().countDocuments({ status: "new" }),
-    AuditLog().find({ action: { $in: ["user.locked", "admin.login_failed", "admin.totp_failed", "user.login_failed"] } }).sort({ createdAt: -1 }).limit(15).lean(),
+    AuditLog().find({ action: op({ $in: ["user.locked", "admin.login_failed", "admin.totp_failed", "user.login_failed"] }) }).sort({ createdAt: -1 }).limit(15).lean(),
     TestResult().aggregate([
       { $match: { createdAt: { $gte: new Date(Date.now() - 30 * 86400000) } } },
       { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Kolkata" } }, tests: { $sum: 1 } } },

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { bringIntoViewSoon } from "@/lib/client/typingFocus";
 import { Search, NotebookPen, Gavel, RotateCcw, LogOut } from "lucide-react";
 import { useTypingEngine, type EngineResult } from "@/hooks/useTypingEngine";
 import { useSaveResult } from "@/hooks/useSaveResult";
@@ -70,6 +71,11 @@ export function DetectiveGame({ options, onExit }: { options: GameOptions; onExi
   const [choice, setChoice] = useState<string | null>(null);
   const [totals, setTotals] = useState({ chars: 0, keys: 0, errs: 0, secs: 0 });
   const save = useSaveResult();
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Each new case / scene / verdict: bring the case file back into view.
+  useEffect(() => {
+    bringIntoViewSoon(rootRef.current, { force: true, smooth: true });
+  }, [caseIdx, stage]);
   const c = caseIdx != null ? CASES[caseIdx] : null;
   const current = c?.scenes[scene];
 
@@ -99,7 +105,7 @@ export function DetectiveGame({ options, onExit }: { options: GameOptions; onExi
 
   if (!c) {
     return (
-      <div className="th-detective">
+      <div className="th-detective" ref={rootRef}>
         <DetectiveScene stage="pick" progress={0} keys={0} suspects={[]} accused={null} correct={null} />
         <h2><Search size={20} aria-hidden="true" /> Inspector Durga’s case files</h2>
         <div className="th-drill-grid">
@@ -120,7 +126,7 @@ export function DetectiveGame({ options, onExit }: { options: GameOptions; onExi
   void options;
 
   return (
-    <div className="th-detective">
+    <div className="th-detective" ref={rootRef}>
       <DetectiveScene
         stage={stage}
         progress={current && stage === "type" ? engine.typed.length / Math.max(1, current.text.length) : stage === "brief" ? 0 : 1}

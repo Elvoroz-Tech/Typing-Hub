@@ -35,3 +35,4 @@ Start here. Every file describes the code **as it is now**. Keep it that way —
 | 27 | [27-professionals-languages-institutes.md](27-professionals-languages-institutes.md) | Doctors/lawyers/data-entry, regional languages, institute mode |
 | 28 | [28-naming-and-seo-files.md](28-naming-and-seo-files.md) | Name collision, domain change, robots/sitemap/llms/security files |
 | 29 | [29-elvoroz-brand-and-intro.md](29-elvoroz-brand-and-intro.md) | Elvoroz parent brand, logos, door intro + its env switches |
+| 30 | [30-focus-search-otg-language-games.md](30-focus-search-otg-language-games.md) | Typing focus on every page/game, full-screen OTG mode, typo-tolerant search, Hindi typing switch, game pacing |

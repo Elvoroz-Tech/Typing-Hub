@@ -1,0 +1,65 @@
+# Typing Yatra
+
+> Typing Yatra is a free typing practice platform for SSC, RRB, High Court, CPCT, state clerk and other Indian government typing tests — real exam patterns, Hindi and English, finger guidance, drills and typing games.
+
+## Main pages
+- [Typing test](https://typingyatra.online/): free typing test in English, Hindi, Marathi, Punjabi, Gujarati and Bengali
+- [Government exam typing tests](https://typingyatra.online/exams): 50 exam presets scored with each exam's own rules
+- [Steno dictation](https://typingyatra.online/steno): free dictation at exact WPM + transcription test
+- [Keyboard check](https://typingyatra.online/keyboard-check): finds double-typing, stuck and dead keys
+- [Hindi keyboard](https://typingyatra.online/hindi-keyboard): Remington GAIL, Inscript, Kruti Dev online + Kruti Dev to Unicode converter
+- [10-key test](https://typingyatra.online/10-key-test): numeric keypad speed in KPH
+- [Study plan](https://typingyatra.online/study-plan): day-by-day plan to an exam date
+
+## Exams
+- [SSC CHSL Typing Test (LDC / JSA)](https://typingyatra.online/exams/ssc-chsl-typing-test)
+- [SSC CHSL DEO Skill Test (8,000 KDPH)](https://typingyatra.online/exams/ssc-chsl-deo-typing-test)
+- [SSC CHSL DEO (C&AG) — 15,000 KDPH](https://typingyatra.online/exams/ssc-chsl-deo-cag-typing-test)
+- [SSC CGL DEST (Data Entry Speed Test)](https://typingyatra.online/exams/ssc-cgl-dest-typing-test)
+- [SSC Stenographer Grade C & D — Transcription Typing](https://typingyatra.online/exams/ssc-stenographer-transcription-practice)
+- [Delhi Police Head Constable (Ministerial) Typing Test](https://typingyatra.online/exams/delhi-police-head-constable-ministerial-typing-test)
+- [CAPF Head Constable (Ministerial) — CRPF / CISF / BSF / ITBP / SSB / AR](https://typingyatra.online/exams/crpf-cisf-bsf-head-constable-ministerial-typing-test)
+- [RRB NTPC Computer Based Typing Skill Test (CBTST)](https://typingyatra.online/exams/rrb-ntpc-typing-skill-test)
+- [RRB Ministerial & Isolated — Junior Stenographer / JSA Typing](https://typingyatra.online/exams/rrb-ministerial-jsa-typing-test)
+- [Supreme Court of India — Junior Court Assistant (JCA)](https://typingyatra.online/exams/supreme-court-junior-court-assistant-typing-test)
+- [Delhi High Court — Junior Judicial Assistant / Restorer](https://typingyatra.online/exams/delhi-high-court-jja-typing-test)
+- [Delhi High Court — Personal Assistant / Senior PA (Stage I)](https://typingyatra.online/exams/delhi-high-court-personal-assistant-typing-test)
+- [Allahabad High Court — Group C (Clerk / Junior Assistant)](https://typingyatra.online/exams/allahabad-high-court-group-c-typing-test)
+- [Allahabad High Court — RO / ARO Typing Test](https://typingyatra.online/exams/allahabad-high-court-ro-aro-typing-test)
+- [Patna High Court — Computer Operator cum Typist](https://typingyatra.online/exams/patna-high-court-computer-operator-typist-test)
+- [MP High Court — Assistant Grade-III (District Courts)](https://typingyatra.online/exams/mp-high-court-assistant-grade-3-typing-test)
+- [Rajasthan High Court — Clerk Grade-II / Junior Assistant](https://typingyatra.online/exams/rajasthan-high-court-clerk-typing-test)
+- [Himachal Pradesh High Court / District Judiciary Clerk](https://typingyatra.online/exams/himachal-high-court-clerk-typing-test)
+- [High Court Clerk — General Practice](https://typingyatra.online/exams/high-court-clerk-typing-test)
+- [District Court Clerk / Typist — General Practice](https://typingyatra.online/exams/district-court-clerk-typing-test)
+- [EPFO Social Security Assistant (SSA) Typing Test](https://typingyatra.online/exams/epfo-ssa-typing-test)
+- [ESIC UDC / LDC Skill Test](https://typingyatra.online/exams/esic-udc-typing-skill-test)
+- [AIIMS CRE — LDC / UDC / Junior Administrative Assistant](https://typingyatra.online/exams/aiims-cre-ldc-udc-typing-test)
+- [KVS / NVS — Junior Secretariat Assistant (LDC)](https://typingyatra.online/exams/kvs-nvs-jsa-ldc-typing-test)
+- [CSIR — Junior Secretariat Assistant](https://typingyatra.online/exams/csir-jsa-typing-test)
+- [DDA — Junior Secretariat Assistant](https://typingyatra.online/exams/dda-jsa-typing-test)
+- [CBSE — Junior Assistant / Junior Accountant](https://typingyatra.online/exams/cbse-junior-assistant-typing-test)
+- [DRDO CEPTAM — Admin & Allied (Admin Assistant)](https://typingyatra.online/exams/drdo-ceptam-admin-assistant-typing-test)
+- [UPSSSC Junior Assistant / Junior Clerk](https://typingyatra.online/exams/upsssc-junior-assistant-typing-test)
+- [UP Police SI (Confidential) / ASI (Clerk)](https://typingyatra.online/exams/up-police-asi-clerk-typing-test)
+- [RSMSSB / RSSB — LDC Grade-II & Junior Assistant](https://typingyatra.online/exams/rsmssb-ldc-junior-assistant-typing-test)
+- [MP CPCT — Computer Proficiency Certification Test](https://typingyatra.online/exams/mp-cpct-typing-test)
+- [DSSSB — LDC / Junior Assistant](https://typingyatra.online/exams/dsssb-ldc-typing-test)
+- [BPSC LDC — Hindi Typing Test](https://typingyatra.online/exams/bpsc-ldc-hindi-typing-test)
+- [BSSC Inter Level / Clerk](https://typingyatra.online/exams/bssc-inter-level-typing-test)
+- [HSSC Clerk (Haryana)](https://typingyatra.online/exams/hssc-clerk-typing-test)
+- [PSSSB Clerk / Clerk-cum-DEO (Punjab) — English](https://typingyatra.online/exams/psssb-clerk-typing-test)
+- [HPRCA / HPSSC Clerk (Himachal Pradesh)](https://typingyatra.online/exams/hprca-hp-clerk-typing-test)
+- [UKSSSC Clerk / Account Clerk (Uttarakhand)](https://typingyatra.online/exams/uksssc-clerk-typing-test)
+- [State Police Clerk / ASI (Ministerial) — General Practice](https://typingyatra.online/exams/state-police-clerk-typing-test)
+- [Maharashtra GCC-TBC Computer Typing — 30 WPM (Marathi / English)](https://typingyatra.online/exams/gcc-tbc-30-wpm-marathi-english-typing-test)
+- [Maharashtra GCC-TBC Computer Typing — 40 WPM (Marathi / English)](https://typingyatra.online/exams/gcc-tbc-40-wpm-marathi-english-typing-test)
+- [MPSC Clerk-Typist Skill Test (Marathi 30 / English 40)](https://typingyatra.online/exams/mpsc-clerk-typist-marathi-typing-test)
+- [PSSSB Clerk — Punjabi Typing (practice)](https://typingyatra.online/exams/psssb-clerk-punjabi-typing-test)
+
+## For professionals
+- [Typing practice for doctors](https://typingyatra.online/for/doctors)
+- [Typing practice for lawyers & court staff](https://typingyatra.online/for/lawyers)
+- [Typing practice for data entry](https://typingyatra.online/for/data-entry)
+
+Exam figures are practice presets; always verify the current official notice.

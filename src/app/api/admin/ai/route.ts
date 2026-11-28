@@ -5,11 +5,12 @@ import { requireAdmin } from "@/lib/server/auth";
 import { audit } from "@/lib/server/audit";
 import { aiConfig, aiEnabled, budgetUsedToday, cacheStats } from "@/lib/server/ai";
 import { breakerSnapshot, resetBreakers } from "@/lib/server/ai/breaker";
+import { guardConfig, guardStats } from "@/lib/server/ai/guard";
 
 /** AI status card for the admin panel. Never exposes keys. */
 export const GET = route(async () => {
   await requireAdmin();
-  const [used, cache] = await Promise.all([budgetUsedToday(), cacheStats()]);
+  const [used, cache, abuse] = await Promise.all([budgetUsedToday(), cacheStats(), guardStats()]);
   return ok({
     enabled: aiEnabled(),
     mode: aiConfig.mode,
@@ -18,6 +19,17 @@ export const GET = route(async () => {
     budget: { used, limit: aiConfig.dailyBudget },
     cache,
     limits: aiConfig.limits,
+    // Abuse guard: today's blocked requests by reason, active bans, tokens used vs budget.
+    guard: {
+      blockedToday: abuse.today,
+      bansActive: abuse.bansActive,
+      tokens: { usedToday: abuse.tokensToday, dailyLimit: guardConfig.dailyTokens, monthlyLimit: guardConfig.monthlyTokens },
+      perUser: { perMinute: guardConfig.userPerMinute, perDay: guardConfig.userDaily, minAccountAgeHours: guardConfig.minAccountAgeHours },
+      perIpPerDay: guardConfig.ipDaily,
+      globalPerMinute: guardConfig.globalPerMinute,
+      strikeLimit: guardConfig.strikeLimit,
+      banHours: guardConfig.banHours,
+    },
     timeoutMs: aiConfig.timeoutMs,
   });
 });

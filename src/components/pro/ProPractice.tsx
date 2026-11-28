@@ -12,6 +12,7 @@ import { LiveStats } from "@/components/typing/LiveStats";
 import { ResultsPanel } from "@/components/typing/ResultsPanel";
 import { CoachPanel } from "@/components/typing/CoachPanel";
 import { ChipGroup } from "@/components/ui/SimpleControls";
+import { useTypingLangPref } from "@/hooks/useTypingLangPref";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { countPauses } from "@/lib/shared/coach/coach";
 
@@ -19,6 +20,10 @@ import { countPauses } from "@/lib/shared/coach/coach";
 export function ProPractice({ p }: { p: Profession }) {
   const { L } = useI18n();
   const [modeIdx, setModeIdx] = useState(0);
+  useTypingLangPref((l) => {
+    const i = p.modes.findIndex((x) => !!x.hindi === (l === "hindi"));
+    if (i >= 0) setModeIdx((cur) => (!!p.modes[cur]?.hindi === (l === "hindi") ? cur : i));
+  });
   const [duration, setDuration] = useState(120);
   const [text, setText] = useState("");
   const [result, setResult] = useState<EngineResult | null>(null);

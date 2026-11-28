@@ -2,35 +2,38 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { ZodType } from "zod";
 import { connectDB } from "@/lib/server/db";
-import { hit } from "@/lib/server/rateLimit";
 import { AiState } from "@/models/AiState";
 import { RateLimit } from "@/models/RateLimit";
 import type { AiFeature, AiSource } from "@/lib/shared/ai/features";
 import { aiConfig, aiEnabled } from "./config";
 import { callProvider, extractJson, ProviderError } from "./providers";
 import { isUp, reportFailure, reportSuccess } from "./breaker";
+import { admit, guardConfig, INJECTION_SHIELD, outputViolation, reserveTokens, strike, type AiActor } from "./guard";
 
 /**
  * runAI — THE single entry point for every AI call in the app.
  *
- *   1. No key configured        → fallback immediately (no I/O at all)
- *   2. Cached answer            → return it
- *   3. Per-user rate limit hit  → fallback
- *   4. Daily site budget spent  → fallback
- *   5. Claude (if up) → OpenAI (if up) → fallback
- *      Each call has a hard timeout; bad/invalid JSON → next provider.
+ *   1. No key configured / feature disabled → fallback (no I/O at all)
+ *   2. Cached answer for this exact prompt  → return it (free)
+ *   3. Abuse guard (guard.ts): bans, per-feature / per-minute / per-day /
+ *      per-IP / site-wide limits, one call at a time per actor  → else fallback
+ *   4. Claude (if up) → OpenAI (if up), at most AI_MAX_ATTEMPTS provider calls;
+ *      each attempt first reserves its tokens from the daily + monthly budget
+ *   5. Output must parse, match the schema, pass the feature's quality check
+ *      AND the output guard (no code / links / markup / "as an AI")
  *
- * It ALWAYS resolves with a usable result. Fallbacks are deterministic,
- * written to be good enough to be the main experience.
+ * Prompts are built ONLY on the server from validated, structured input —
+ * no text typed by a visitor is ever forwarded to a model.
+ * It ALWAYS resolves with a usable result.
  */
 
 export interface RunAIOptions<I, O> {
   feature: AiFeature;
   input: I;
-  /** Who is asking (user id or IP) — used for per-user rate limits. */
-  actor: string;
+  /** Who is asking — signed-in user or admin, plus their trusted IP. */
+  actor: AiActor;
   system: string;
-  /** Builds the user prompt from the input. */
+  /** Builds the user prompt (data only) from the validated input. */
   prompt: (input: I) => string;
   schema: ZodType<O>;
   fallback: (input: I) => O | Promise<O>;
@@ -47,8 +50,7 @@ export interface RunAIResult<O> {
   reason?: string;
 }
 
-const cacheKey = (feature: string, input: unknown) =>
-  `cache:${feature}:${createHash("sha256").update(JSON.stringify(input)).digest("base64url").slice(0, 32)}`;
+const hash = (s: string) => createHash("sha256").update(s).digest("base64url").slice(0, 32);
 
 const dayWindow = 24 * 60 * 60;
 
@@ -57,8 +59,12 @@ export async function runAI<I, O>(o: RunAIOptions<I, O>): Promise<RunAIResult<O>
 
   if (!aiEnabled()) return fb("no-key");
 
+  const system = `${o.system}\n${INJECTION_SHIELD}\nReply with JSON only. No prose, no markdown fences.`;
+  const user = `<data>\n${o.prompt(o.input)}\n</data>`;
+  const maxTokens = Math.min(o.maxTokens ?? aiConfig.maxOutputTokens, 2500);
+
   const useCache = o.cache !== false;
-  const key = cacheKey(o.feature, o.input);
+  const key = `cache:${o.feature}:${hash(system + "\u0000" + user)}`;
   if (useCache) {
     try {
       await connectDB();
@@ -72,50 +78,54 @@ export async function runAI<I, O>(o: RunAIOptions<I, O>): Promise<RunAIResult<O>
     }
   }
 
-  const lim = aiConfig.limits[o.feature];
-  const userHit = await hit({ name: `ai-${o.feature}`, limit: lim.limit, windowSec: lim.windowSec }, o.actor);
-  if (!userHit.allowed) return fb("user-rate-limit");
+  const admission = await admit(o.feature, o.actor);
+  if (typeof admission === "string") return fb(admission);
 
-  const budget = await hit({ name: "ai-budget", limit: aiConfig.dailyBudget, windowSec: dayWindow }, "site");
-  if (!budget.allowed) return fb("daily-budget");
-
-  for (const p of aiConfig.providers) {
-    if (!(await isUp(p.id))) continue;
-    try {
-      const text = await callProvider(p, {
-        system: `${o.system}\nReply with JSON only. No prose, no markdown fences.`,
-        user: o.prompt(o.input),
-        maxTokens: o.maxTokens ?? aiConfig.maxOutputTokens,
-        timeoutMs: aiConfig.timeoutMs,
-        temperature: o.temperature,
-      });
-      let json: unknown;
+  try {
+    let attempts = 0;
+    for (const p of aiConfig.providers) {
+      if (attempts >= guardConfig.maxAttempts) break;
+      if (!(await isUp(p.id))) continue;
+      if (!(await reserveTokens(system + user, maxTokens))) return fb("token-budget");
+      attempts++;
       try {
-        json = extractJson(text);
-      } catch {
-        throw new ProviderError(p.id, "bad-output", "Reply was not JSON");
+        const text = await callProvider(p, { system, user, maxTokens, timeoutMs: aiConfig.timeoutMs, temperature: o.temperature });
+        let json: unknown;
+        try {
+          json = extractJson(text);
+        } catch {
+          throw new ProviderError(p.id, "bad-output", "Reply was not JSON");
+        }
+        const parsed = o.schema.safeParse(json);
+        if (!parsed.success) throw new ProviderError(p.id, "bad-output", "Reply did not match schema");
+        const violation = outputViolation(parsed.data);
+        if (violation) {
+          // The model was steered off-task (or misbehaved): never show it, count it against the asker.
+          await strike(o.actor, 3, `output-${violation}`);
+          return fb("output-guard");
+        }
+        if (o.accept && !o.accept(parsed.data, o.input)) throw new ProviderError(p.id, "bad-output", "Reply failed quality check");
+        await reportSuccess(p.id);
+        if (useCache) {
+          AiState()
+            .updateOne(
+              { key },
+              { $set: { kind: "cache", value: parsed.data, source: p.id, expiresAt: new Date(Date.now() + aiConfig.cacheTtlHours * 3600_000) }, $inc: { count: 1 } },
+              { upsert: true },
+            )
+            .catch(() => undefined);
+        }
+        return { data: parsed.data, source: p.id };
+      } catch (e) {
+        const err = e instanceof ProviderError ? e : new ProviderError(p.id, "network", String(e));
+        // Bad output is the model's fault for this prompt, not a dead provider.
+        if (err.kind !== "bad-output") await reportFailure(p.id, err);
       }
-      const parsed = o.schema.safeParse(json);
-      if (!parsed.success) throw new ProviderError(p.id, "bad-output", "Reply did not match schema");
-      if (o.accept && !o.accept(parsed.data, o.input)) throw new ProviderError(p.id, "bad-output", "Reply failed quality check");
-      await reportSuccess(p.id);
-      if (useCache) {
-        AiState()
-          .updateOne(
-            { key },
-            { $set: { kind: "cache", value: parsed.data, source: p.id, expiresAt: new Date(Date.now() + aiConfig.cacheTtlHours * 3600_000) }, $inc: { count: 1 } },
-            { upsert: true },
-          )
-          .catch(() => undefined);
-      }
-      return { data: parsed.data, source: p.id };
-    } catch (e) {
-      const err = e instanceof ProviderError ? e : new ProviderError(p.id, "network", String(e));
-      // Bad output is the model's fault for this prompt, not a dead provider — short cooldown only after repeats.
-      if (err.kind !== "bad-output") await reportFailure(p.id, err);
     }
+    return fb("providers-unavailable");
+  } finally {
+    await admission.release();
   }
-  return fb("providers-unavailable");
 }
 
 /** Today's provider-call count (for the admin card) without consuming budget. */
@@ -144,3 +154,4 @@ export async function cacheStats(): Promise<{ entries: number; hits: number }> {
 }
 
 export { aiConfig, aiEnabled };
+export type { AiActor };

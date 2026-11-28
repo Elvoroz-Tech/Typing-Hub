@@ -13,9 +13,10 @@ The database stays **online on MongoDB Atlas** — the same as on Vercel. The VP
 ## First deployment
 ```bash
 git clone <repo> && cd <repo>
-cp .env.example .env          # fill everything; set the ENABLE flags you want (ads/plans = true on the VPS)
-docker compose up -d --build                    # app + backup + scheduler
-docker compose --profile proxy up -d            # if you want Caddy to handle HTTPS
+npm run env:setup             # creates .env (or adds missing keys); fill everything, ENABLE flags as wanted
+npm run docker:up             # app + backup + scheduler (the whole project — DB stays on Atlas)
+npm run docker:up:proxy       # same + Caddy HTTPS for SITE_DOMAIN (typingyatra.online)
+npm run docker:down           # stop everything
 ```
 If you already run Nginx/another Caddy for other projects, skip the profile and point your proxy at `127.0.0.1:3000`.
 
@@ -26,7 +27,7 @@ In Atlas, allow the VPS's IP under Network Access.
 ## Backups
 * **When:** every night at `BACKUP_TIME` (IST, default `02:30`).
 * **What:** a full, gzip-compressed `mongodump --archive` of the whole database, which includes everything that changed that day, plus a `.sha256` checksum. It reads from a secondary when available, so production isn't slowed down.
-* **Where:** `./backups/typinghub-YYYY-MM-DD_HHMM.archive.gz` on the VPS.
+* **Where:** `./backups/typingyatra-YYYY-MM-DD_HHMM.archive.gz` (archives from before the rename are `typinghub-*` and are pruned the same way` on the VPS.
 * **Disk safety:** files older than `BACKUP_RETENTION_DAYS` (default 14) are deleted, and if the folder grows beyond `BACKUP_MAX_GB` (default 5) the oldest are removed first.
 * **Run one now:** `npm run docker:backup-now` (or `docker compose run --rm backup bash /scripts/backup-once.sh`).
 * **Logs:** `docker compose logs backup`.
@@ -37,7 +38,7 @@ Why full nightly dumps instead of "only the changes"? Atlas shared tiers don't e
 Restore into a **new or empty** database first and check it:
 ```bash
 RESTORE_URI="mongodb+srv://user:pass@cluster/restored" \
-docker compose run --rm -e RESTORE_URI backup bash /scripts/restore.sh /backups/typinghub-2026-12-01_0230.archive.gz
+docker compose run --rm -e RESTORE_URI backup bash /scripts/restore.sh /backups/typingyatra-2026-12-01_0230.archive.gz
 ```
 To overwrite the live DB (careful): run without `RESTORE_URI` and add `--drop`.
 

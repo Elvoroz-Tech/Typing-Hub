@@ -1,0 +1,118 @@
+/* ════════════════════════════════════════════════════════════════════
+   Responsive safety layer — loaded last.
+   Phones 320–480 · small tablets 600–820 · large tablets 1024–1366.
+
+   body has overflow-x: hidden, so anything wider than the screen is not
+   scrollable — it is silently CUT OFF on the right. These rules make
+   sure nothing can become wider than its container in the first place.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* Grid containers with a single implicit column: `auto` tracks grow to the
+   widest child's min-content; minmax(0, 1fr) lets them shrink to the screen. */
+.th-test,
+.th-exam-setup,
+.th-examview,
+.th-results,
+.th-steno-live,
+.th-kc,
+.th-game,
+.th-mockdone { grid-template-columns: minmax(0, 1fr); }
+
+/* Flex / grid children may shrink below their content width. */
+.th-otg > div,
+.th-test > *,
+.th-exam-setup > *,
+.th-launcher > *,
+.th-hk-grid > *,
+.th-office-task > *,
+.th-catalog > *,
+.th-exam-setup-row > *,
+.th-results-hero > *,
+.th-live-item,
+.th-ctl { min-width: 0; }
+
+/* Long words / codes / URLs never push the layout wider. */
+.th-panel,
+.th-exam-setup,
+.th-results,
+.th-prose,
+.th-cast,
+.th-otg,
+.th-verdict,
+.th-kc-sample,
+.th-xp-target,
+.th-tenkey-list { overflow-wrap: anywhere; }
+
+/* Media + tables */
+img,
+svg,
+canvas,
+video { max-width: 100%; }
+.th-table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* Buttons in tight rows wrap their label instead of overflowing. */
+.th-otg-cta .th-btn,
+.th-results-actions .th-btn,
+.th-game-card-actions .th-btn { white-space: normal; text-align: center; }
+.th-chips { flex-wrap: wrap; min-width: 0; }
+
+/* ── Phones ──────────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .th-container { padding-inline: 0.85rem; }
+  .th-panel,
+  .th-exam-setup { padding: 1rem; }
+  .th-otg { flex-wrap: wrap; }
+  .th-otg > div { flex: 1 1 12rem; }
+  .th-btn-lg { padding-inline: 1rem; }
+  .th-game-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .th-game-card { padding: 1rem; }
+  .th-game-card-actions { justify-content: stretch; }
+  .th-game-card-actions .th-btn { flex: 1 1 100%; }
+  .th-game-hud { gap: 0.35rem 0.8rem; padding: 0.5rem 0.6rem; font-size: var(--th-fs-xs); }
+  .th-game-hud strong { font-size: 0.95rem; }
+  .th-duel-hud { gap: 0.5rem; padding: 0.5rem; }
+  .th-race-head .th-race-title { font-size: var(--th-fs-md); }
+  .th-kpis { grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr)); }
+  .th-daily-hero .th-kpis { min-width: 0 !important; width: 100%; }
+}
+@media (max-width: 360px) {
+  .th-container { padding-inline: 0.7rem; }
+  .th-chip { padding-inline: 0.6rem; }
+  .th-live { gap: 0.6rem; }
+}
+
+/* ── Tablets (portrait 600–900, landscape up to 1366) ────── */
+@media (min-width: 600px) and (max-width: 1024px) {
+  .th-results-grid { grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); }
+  .th-launcher { gap: 1.25rem; }
+}
+@media (min-width: 861px) and (max-width: 1100px) {
+  /* header: 5 links + More + actions must fit — tighten link padding, hide link icons */
+  .th-header-inner { gap: 0.6rem; }
+  .th-header-link { padding: 0.5rem 0.55rem; }
+  .th-header-link svg:first-child { display: none; }
+  .th-lang-btn span { display: none; }
+}
+
+/* ── Games on touch screens: the play field fits above the on-screen keyboard ── */
+@media (pointer: coarse), (max-width: 860px) {
+  html[data-th-typing] .th-game.is-playing .th-game-stage {
+    height: max(200px, min(62dvh, 640px, calc(var(--th-vvh, 100dvh) - 7rem)));
+    min-height: 0;
+  }
+}
+/* Landscape phones: give the play field the height */
+@media (max-height: 500px) and (orientation: landscape) {
+  .th-game-stage { height: calc(100dvh - 5.5rem); min-height: 220px; }
+  .th-launcher-art { aspect-ratio: 21 / 6; }
+}
+
+/* Switch rows (exam "Real Exam Mode", "Paper mode" …): give the label the room on phones.
+   The track colour already shows on/off, so the text badge is dropped except for "Custom". */
+.th-switch-row { min-width: 0; }
+.th-switch { min-width: 0; }
+.th-switch-label { min-width: 0; overflow-wrap: break-word; }
+@media (max-width: 420px) {
+  .th-switch-state:not(.is-custom) { display: none; }
+  .th-switch { gap: 0.6rem; }
+}

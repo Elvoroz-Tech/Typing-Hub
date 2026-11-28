@@ -4,8 +4,22 @@ import {
   makeStars, mem, reticle, ridgeLayer, rgba, roundRectPath, sizeK, skylineLayer, vgrad, SKIN, type Look, type Star,
 } from "../core/art";
 
-const DISHES = ["paneer", "dal", "roti", "naan", "lassi", "chai", "paratha", "rajma", "chole", "pulao", "biryani", "kheer", "samosa", "pakora", "raita", "kulfi", "dosa", "idli", "vada", "halwa", "poha", "upma", "thali", "korma", "tikka", "kebab", "papad", "achar", "jeera", "masala"];
-const SWEETS = ["ladoo", "barfi", "jalebi", "rasgulla", "peda", "halwa", "katli", "jamun", "rasmalai", "sandesh", "kheer", "imarti", "ghevar", "modak", "chikki", "papdi", "malpua", "petha"];
+/** Orders for the dhaba / buffet games — dealt like a deck (games/core/deck.ts), so none repeats until all have been served. */
+const DISHES = [
+  "paneer", "dal", "roti", "naan", "lassi", "chai", "paratha", "rajma", "chole", "pulao", "biryani", "kheer", "samosa", "pakora", "raita", "kulfi",
+  "dosa", "idli", "vada", "halwa", "poha", "upma", "thali", "korma", "tikka", "kebab", "papad", "achar", "jeera", "masala", "khichdi", "kadhi",
+  "bhature", "kulcha", "uttapam", "sambar", "rasam", "chutney", "dhokla", "khandvi", "thepla", "undhiyu", "litti", "chokha", "momos", "thukpa",
+  "bhaji", "misal", "vadapav", "pavbhaji", "aloo", "gobi", "bhindi", "baingan", "saag", "makki", "palak", "matar", "methi", "keema", "nihari",
+  "haleem", "pasanda", "kofta", "malai", "tandoori", "chaat", "golgappa", "bhel", "puri", "kachori", "appam", "stew", "pongal", "bisibele",
+  "lemonrice", "curdrice", "puliyogare", "avial", "thoran", "kootu", "dalma", "pakhala", "khaman", "handvo", "dabeli", "sabudana", "jalfrezi",
+  "vindaloo", "xacuti", "sorpotel", "shorba", "falooda", "sharbat", "nimbu", "jaljeera", "buttermilk", "coffee",
+];
+const SWEETS = [
+  "ladoo", "barfi", "jalebi", "rasgulla", "peda", "halwa", "katli", "jamun", "rasmalai", "sandesh", "kheer", "imarti", "ghevar", "modak", "chikki",
+  "papdi", "malpua", "petha", "soanpapdi", "kalakand", "mysorepak", "balushahi", "shrikhand", "basundi", "payasam", "phirni", "gajak", "rewari",
+  "chamcham", "cham", "mohanthal", "kajukatli", "besan", "motichoor", "boondi", "gujiya", "karanji", "anarsa", "puranpoli", "sheera", "kesari",
+  "adhirasam", "pootharekulu", "mishti", "doi", "khaja", "lavang", "rabri", "kulfi", "falooda", "shahi", "tukda", "dodha", "sohan", "pinni",
+];
 const stars = (s: GameState, n: number, seed = 1) => mem<Star[]>(s, `stars${n}:${seed}`, () => makeStars(n, seed));
 
 /** A little food illustration — bowl, flatbread, glass or plate — picked from the dish name. */
@@ -120,15 +134,13 @@ export const dhabaRush: GameDef = {
     if (!free.length) return;
     const seat = free[Math.floor(Math.random() * free.length)];
     const trucker = Math.random() < 0.25;
-    const pool = s.hindi || s.g.exam ? null : DISHES;
-    const dish = pool ? pool[Math.floor(Math.random() * pool.length)] : api.word(2, 6);
-    const used = new Set(s.entities.map((e) => e.word[0]));
-    const final = used.has(dish[0]) ? api.word(3, 8) : dish;
+    const final = s.hindi || s.g.exam ? api.word(2, 6) : api.themed(DISHES, 2, 9);
     const patience = (trucker ? 11 : 9) - Math.min(4, s.wave * 0.4);
     api.spawn({ kind: trucker ? "trucker" : "guest", word: final, x: ((seat + 0.5) / SEATS) * s.w, y: counterY(s), r: 26, d: { seat, patience, max: patience, hue: Math.floor(Math.random() * 360) } });
   },
   spawnBoss: (s, api) => {
-    const chain = s.hindi || s.g.exam ? api.sentence(5) : ["dal", "roti", "paneer", "rice", "raita", "papad", "kheer"].slice(0, 4 + Math.floor(s.wave / 5));
+    // The big family order: several different dishes, never the same list twice in a row.
+    const chain = s.hindi || s.g.exam ? api.sentence(5) : Array.from({ length: 4 + Math.floor(s.wave / 5) }, () => api.themed(DISHES, 3, 8));
     api.spawn({ kind: "boss", word: chain.shift()!, chain, x: s.w / 2, y: counterY(s), r: 34, d: { seat: 2, patience: 30, max: 30, hue: 280 } });
   },
   move: (e, s, dt) => {
@@ -427,9 +439,7 @@ export const bubbleBuffet: GameDef = {
   spawnOne: (s, api) => {
     const r = Math.random();
     const kind = r < 0.12 ? "thorn" : r < 0.24 ? "gold" : "bubble";
-    const pool = s.hindi || s.g.exam ? null : DISHES;
-    let word = pool ? pool[Math.floor(Math.random() * pool.length)] : api.word(2, 6);
-    if (s.entities.some((e) => e.word[0] === word[0])) word = api.word(3, 7);
+    const word = s.hindi || s.g.exam ? api.word(2, 6) : api.themed(DISHES, 2, 9);
     api.spawn({ kind, word, x: api.rand(50, s.w - 50), y: s.h + 30, vy: -(38 + s.wave * 3), r: 24, d: { trap: kind === "thorn", wob: Math.random() * TAU } });
   },
   isTrap: (e) => e.kind === "thorn",
@@ -728,8 +738,7 @@ export const fallingFeast: GameDef = {
   maxAlive: (s) => Math.min(9, 3 + s.wave),
   setup: (s) => { s.g.gx = s.w / 2; s.g.caught = 0; },
   spawnOne: (s, api) => {
-    let word = s.hindi || s.g.exam ? api.word(2, 7) : SWEETS[Math.floor(Math.random() * SWEETS.length)];
-    if (s.entities.some((e) => e.word[0] === word[0])) word = api.word(3, 6);
+    const word = s.hindi || s.g.exam ? api.word(2, 7) : api.themed(SWEETS, 3, 10);
     api.spawn({ kind: "sweet", word, x: api.rand(40, s.w - 40), y: -20, vy: 40 + s.wave * 4, r: 16, d: { col: ["#ffb300", "#ff8a65", "#f5f0e1", "#ff9ec7", "#c58cff"][Math.floor(Math.random() * 5)], spin: (Math.random() - 0.5) * 3 } });
   },
   move: (e, s, dt) => {
@@ -871,12 +880,15 @@ export const fallingFeast: GameDef = {
 
 // ── 8. WORD MUNCHER ─────────────────────────────────────────────────────
 const CATEGORIES: { name: string; good: string[] }[] = [
-  { name: "fruits", good: ["apple", "mango", "banana", "grape", "guava", "papaya", "orange", "lemon", "cherry", "melon", "peach", "plum"] },
-  { name: "animals", good: ["tiger", "camel", "horse", "zebra", "monkey", "eagle", "rabbit", "parrot", "donkey", "lion", "goat", "deer"] },
-  { name: "office things", good: ["file", "stapler", "stamp", "register", "folder", "printer", "ledger", "memo", "notice", "pen", "desk", "drawer"] },
-  { name: "verbs", good: ["write", "submit", "verify", "approve", "type", "check", "read", "sign", "send", "file", "count", "draft"] },
+  { name: "fruits", good: ["apple", "mango", "banana", "grape", "guava", "papaya", "orange", "lemon", "cherry", "melon", "peach", "plum", "litchi", "jamun", "chikoo", "kiwi", "pear", "fig", "date", "coconut", "pomegranate", "apricot", "berry", "jackfruit", "pineapple", "tamarind", "amla", "custard", "lime", "mulberry"] },
+  { name: "animals", good: ["tiger", "camel", "horse", "zebra", "monkey", "eagle", "rabbit", "parrot", "donkey", "lion", "goat", "deer", "elephant", "bear", "wolf", "fox", "otter", "peacock", "cobra", "rhino", "leopard", "buffalo", "squirrel", "owl", "falcon", "turtle", "dolphin", "giraffe", "panda", "yak"] },
+  { name: "office things", good: ["file", "stapler", "stamp", "register", "folder", "printer", "ledger", "memo", "notice", "pen", "desk", "drawer", "scanner", "binder", "envelope", "receipt", "invoice", "diary", "calendar", "keyboard", "monitor", "cabinet", "badge", "clip", "tray", "seal", "form", "report", "chair", "laptop"] },
+  { name: "verbs", good: ["write", "submit", "verify", "approve", "type", "check", "read", "sign", "send", "file", "count", "draft", "attach", "forward", "review", "record", "upload", "print", "scan", "issue", "notify", "sanction", "forward", "update", "delete", "enter", "transfer", "dispatch", "receive", "attest"] },
 ];
-const DECOYS = ["brick", "cloud", "spoon", "chair", "plastic", "window", "pillow", "rocket", "candle", "button", "mirror", "basket", "pencil", "ticket", "bottle", "carpet"];
+const DECOYS = ["brick", "cloud", "spoon", "plastic", "window", "pillow", "rocket", "candle", "button", "mirror", "basket", "pencil", "ticket", "bottle", "carpet", "bucket", "ladder", "helmet", "kettle", "hammer", "blanket", "cushion", "lantern", "shovel", "towel", "wallet", "zipper", "jacket", "magnet", "anchor"];
+/** Stable lists per round (the deck in games/core keys its memory by list). */
+const MUNCH_GOOD = CATEGORIES.map((c) => [...new Set(c.good)]);
+const MUNCH_BAD = CATEGORIES.map((cat) => [...new Set(DECOYS.concat(CATEGORIES.filter((c) => c !== cat).flatMap((c) => c.good)).filter((w) => !cat.good.includes(w)))]);
 const munchMouth = (s: GameState) => ({ x: s.playerX + 46 * sizeK(s), y: s.playerY - 6 * sizeK(s) });
 
 export const wordMuncher: GameDef = {
@@ -895,14 +907,13 @@ export const wordMuncher: GameDef = {
   maxAlive: (s) => Math.min(8, 4 + s.wave),
   setup: (s) => { s.g.cat = 0; },
   spawnOne: (s, api) => {
-    const cat = CATEGORIES[(s.g.cat as number) % CATEGORIES.length];
+    const ci = (s.g.cat as number) % CATEGORIES.length;
     const goodWord = Math.random() < 0.62;
-    const pool = goodWord ? cat.good : DECOYS.concat(CATEGORIES.filter((c) => c !== cat).flatMap((c) => c.good));
-    let word = pool[Math.floor(Math.random() * pool.length)];
-    if (s.entities.some((e) => e.word[0] === word[0])) word = pool[Math.floor(Math.random() * pool.length)];
-    if (s.entities.some((e) => e.word[0] === word[0])) return;
+    const word = api.themed(goodWord ? MUNCH_GOOD[ci]! : MUNCH_BAD[ci]!, 2, 11);
+    // a general fallback word is never a "good" one — keep the round's rule honest
+    const isGood = goodWord && MUNCH_GOOD[ci]!.includes(word);
     const lane = Math.floor(Math.random() * 4);
-    api.spawn({ kind: goodWord ? "good" : "bad", word, x: s.w + 40, y: s.h * (0.22 + lane * 0.13), vx: -(55 + s.wave * 4), r: 14, d: { bad: !goodWord, col: Math.floor(Math.random() * 5), flap: Math.random() * TAU } });
+    api.spawn({ kind: isGood ? "good" : "bad", word, x: s.w + 40, y: s.h * (0.22 + lane * 0.13), vx: -(55 + s.wave * 4), r: 14, d: { bad: !isGood, col: Math.floor(Math.random() * 5), flap: Math.random() * TAU } });
   },
   isTrap: (e) => !!e.d.bad,
   move: (e, s, dt) => {

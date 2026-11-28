@@ -5,6 +5,7 @@ import { CircleCheck, TriangleAlert, RotateCcw, ArrowRight } from "lucide-react"
 import { KEYS, KEYBOARD_WIDTH } from "@/data/keyboard";
 import { emptyCheck, feed, report, REQUIRED_CODES, codeLabel, type CheckState } from "@/lib/shared/keyboardCheck";
 import { useI18n } from "@/components/providers/I18nProvider";
+import { bringIntoView, bringIntoViewSoon, focusNoScroll } from "@/lib/client/typingFocus";
 
 const SAMPLE = "The quick brown fox jumps over the lazy dog, 1234567890.";
 
@@ -43,9 +44,21 @@ export function KeyboardCheck({ onContinue, onSkip, compact }: { onContinue?: ()
   useEffect(() => {
     if (pressedAll && step === 1) {
       setStep(2);
-      window.setTimeout(() => inputRef.current?.focus(), 50);
+      window.setTimeout(() => {
+        focusNoScroll(inputRef.current);
+        bringIntoView(inputRef.current?.closest<HTMLElement>(".th-kc-sample"), { smooth: true });
+      }, 50);
     }
   }, [pressedAll, step]);
+  // First key press: bring the on-screen keyboard into view so every key is visible.
+  const startedRef = useRef(false);
+  useEffect(() => {
+    if (rep.pressed > 0 && !startedRef.current) {
+      startedRef.current = true;
+      bringIntoViewSoon(boxRef.current, { force: true, smooth: true, head: boxRef.current?.previousElementSibling as HTMLElement | null });
+    }
+    if (rep.pressed === 0) startedRef.current = false;
+  }, [rep.pressed]);
 
   const reset = () => {
     state.current = emptyCheck();

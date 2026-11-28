@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { route, ok, fail } from "@/lib/server/http";
-import { connectDB } from "@/lib/server/db";
+import { connectDB, op } from "@/lib/server/db";
 import { requireUser } from "@/lib/server/auth";
 import { requireInstitutes } from "@/lib/server/institutes";
 import { Batch } from "@/models/Batch";
@@ -16,7 +16,7 @@ export const GET = route(async (_req: NextRequest, ctx: { params: Promise<{ id: 
   await connectDB();
   const b = await Batch().findOne({ _id: id, owner: me._id }).lean();
   if (!b) return fail(404, "Batch not found.");
-  const users = await User().find({ _id: { $in: b.members } }).select("name").lean();
+  const users = await User().find({ _id: op({ $in: b.members }) }).select("name").lean();
   const rows = await Promise.all(
     b.assignments.map(async (a) => {
       const results = await TestResult().aggregate<{ _id: unknown; best: number; passed: boolean; attempts: number }>([

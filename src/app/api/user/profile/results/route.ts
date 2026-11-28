@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { Types } from "mongoose";
 import { route, readJson, readQuery, ok, fail } from "@/lib/server/http";
-import { connectDB } from "@/lib/server/db";
+import { connectDB, op } from "@/lib/server/db";
 import { requireUser } from "@/lib/server/auth";
 import { enforce, LIMITS } from "@/lib/server/rateLimit";
 import { recordResult } from "@/lib/server/results";
@@ -35,7 +35,7 @@ export const GET = route(async (req: NextRequest) => {
   const q = readQuery(req, listQuery);
   await connectDB();
   const since = new Date(Date.now() - q.days * 86400000);
-  const filter: Record<string, unknown> = { user: me._id, createdAt: { $gte: since } };
+  const filter: Record<string, unknown> = { user: me._id, createdAt: op({ $gte: since }) };
   if (q.kind) filter.kind = q.kind;
   const TR = TestResult();
   const [items, total, daily, byKind] = await Promise.all([

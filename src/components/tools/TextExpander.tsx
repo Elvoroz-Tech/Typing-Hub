@@ -7,6 +7,8 @@ import { EXPANDER_SETS, type Expansion } from "@/data/expanders";
 import { lsGet, lsSet } from "@/lib/client/storage";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { ChipGroup } from "@/components/ui/SimpleControls";
+import { useTypingFocus } from "@/hooks/useTypingFocus";
+import { focusNoScroll } from "@/lib/client/typingFocus";
 
 const KEY = "th.expander.v1";
 type SetId = keyof typeof EXPANDER_SETS;
@@ -36,6 +38,7 @@ export function TextExpander() {
   const [round, setRound] = useState<{ target: Expansion; typed: string; keys: number; start: number } | null>(null);
   const [scores, setScores] = useState<{ saved: number; total: number; ms: number }[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const practiceRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const saved = lsGet<Record<string, Expansion[]>>(KEY, {});
@@ -52,7 +55,7 @@ export function TextExpander() {
     if (!items.length) return;
     const target = items[Math.floor(Math.random() * items.length)]!;
     setRound({ target, typed: "", keys: 0, start: 0 });
-    window.setTimeout(() => inputRef.current?.focus(), 30);
+    window.setTimeout(() => focusNoScroll(inputRef.current), 30);
   };
 
   const onType = (v: string) => {
@@ -70,6 +73,8 @@ export function TextExpander() {
     }
   };
 
+  useTypingFocus({ targetRef: practiceRef, inputRef, status: round?.typed ? "running" : "idle", enabled: !!round });
+
   const totalSaved = scores.reduce((a, s) => a + s.saved, 0);
   const totalChars = scores.reduce((a, s) => a + s.total, 0);
 
@@ -82,7 +87,7 @@ export function TextExpander() {
         onChange={(v) => { setSetId(v); setRound(null); setScores([]); }}
       />
       <div className="th-hk-grid">
-        <section className="th-panel">
+        <section className="th-panel" ref={practiceRef} data-typing-zone>
           <h2 style={{ marginTop: 0 }}><Zap size={18} aria-hidden="true" /> {L("Practice shortcuts", "शॉर्टकट का अभ्यास")}</h2>
           {round ? (
             <>

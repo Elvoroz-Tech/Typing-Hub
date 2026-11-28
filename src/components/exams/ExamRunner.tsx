@@ -7,6 +7,8 @@ import { examById, examLanguages, type Lang } from "@/data/exams";
 import { useTypingEngine, type EngineResult } from "@/hooks/useTypingEngine";
 import { useSaveResult, type SaveOutcome } from "@/hooks/useSaveResult";
 import { usePracticeOptions, useCategory } from "@/hooks/usePracticeOptions";
+import { useTypingLangPref } from "@/hooks/useTypingLangPref";
+import { DEFAULT_HINDI_LAYOUT } from "@/lib/client/typingLang";
 import { useHindiEmulator } from "@/hooks/useHindiEmulator";
 import { useInputDevice } from "@/hooks/useInputDevice";
 import { useClickSound } from "@/hooks/useClickSound";
@@ -58,8 +60,20 @@ export function ExamRunner({ examId }: { examId: string }) {
   const [customWpm, setCustomWpm] = useState(rule.wpm);
   const [backspace, setBackspace] = useState(exam.backspace);
   const { opts, update, applyPreset } = usePracticeOptions("exam", { paperMode: exam.id === "delhi_police_hcm" });
+  // Preferred typing language (set from the "type in Hindi too?" dialog): pick it
+  // when this exam offers it — only on the setup screen, never mid-test.
+  const phaseRef = useRef<Phase>("setup");
+  useTypingLangPref((pref) => {
+    if (phaseRef.current !== "setup" || !exam.languages[pref]) return;
+    setLang(pref);
+    setDurationSec(exam.languages[pref]!.durationSec);
+    if (pref === "hindi") update({ hindiLayout: DEFAULT_HINDI_LAYOUT, emulator: true });
+  });
   const { category, setCategory } = useCategory();
   const [phase, setPhase] = useState<Phase>("setup");
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
   const [text, setText] = useState("");
   const [seed, setSeed] = useState(0);
   const [isMock, setIsMock] = useState(false);

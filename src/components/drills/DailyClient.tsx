@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTypingLangPref } from "@/hooks/useTypingLangPref";
 import { Flame, CalendarCheck } from "lucide-react";
 import { useTypingEngine, type EngineResult } from "@/hooks/useTypingEngine";
 import { useSaveResult, type SaveOutcome } from "@/hooks/useSaveResult";
@@ -19,9 +20,14 @@ const THEMES = ["official", "sentences", "legal", "sentences", "official", "data
 export function DailyClient() {
   const { user } = useAuth();
   const [lang, setLang] = useState<"english" | "hindi">("english");
+  const startedRef = useRef(false);
+  useTypingLangPref((l) => !startedRef.current && setLang(l));
   const [today, setToday] = useState("");
   const [log, setLog] = useState<DailyLog>({});
   const [started, setStarted] = useState(false);
+  useEffect(() => {
+    startedRef.current = started;
+  }, [started]);
   const [result, setResult] = useState<EngineResult | null>(null);
   const [saved, setSaved] = useState<SaveOutcome | null>(null);
   const save = useSaveResult();

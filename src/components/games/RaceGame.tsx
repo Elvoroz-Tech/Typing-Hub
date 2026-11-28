@@ -9,6 +9,7 @@ import { RaceScene } from "./RaceScene";
 import { generateText, examPassage } from "@/lib/shared/textgen";
 import { lsGet, lsSet } from "@/lib/client/storage";
 import type { GameOptions } from "./core/WordGame";
+import { useGameFocus } from "@/hooks/useTypingFocus";
 
 const TRACKS = [
   { id: "gully", name: "Gully Circuit", base: 22, color: "#45e0c2", blurb: "A warm-up lap through the lanes." },
@@ -34,6 +35,8 @@ export function RaceGame({ options, onExit }: { options: GameOptions; onExit: ()
   const save = useSaveResult();
   const start = useRef(0);
   const ghostRun = useRef<number[]>([]);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useGameFocus({ rootRef, playing: !!track && countdown !== null && !result });
   const ghost = useMemo(() => (track ? lsGet<Record<string, number[]>>(GHOST_KEY, {})[track.id] || null : null), [track]);
 
   const text = useMemo(() => {
@@ -115,7 +118,7 @@ export function RaceGame({ options, onExit }: { options: GameOptions; onExit: ()
   ];
 
   return (
-    <div className="th-race">
+    <div className="th-race" ref={rootRef} data-typing-zone>
       <div className="th-race-head">
         <span className="th-race-title"><Flag size={18} aria-hidden="true" style={{ color: track.color }} /> {track.name}</span>
       </div>

@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import type { TypingEngine } from "@/hooks/useTypingEngine";
 import { useI18n } from "@/components/providers/I18nProvider";
+import { useTypingFocus } from "@/hooks/useTypingFocus";
+import { OtgMode } from "./OtgMode";
 
 /**
  * "Exam hall" layout — the way SSC / RRB / court test software looks:
@@ -28,14 +30,19 @@ interface Props {
   blockShortcuts?: boolean;
   hidePassage?: boolean;
   onBlocked?: () => void;
+  /** Hide the "Full screen" button (the OTG tip can still open the mode). */
+  noFullscreen?: boolean;
   emu?: { active: boolean; pending: string; onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void };
 }
 
-export function ExamView({ engine, hindi, highlight, autoScroll, fontSize = 20, disabled, strict, blockShortcuts, hidePassage, onBlocked, emu }: Props) {
+export function ExamView({ engine, hindi, highlight, autoScroll, fontSize = 20, disabled, strict, blockShortcuts, hidePassage, onBlocked, emu, noFullscreen }: Props) {
   const { text, typed, status } = engine;
   const { t } = useI18n();
   const ref = useRef<HTMLTextAreaElement>(null);
   const passageRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [otgSize, setOtgSize] = useState<number | null>(null);
+  useTypingFocus({ targetRef: rootRef, inputRef: ref, status, enabled: !disabled && !otgSize });
   const words = useMemo(() => text.split(/(\s+)/), [text]);
   const typedWordCount = typed.trim() ? typed.trim().split(/\s+/).length - (/\s$/.test(typed) ? 0 : 1) : 0;
   const scrollFollow = autoScroll ?? !!highlight;
@@ -72,11 +79,13 @@ export function ExamView({ engine, hindi, highlight, autoScroll, fontSize = 20, 
   let wordIdx = -1;
   return (
     <div
-      className={`th-examview${hindi ? " th-hindi" : ""}${strict ? " th-examview--tcs" : ""}${hidePassage ? " th-examview--paper" : ""}`}
-      style={{ ["--exam-fs" as string]: `calc(${fontSize}px * var(--th-root-scale, 1) * var(--th-a11y-scale, 1))` }}
+      ref={rootRef}
+      className={`th-examview${hindi ? " th-hindi" : ""}${strict ? " th-examview--tcs" : ""}${hidePassage ? " th-examview--paper" : ""}${otgSize ? " is-otg" : ""}`}
+      style={{ ["--exam-fs" as string]: otgSize ? `calc(${otgSize}px * 0.8 * var(--th-a11y-scale, 1))` : `calc(${fontSize}px * var(--th-root-scale, 1) * var(--th-a11y-scale, 1))` }}
       onCopy={block ? (e) => e.preventDefault() : undefined}
       onCut={block ? (e) => e.preventDefault() : undefined}
     >
+      {status !== "finished" && <OtgMode engine={engine} hostRef={rootRef} inputRef={ref} onSize={setOtgSize} hideButton={noFullscreen} />}
       {hidePassage ? (
         <div className="th-examview-paper" role="note">{t("run.paperHidden")}</div>
       ) : (

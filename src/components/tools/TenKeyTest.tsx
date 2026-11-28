@@ -6,6 +6,8 @@ import { tenKeyEntries, tenKeyScore, type TenKeyMode, type TenKeyStats } from "@
 import { ChipGroup } from "@/components/ui/SimpleControls";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { lsGet, lsSet } from "@/lib/client/storage";
+import { useTypingFocus } from "@/hooks/useTypingFocus";
+import { focusNoScroll } from "@/lib/client/typingFocus";
 
 const empty = (): TenKeyStats => ({ entries: 0, correctEntries: 0, keystrokes: 0, correctKeystrokes: 0, numpadKeys: 0, rowKeys: 0, seconds: 0 });
 
@@ -23,6 +25,7 @@ export function TenKeyTest() {
   const keysThisEntry = useRef(0);
   const start = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const runRef = useRef<HTMLDivElement>(null);
   const [best, setBest] = useState<number>(0);
   const [final, setFinal] = useState<{ sc: ReturnType<typeof tenKeyScore>; correct: number; entries: number } | null>(null);
   useEffect(() => setBest(lsGet<number>("th.tenkey.best", 0)), []);
@@ -48,7 +51,7 @@ export function TenKeyTest() {
     setMarks([]);
     setLeft(duration);
     setPhase("run");
-    window.setTimeout(() => inputRef.current?.focus(), 40);
+    window.setTimeout(() => focusNoScroll(inputRef.current), 40);
   };
 
   const finish = () => {
@@ -86,6 +89,8 @@ export function TenKeyTest() {
     }
   };
 
+  useTypingFocus({ targetRef: runRef, inputRef, status: phase === "run" && (idx > 0 || val) ? "running" : "idle", enabled: phase === "run" });
+
   const sc = final?.sc ?? tenKeyScore(empty());
 
   return (
@@ -111,7 +116,7 @@ export function TenKeyTest() {
         </div>
       )}
       {phase === "run" && (
-        <div className="th-tenkey-run">
+        <div className="th-tenkey-run" ref={runRef} data-typing-zone>
           <div className="th-tcs-bar"><span><Calculator size={16} aria-hidden="true" /> 10-key</span><span className="th-tcs-timer">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span></div>
           <ol className="th-tenkey-list" aria-label={L("Numbers to enter", "टाइप करने वाली संख्याएँ")}>
             {list.slice(Math.max(0, idx - 3), idx + 6).map((n, i) => {

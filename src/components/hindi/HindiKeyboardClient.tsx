@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useTypingFocus } from "@/hooks/useTypingFocus";
 import { Copy, Eraser } from "lucide-react";
 import { HandGuide } from "@/components/typing/HandGuide";
 import { krutiToUnicode } from "@/lib/shared/hindi/remington";
@@ -26,10 +27,14 @@ function Pad({ layout }: { layout: Layout }) {
   const [buf, setBuf] = useState("");
   const [uni, setUni] = useState("");
   const value = layout === "inscript" ? uni : krutiToUnicode(buf);
+  const padRef = useRef<HTMLDivElement>(null);
+  const areaRef = useRef<HTMLTextAreaElement>(null);
+  useTypingFocus({ targetRef: padRef, inputRef: areaRef, status: value ? "running" : "idle" });
   return (
-    <div className="th-hk-pad">
+    <div className="th-hk-pad" ref={padRef}>
       <label className="th-ctl-label" htmlFor="th-hk-pad">{L("Try it — type here with your normal keyboard", "आज़माएँ — अपने सामान्य कीबोर्ड से यहाँ टाइप करें")}</label>
       <textarea
+        ref={areaRef}
         id="th-hk-pad"
         className="th-input th-hindi"
         rows={4}

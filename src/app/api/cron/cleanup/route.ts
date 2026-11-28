@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { connectDB } from "@/lib/server/db";
+import { connectDB, op } from "@/lib/server/db";
 import { env } from "@/lib/server/env";
 import { safeEqual } from "@/lib/server/crypto";
 import { User } from "@/models/User";
@@ -20,15 +20,15 @@ export async function GET(req: NextRequest) {
   }
   await connectDB();
   const cutoff = new Date(Date.now() - 30 * 86400000);
-  const doomed = await User().find({ isDeleted: true, deletedAt: { $lt: cutoff } }).select("_id").limit(500).lean();
+  const doomed = await User().find({ isDeleted: true, deletedAt: op({ $lt: cutoff }) }).select("_id").limit(500).lean();
   const ids = doomed.map((d) => d._id);
   if (ids.length) {
     await Promise.all([
-      TestResult().deleteMany({ user: { $in: ids } }),
-      LeaderboardEntry().deleteMany({ user: { $in: ids } }),
-      Session().deleteMany({ subject: { $in: ids } }),
+      TestResult().deleteMany({ user: op({ $in: ids }) }),
+      LeaderboardEntry().deleteMany({ user: op({ $in: ids }) }),
+      Session().deleteMany({ subject: op({ $in: ids }) }),
     ]);
-    await User().deleteMany({ _id: { $in: ids } });
+    await User().deleteMany({ _id: op({ $in: ids }) });
   }
   return NextResponse.json({ success: true, purgedAccounts: ids.length, at: new Date().toISOString() });
 }

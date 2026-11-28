@@ -2,8 +2,12 @@
 # The database stays ONLINE (MongoDB Atlas) exactly as on Vercel — nothing
 # heavy runs on the VPS disk. The VPS only keeps compressed nightly backups.
 #
-#   cp .env.example .env   # fill it in (set ENABLE flags to true here)
-#   docker compose up -d --build
+#   npm run env:setup      # creates .env from .env.example, or appends missing keys
+#   npm run docker:up      # starts EVERYTHING: site + API (one Next.js app),
+#                          # nightly backups and the clean-up scheduler
+#   npm run docker:up:proxy  # same, plus Caddy HTTPS for SITE_DOMAIN
+#   npm run docker:down    # stops and removes all of the above
+#   npm run docker:logs    # follow logs
 #
 # Services:
 #   app        Next.js (site + API)                      → 127.0.0.1:3000
@@ -16,13 +20,21 @@ services:
     build:
       context: .
       args:
-        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME}
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Typing Yatra}
         NEXT_PUBLIC_APP_SHORT_NAME: ${NEXT_PUBLIC_APP_SHORT_NAME:-}
-        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://typingyatra.online}
         NEXT_PUBLIC_SUPPORT_EMAIL: ${NEXT_PUBLIC_SUPPORT_EMAIL:-}
+        NEXT_PUBLIC_PUBLISHER_NAME: ${NEXT_PUBLIC_PUBLISHER_NAME:-}
+        NEXT_PUBLIC_PUBLISHER_URL: ${NEXT_PUBLIC_PUBLISHER_URL:-}
         NEXT_PUBLIC_ENABLE_ADS: ${NEXT_PUBLIC_ENABLE_ADS:-false}
         NEXT_PUBLIC_ENABLE_PAID_PLANS: ${NEXT_PUBLIC_ENABLE_PAID_PLANS:-false}
         NEXT_PUBLIC_ENABLE_GOOGLE_LOGIN: ${NEXT_PUBLIC_ENABLE_GOOGLE_LOGIN:-false}
+        NEXT_PUBLIC_ENABLE_INSTITUTES: ${NEXT_PUBLIC_ENABLE_INSTITUTES:-false}
+        NEXT_PUBLIC_ENABLE_PWA: ${NEXT_PUBLIC_ENABLE_PWA:-true}
+        NEXT_PUBLIC_ENABLE_BRAND_INTRO: ${NEXT_PUBLIC_ENABLE_BRAND_INTRO:-true}
+        NEXT_PUBLIC_BRAND_INTRO_INTERVAL_HOURS: ${NEXT_PUBLIC_BRAND_INTRO_INTERVAL_HOURS:-}
+        NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION:-}
+        NEXT_PUBLIC_BING_SITE_VERIFICATION: ${NEXT_PUBLIC_BING_SITE_VERIFICATION:-}
     env_file: .env
     environment:
       TRUST_PROXY_HEADERS: "true"
@@ -72,7 +84,7 @@ services:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
     environment:
-      SITE_DOMAIN: ${SITE_DOMAIN:-example.com}
+      SITE_DOMAIN: ${SITE_DOMAIN:-typingyatra.online}
     depends_on:
       - app
     restart: unless-stopped

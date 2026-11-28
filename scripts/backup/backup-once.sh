@@ -10,7 +10,7 @@ MAX_GB="${BACKUP_MAX_GB:-5}"
 stamp="$(TZ=Asia/Kolkata date +%Y-%m-%d_%H%M)"
 mkdir -p "$BACKUP_DIR"
 tmp="$BACKUP_DIR/.in-progress-$stamp.archive.gz"
-final="$BACKUP_DIR/typinghub-$stamp.archive.gz"
+final="$BACKUP_DIR/typingyatra-$stamp.archive.gz"
 
 echo "[backup] $(date -Is) starting dump"
 mongodump --uri="$MONGODB_URI" --archive="$tmp" --gzip --readPreference=secondaryPreferred --quiet
@@ -19,10 +19,11 @@ sha256sum "$final" > "$final.sha256"
 echo "[backup] wrote $final ($(du -h "$final" | cut -f1))"
 
 # Retention by age …
-find "$BACKUP_DIR" -name 'typinghub-*.archive.gz*' -mtime +"$RETENTION" -print -delete || true
+# (typinghub-* = archives made before the rename to Typing Yatra)
+find "$BACKUP_DIR" \( -name 'typingyatra-*.archive.gz*' -o -name 'typinghub-*.archive.gz*' \) -mtime +"$RETENTION" -print -delete || true
 # … and by total size (oldest first) as a hard disk-space guard.
 while [ "$(du -s --block-size=1G "$BACKUP_DIR" | cut -f1)" -gt "$MAX_GB" ]; do
-  oldest="$(ls -1t "$BACKUP_DIR"/typinghub-*.archive.gz 2>/dev/null | tail -1 || true)"
+  oldest="$(ls -1t "$BACKUP_DIR"/typingyatra-*.archive.gz "$BACKUP_DIR"/typinghub-*.archive.gz 2>/dev/null | tail -1 || true)"
   [ -z "$oldest" ] && break
   echo "[backup] size cap reached, removing $oldest"
   rm -f "$oldest" "$oldest.sha256"

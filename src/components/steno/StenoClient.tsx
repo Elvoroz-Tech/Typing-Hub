@@ -9,6 +9,7 @@ import { scoreSteno, type StenoScore } from "@/lib/shared/steno";
 import { allowanceFor } from "@/lib/shared/categories";
 import { useTypingEngine } from "@/hooks/useTypingEngine";
 import { useCategory } from "@/hooks/usePracticeOptions";
+import { useTypingLangPref } from "@/hooks/useTypingLangPref";
 import { ExamView } from "@/components/typing/ExamView";
 import { CategoryPicker, ChipGroup, Switch, Help } from "@/components/ui/SimpleControls";
 import { useI18n } from "@/components/providers/I18nProvider";
@@ -22,6 +23,8 @@ export function StenoClient() {
   const { L, t } = useI18n();
   const [preset, setPreset] = useState<StenoPreset>(STENO_PRESETS[1]!);
   const [lang, setLang] = useState<"english" | "hindi">("english");
+  const stenoPhase = useRef<string>("setup");
+  useTypingLangPref((l) => stenoPhase.current === "setup" && setLang(l));
   const [wpm, setWpm] = useState(preset.wpm);
   const [minutes, setMinutes] = useState(preset.dictationMin);
   const [mode, setMode] = useState<"voice" | "reader">("voice");
@@ -30,6 +33,9 @@ export function StenoClient() {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [voiceURI, setVoiceURI] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("setup");
+  useEffect(() => {
+    stenoPhase.current = phase;
+  }, [phase]);
   const [passage, setPassage] = useState("");
   const [wordIdx, setWordIdx] = useState(-1);
   const [paused, setPaused] = useState(false);

@@ -17,6 +17,15 @@ mongoose.set("strictQuery", true);
 // Never let user-controlled objects become query operators ({ $gt: "" } etc.)
 mongoose.set("sanitizeFilter", true);
 
+/**
+ * Mark a query-operator object that OUR code builds as trusted.
+ * With sanitizeFilter on, Mongoose rewrites `{ expiresAt: { $gt: now } }` to
+ * `{ expiresAt: { $eq: { $gt: now } } }` — which silently matches nothing.
+ * Wrap every operator value you write yourself: `{ expiresAt: op({ $gt: now }) }`.
+ * Never wrap values that come from a request body.
+ */
+export const op = <T extends Record<string, unknown>>(o: T): T => mongoose.trusted(o) as T;
+
 export async function connectDB(): Promise<typeof mongoose> {
   if (cache.conn) return cache.conn;
   if (!cache.promise) {

@@ -34,3 +34,28 @@ export async function confirmBox(title: string, text: string, confirmText = "Con
   });
   return r.isConfirmed;
 }
+
+/**
+ * Two clear choices (no "Cancel"): resolves true for the first button, false
+ * for the second, null when the dialog is dismissed (Esc / outside click).
+ */
+export async function choiceBox(opts: { title: string; html: string; yes: string; no: string; icon?: "question" | "info" }): Promise<boolean | null> {
+  const S = await swal();
+  const r = await S.fire({
+    ...base,
+    reverseButtons: false,
+    title: opts.title,
+    html: opts.html,
+    icon: opts.icon ?? "question",
+    showConfirmButton: true,
+    showDenyButton: true,
+    showCancelButton: false,
+    confirmButtonText: opts.yes,
+    denyButtonText: opts.no,
+    focusConfirm: true,
+    customClass: { ...base.customClass, popup: "th-swal th-swal-choice", denyButton: "th-btn", actions: "th-swal-choice-actions" },
+  });
+  if (r.isConfirmed) return true;
+  if (r.isDenied) return false;
+  return null;
+}

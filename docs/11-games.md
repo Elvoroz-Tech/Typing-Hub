@@ -47,7 +47,7 @@ All drawing is plain Canvas 2D — no image files, no game library — built fro
 * **Waves & bosses:** story mode with per-wave character lines, a boss every 5th wave whose armour is a chain of words, victory after the final wave; endless mode.
 * **Story intro** with characters (skippable), pause on tab switch, sound on/off.
 * Synthesized sound effects (`core/sfx.ts`, Web Audio — no files).
-* Difficulty easy/normal/hard (speed, spawn rate, lives).
+* Difficulty easy/normal/hard (speed, spawn rate, lives) and **Speed** Relaxed/Normal/Fast/Turbo on top (doc 30). Words come from a no-repeat deck; an empty field gets its next word at once.
 * Hindi support: Devanagari labels, IME composition handled.
 * End screen: score, WPM, accuracy, cleared, best combo, personal best (localStorage); results saved as `kind: "game"`.
 

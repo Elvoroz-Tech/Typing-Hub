@@ -15,6 +15,11 @@ import { AI_PUBLIC_AVAILABLE, type AiFeature, type AiSource } from "@/lib/shared
  */
 
 const SESSION_KEY = "th.ai.off";
+/** Fallback reasons after which this tab stops calling AI (limits, bans, not signed in …). */
+const STOP_REASONS = new Set([
+  "no-key", "providers-unavailable", "daily-budget", "token-budget", "sign-in-required", "verify-email", "new-account",
+  "banned", "disabled", "user-daily-limit", "ip-daily-limit", "guard-unavailable", "output-guard",
+]);
 let sessionOff: boolean | null = null;
 
 function aiOffThisSession(): boolean {
@@ -59,7 +64,8 @@ export async function withAI<I, O>(feature: AiFeature, input: I, fallback: (inpu
     const json = (await res.json()) as { success?: boolean; data?: O; source?: AiSource; reason?: string };
     if (!json.success || json.data === undefined) return local();
     // Server had no working provider: stop asking for the rest of this session.
-    if (json.source === "fallback" && (json.reason === "no-key" || json.reason === "providers-unavailable" || json.reason === "daily-budget")) markOff();
+    // Server said AI is not available for this visitor right now → don't keep asking this session.
+    if (json.source === "fallback" && json.reason && STOP_REASONS.has(json.reason)) markOff();
     return { data: json.data, source: json.source || "fallback" };
   } catch {
     return local();

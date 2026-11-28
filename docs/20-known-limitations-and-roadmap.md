@@ -8,7 +8,9 @@
 * **Exam figures** for the new state presets (GCC-TBC, MPSC, PSSSB, Gujarati, Bengali) and category limits outside SSC are marked "reported/practice" until official notices are checked.
 * **Steno voices** depend on the device; some devices have no Hindi voice (reader mode covers this).
 * **Certificates** are practice certificates, not official qualifications.
-* **Name:** "TypingHub" collides with typinghub.in — pick a new `NEXT_PUBLIC_APP_NAME` before launch (doc 28).
+* **Name:** resolved — the site is **Typing Yatra** (typingyatra.online). Internal identifiers (`DB_COLLECTION_PREFIX=TypingHub`, JWT audience, `th-` CSS prefix) keep the old name on purpose.
+* **OTG mode on iPhone:** Safari has no element fullscreen or orientation lock on iPhone, so the mode is a full-window layer with a "turn sideways" hint.
+* **Twilio Email** sending was implemented from Twilio's published API (202 = queued) but not exercised against a live account here — send one test email after adding the keys.
 * **Real-time features** (live notifications, multiplayer race) were dropped; serverless has no sockets.
 * **Old per-user test history arrays** are not migrated (doc 19).
 * Game art is vector/icon based; there are no illustrated sprites.

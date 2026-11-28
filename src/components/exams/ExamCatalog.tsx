@@ -3,6 +3,7 @@
 import { LANG_INFO, TYPING_LANGS, type TypingLang } from "@/lib/shared/languages";
 import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
+import { createSearcher } from "@/lib/shared/search";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { EXAMS, EXAM_CATEGORIES, examHeadline, examSearchText, type ExamCategory, type Exam } from "@/data/exams";
@@ -11,6 +12,8 @@ import { AdSlot } from "@/components/ads/AdSlot";
 type LangFilter = "all" | TypingLang;
 
 const SOURCE_LABEL = { official: "Official notice", reported: "Commonly reported", practice: "Practice preset" } as const;
+
+const examSearcher = createSearcher(EXAMS, (e) => ({ id: e.id, title: `${e.name} ${e.shortName}`, text: examSearchText(e), boost: e.popular ? 0.12 : 0 }));
 
 export function ExamCard({ e }: { e: Exam }) {
   return (
@@ -39,15 +42,13 @@ export function ExamCatalog() {
     router.replace(qs ? `/exams?${qs}` : "/exams", { scroll: false });
   }, [q, cat, router]);
 
-  const filtered = useMemo(() => {
-    const tokens = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return EXAMS.filter((e) => {
-      if (cat !== "all" && e.category !== cat) return false;
-      if (lang !== "all" && !e.languages[lang]) return false;
-      if (!tokens.length) return true;
-      const hay = examSearchText(e);
-      return tokens.every((t) => hay.includes(t));
-    });
+  // Typo-tolerant search (same engine as the site search): "chls", "hgih court", "deo" all work.
+  const { filtered, corrected } = useMemo(() => {
+    const base = EXAMS.filter((e) => (cat === "all" || e.category === cat) && (lang === "all" || !!e.languages[lang]));
+    if (!q.trim()) return { filtered: base, corrected: null as string | null };
+    const r = examSearcher.search(q, 500);
+    const allowed = new Set(base.map((e) => e.id));
+    return { filtered: r.hits.map((h) => h.item).filter((e) => allowed.has(e.id)), corrected: r.corrected };
   }, [q, cat, lang]);
 
   const counts = useMemo(() => {
@@ -103,6 +104,7 @@ export function ExamCatalog() {
         </div>
         <p className="th-faint th-small" aria-live="polite" style={{ marginTop: "0.75rem" }}>
           Showing {filtered.length} of {EXAMS.length}
+          {corrected && filtered.length > 0 && <> · showing results for “<strong>{corrected}</strong>”</>}
         </p>
         {groups.length === 0 ? (
           <div className="th-catalog-empty">

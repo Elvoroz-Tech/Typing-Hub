@@ -13,6 +13,42 @@ import { useTheme } from "@/components/providers/ThemeProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { features } from "@/config/site";
 import { levelFromXp } from "@/lib/shared/progress";
+import { choiceBox, toast } from "@/lib/client/alerts";
+import { applyTypingLanguage, getTypingLang } from "@/lib/client/typingLang";
+import type { UiLang } from "@/i18n/dict";
+
+/**
+ * After the interface language changes, offer to switch the TYPING language too.
+ * Hindi → "type in Hindi as well?" (Remington GAIL). English → only asked when
+ * typing is currently Hindi ("switch typing back to English?").
+ */
+async function offerTypingLanguage(next: UiLang) {
+  if (next === "hi") {
+    const yes = await choiceBox({
+      title: "टाइपिंग की भाषा भी हिंदी करें?",
+      html:
+        '<p lang="hi" style="margin:0 0 .6rem">आपने वेबसाइट की भाषा <strong>हिंदी</strong> चुनी है। क्या आप सभी टाइपिंग टेस्ट, परीक्षा अभ्यास, दैनिक चुनौती और खेल भी <strong>हिंदी में</strong> करना चाहेंगे?</p>' +
+        '<p style="margin:0 0 .6rem;font-size:.9em;opacity:.8">You have switched the website to Hindi. Would you also like all typing tests, exam practice and games to use Hindi?</p>' +
+        '<p lang="hi" style="margin:0;font-size:.85em;opacity:.75">कीबोर्ड लेआउट: <strong>रेमिंगटन (GAIL)</strong> — अधिकांश सरकारी टाइपिंग परीक्षाओं में यही प्रयोग होता है। इसे आप हर टेस्ट की सेटिंग में कभी भी बदल सकते हैं।</p>',
+      yes: "हाँ, टाइपिंग भी हिंदी में",
+      no: "नहीं, टाइपिंग अंग्रेज़ी में रखें",
+    });
+    if (yes === null) return;
+    applyTypingLanguage(yes ? "hindi" : "english");
+    void toast(yes ? "टाइपिंग की भाषा अब हिंदी (रेमिंगटन GAIL) है।" : "टाइपिंग अंग्रेज़ी में रहेगी।", "success");
+    return;
+  }
+  if (getTypingLang() !== "hindi") return;
+  const back = await choiceBox({
+    title: "Switch typing to English too?",
+    html: '<p style="margin:0">Your typing tests and games are currently set to <strong>Hindi</strong>. Would you like to type in <strong>English</strong> as well?</p>',
+    yes: "Yes, type in English",
+    no: "No, keep Hindi typing",
+  });
+  if (back === null) return;
+  applyTypingLanguage(back ? "english" : "hindi");
+  if (back) void toast("Typing language is now English.", "success");
+}
 
 export function SiteHeader() {
   const path = usePathname();
@@ -113,16 +149,24 @@ export function SiteHeader() {
               )}
             </div>
           </nav>
-          <button className="th-header-search" onClick={() => setSearchOpen(true)} aria-label="Search exams, games and pages">
-            <Search size={16} aria-hidden="true" />
-            <span className="th-header-search-text">{t("header.search")}</span>
-            <span className="th-kbd th-header-search-kbd">Ctrl K</span>
+          {/* Search bar: icon only (no placeholder text / shortcut hint). Ctrl/⌘+K and "/" still open it. */}
+          <button className="th-header-search" onClick={() => setSearchOpen(true)} aria-label={t("header.search")} title={t("header.search")} aria-keyshortcuts="Control+K /">
+            <Search size={17} aria-hidden="true" />
           </button>
           <div className="th-header-actions">
             <button className="th-icon-btn th-header-search-mobile" onClick={() => setSearchOpen(true)} aria-label="Search">
               <Search size={19} />
             </button>
-            <button className="th-lang-btn" onClick={() => setLang(lang === "hi" ? "en" : "hi")} aria-label={t("lang.switchLabel")} title={t("lang.switchLabel")}>
+            <button
+              className="th-lang-btn"
+              onClick={() => {
+                const next: UiLang = lang === "hi" ? "en" : "hi";
+                setLang(next);
+                void offerTypingLanguage(next);
+              }}
+              aria-label={t("lang.switchLabel")}
+              title={t("lang.switchLabel")}
+            >
               <Languages size={16} aria-hidden="true" /> <span>{t("lang.switch")}</span>
             </button>
             <button className="th-icon-btn" onClick={toggle} aria-label={resolved === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
@@ -173,7 +217,7 @@ export function SiteHeader() {
         <div className="th-langprompt" role="dialog" aria-label={t("lang.prompt")}>
           <p lang="hi">क्या आप यह वेबसाइट हिंदी में देखना चाहेंगे? <span className="th-faint">/ View this website in Hindi?</span></p>
           <div className="th-langprompt-actions">
-            <button className="th-btn th-btn-primary" onClick={() => { setLang("hi"); setLangPrompt(false); }}>हाँ, हिंदी में</button>
+            <button className="th-btn th-btn-primary" onClick={() => { setLang("hi"); setLangPrompt(false); void offerTypingLanguage("hi"); }}>हाँ, हिंदी में</button>
             <button className="th-btn" onClick={() => { setLang("en"); setLangPrompt(false); }}>Keep English</button>
           </div>
         </div>

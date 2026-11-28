@@ -26,6 +26,8 @@ import "@/styles/admin.css";
 import "@/styles/a11y.css";
 import "@/styles/features.css";
 import "@/styles/brand.css";
+import "@/styles/focus.css";
+import "@/styles/responsive.css";
 import { siteConfig, absoluteUrl } from "@/config/site";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { themeScript } from "@/lib/client/theme";

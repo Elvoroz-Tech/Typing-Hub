@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bold, Italic, Underline, AlignCenter, AlignLeft, AlignRight, CheckCircle2, XCircle, Timer, RotateCcw } from "lucide-react";
 import { charStats } from "@/lib/shared/scoring";
+import { useTypingFocus } from "@/hooks/useTypingFocus";
 
 /**
  * Computer skill-test practice (Delhi Police HCM "computer formatting test",
@@ -49,6 +50,7 @@ function useClock(running: boolean) {
 
 function WordTask() {
   const ed = useRef<HTMLDivElement>(null);
+  const editorZone = useRef<HTMLElement>(null);
   const [started, setStarted] = useState(false);
   const [done, setDone] = useState<null | { results: boolean[]; acc: number }>(null);
   const [t, setT] = useClock(started && !done);
@@ -68,6 +70,8 @@ function WordTask() {
     setDone({ results: [titleBold, !!titleCentered, subj, acc >= 95], acc });
   };
 
+  useTypingFocus({ targetRef: editorZone, inputRef: ed, status: started ? "running" : "idle" });
+
   return (
     <div className="th-office-task">
       <section className="th-panel">
@@ -82,7 +86,7 @@ function WordTask() {
         </ul>
         {done && <p className="th-small">Text accuracy {done.acc}% · time {t}s</p>}
       </section>
-      <section>
+      <section ref={editorZone} data-typing-zone>
         <div className="th-office-toolbar" role="toolbar" aria-label="Formatting">
           <button className="th-icon-btn" onMouseDown={(e) => { e.preventDefault(); cmd("bold"); }} aria-label="Bold"><Bold size={18} /></button>
           <button className="th-icon-btn" onMouseDown={(e) => { e.preventDefault(); cmd("italic"); }} aria-label="Italic"><Italic size={18} /></button>

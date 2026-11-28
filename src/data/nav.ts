@@ -1,6 +1,7 @@
 import { EXAMS, examHeadline, examSearchText, EXAM_CATEGORIES } from "./exams";
 import { GAMES } from "./games";
 import type { DictKey } from "@/i18n/dict";
+import { createSearcher, type SearchResult } from "@/lib/shared/search";
 
 export interface NavLink {
   href: string;
@@ -88,23 +89,42 @@ export interface SearchItem {
   id: string;
   kind: "exam" | "game" | "page" | "category";
   title: string;
+  /** Hindi title shown when the interface is in Hindi (also searchable). */
+  titleHi?: string;
   subtitle: string;
   href: string;
   haystack: string;
+  /** lucide icon name (pages/tools). */
+  icon?: string;
+  /** Short badge on the right (exam body, "New" …). */
+  meta?: string;
+  /** Two theme colours (games). */
+  colors?: [string, string];
+  popular?: boolean;
 }
 
-const PAGES: Omit<SearchItem, "haystack">[] = [
-  { id: "p-test", kind: "page", title: "Typing test", subtitle: "Timed test with words, sentences, code and more", href: "/" },
-  { id: "p-exams", kind: "page", title: "All exam typing tests", subtitle: "Browse every government exam preset", href: "/exams" },
-  { id: "p-drills", kind: "page", title: "Finger drills", subtitle: "Home row, top row, numbers, weak keys", href: "/drills" },
-  { id: "p-daily", kind: "page", title: "Daily challenge", subtitle: "One new passage every day", href: "/daily" },
-  { id: "p-games", kind: "page", title: "Typing games", subtitle: "Arcade games with exam mode", href: "/games" },
-  { id: "p-office", kind: "page", title: "Word & Excel practice", subtitle: "Skill-test style formatting tasks", href: "/word-excel-practice" },
-  { id: "p-hindi", kind: "page", title: "Hindi typing guide", subtitle: "Inscript vs Remington, fonts and tips", href: "/guides/hindi-typing" },
-  { id: "p-analytics", kind: "page", title: "My analytics", subtitle: "Speed history, weak keys, streaks", href: "/user/analytics" },
-  { id: "p-profile", kind: "page", title: "My profile & settings", subtitle: "Account, preferences, security", href: "/user/profile" },
-  { id: "p-a11y", kind: "page", title: "Accessibility settings", subtitle: "Text size, dyslexia-friendly font, contrast, motion", href: "/accessibility" },
-  { id: "p-contact", kind: "page", title: "Contact us", subtitle: "Questions, bugs, exam requests", href: "/contact-us" },
+type PageDef = Omit<SearchItem, "haystack" | "kind"> & { keywords?: string };
+
+const PAGES: PageDef[] = [
+  { id: "p-test", title: "Typing test", titleHi: "टाइपिंग टेस्ट", subtitle: "Timed test with words, sentences, code and more", href: "/", icon: "Keyboard", keywords: "speed test wpm practice home 1 minute hindi english words sentences" },
+  { id: "p-exams", title: "All exam typing tests", titleHi: "सभी परीक्षा टाइपिंग टेस्ट", subtitle: "Browse every government exam preset", href: "/exams", icon: "GraduationCap", keywords: "government sarkari exam list catalogue" },
+  { id: "p-drills", title: "Finger drills", titleHi: "उँगली अभ्यास", subtitle: "Home row, top row, numbers, weak keys", href: "/drills", icon: "Dumbbell", keywords: "lessons learn touch typing beginner" },
+  { id: "p-daily", title: "Daily challenge", titleHi: "रोज़ की चुनौती", subtitle: "One new passage every day", href: "/daily", icon: "CalendarCheck", keywords: "streak today" },
+  { id: "p-games", title: "Typing games", titleHi: "टाइपिंग खेल", subtitle: "Arcade games with exam mode", href: "/games", icon: "Gamepad2", keywords: "fun play arcade game hindi english kids" },
+  { id: "p-office", title: "Word & Excel practice", titleHi: "वर्ड और एक्सेल अभ्यास", subtitle: "Skill-test style formatting tasks", href: "/word-excel-practice", icon: "FileSpreadsheet", keywords: "ms office computer skill test formatting spreadsheet" },
+  { id: "p-hindi", title: "Hindi typing guide", titleHi: "हिंदी टाइपिंग गाइड", subtitle: "Inscript vs Remington, fonts and tips", href: "/guides/hindi-typing", icon: "BookOpen", keywords: "mangal kruti dev unicode remington gail inscript" },
+  { id: "p-languages", title: "Indian language typing", titleHi: "भारतीय भाषाओं में टाइपिंग", subtitle: "Hindi, Marathi, Punjabi, Gujarati, Bengali", href: "/languages", icon: "Languages", keywords: "marathi punjabi gujarati bengali regional" },
+  ...TOOLS_NAV.map((t) => ({ id: `t-${t.href}`, title: t.label, titleHi: t.hi, subtitle: t.desc, href: t.href, icon: t.icon, keywords: t.descHi })),
+  { id: "p-tools", title: "All free tools", titleHi: "सभी मुफ़्त टूल", subtitle: "Keyboard check, steno, Hindi keyboard, 10-key and more", href: "/tools", icon: "Grip", keywords: "utilities" },
+  { id: "p-verify", title: "Verify a certificate", titleHi: "प्रमाणपत्र सत्यापन", subtitle: "Check a typing certificate code", href: "/verify", icon: "BadgeCheck", keywords: "certificate verification code" },
+  { id: "p-analytics", title: "My analytics", titleHi: "मेरी प्रगति", subtitle: "Speed history, weak keys, streaks", href: "/user/analytics", icon: "BarChart3", keywords: "progress history stats results" },
+  { id: "p-profile", title: "My profile & settings", titleHi: "मेरी प्रोफ़ाइल और सेटिंग", subtitle: "Account, preferences, security", href: "/user/profile", icon: "Settings", keywords: "account password email" },
+  { id: "p-login", title: "Sign in", titleHi: "लॉग इन", subtitle: "Save your results and streaks", href: "/user/auth/login", icon: "LogIn", keywords: "login account" },
+  { id: "p-a11y", title: "Accessibility settings", titleHi: "सुगम्यता सेटिंग", subtitle: "Text size, dyslexia-friendly font, contrast, motion", href: "/accessibility", icon: "Accessibility", keywords: "low vision large text dark mode theme night colours contrast reduce motion" },
+  { id: "p-about", title: "About us", titleHi: "हमारे बारे में", subtitle: "Who builds this site and why", href: "/about-us", icon: "Info", keywords: "team elvoroz" },
+  { id: "p-contact", title: "Contact us", titleHi: "संपर्क करें", subtitle: "Questions, bugs, exam requests", href: "/contact-us", icon: "Mail", keywords: "help support feedback email request" },
+  { id: "p-privacy", title: "Privacy policy", titleHi: "गोपनीयता नीति", subtitle: "What we store and why", href: "/privacy", icon: "Shield", keywords: "data cookies" },
+  { id: "p-terms", title: "Terms of service", titleHi: "सेवा की शर्तें", subtitle: "Rules for using the site", href: "/terms", icon: "ScrollText", keywords: "conditions" },
 ];
 
 export const SEARCH_INDEX: SearchItem[] = [
@@ -115,6 +135,8 @@ export const SEARCH_INDEX: SearchItem[] = [
     subtitle: examHeadline(e),
     href: `/exams/${e.slug}`,
     haystack: examSearchText(e),
+    meta: e.body,
+    popular: !!e.popular,
   })),
   ...EXAM_CATEGORIES.map((c) => ({
     id: `c-${c.id}`,
@@ -122,7 +144,7 @@ export const SEARCH_INDEX: SearchItem[] = [
     title: `${c.label} typing tests`,
     subtitle: c.description,
     href: `/exams?category=${c.id}`,
-    haystack: `${c.label} ${c.description}`.toLowerCase(),
+    haystack: `${c.label} ${c.description} exams category`.toLowerCase(),
   })),
   ...GAMES.map((g) => ({
     id: `g-${g.slug}`,
@@ -130,39 +152,33 @@ export const SEARCH_INDEX: SearchItem[] = [
     title: g.title,
     subtitle: g.tagline,
     href: `/games/${g.slug}`,
-    haystack: `${g.title} ${g.tagline} ${g.engine} game`.toLowerCase(),
+    haystack: `${g.title} ${g.tagline} ${g.engine} typing game games play fun hindi english खेल ${g.examLinked ? "exam mode" : ""} ${g.skills.join(" ")} ${g.cast.map((c) => c.name).join(" ")}`.toLowerCase(),
+    colors: g.colors,
+    meta: g.isNew ? "New" : undefined,
   })),
-  ...PAGES.map((p) => ({ ...p, haystack: `${p.title} ${p.subtitle}`.toLowerCase() })),
+  ...PAGES.map(({ keywords, ...p }) => ({ ...p, kind: "page" as const, haystack: `${p.title} ${p.titleHi ?? ""} ${p.subtitle} ${keywords ?? ""}`.toLowerCase() })),
 ];
 
-/**
- * Small fuzzy scorer: every query token must appear (prefix or substring);
- * prefix/word-start matches and title matches rank higher.
- */
+const KIND_BOOST: Record<SearchItem["kind"], number> = { exam: 0.15, page: 0.1, game: 0.05, category: 0 };
+const engine = createSearcher(SEARCH_INDEX, (i) => ({
+  id: i.id,
+  title: i.title,
+  titleAlt: i.titleHi,
+  text: `${i.subtitle} ${i.haystack}`,
+  boost: KIND_BOOST[i.kind] + (i.popular ? 0.12 : 0),
+}));
+
+/** Full search with "did you mean" info — used by the command palette. */
+export function searchSite(query: string, limit = 24): SearchResult<SearchItem> & { suggestions: string[] } {
+  const r = engine.search(query, limit);
+  return { ...r, hits: r.hits, suggestions: r.hits.length ? [] : engine.suggest(query) };
+}
+
+/** Backwards-compatible list API (typo-tolerant; see lib/shared/search.ts). */
 export function searchItems(query: string, items: SearchItem[] = SEARCH_INDEX, limit = 12): SearchItem[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
-  const tokens = q.split(/\s+/).filter(Boolean);
-  const scored: { item: SearchItem; score: number }[] = [];
-  for (const item of items) {
-    const title = item.title.toLowerCase();
-    let score = 0;
-    let all = true;
-    for (const t of tokens) {
-      const inTitle = title.indexOf(t);
-      const inHay = item.haystack.indexOf(t);
-      if (inTitle < 0 && inHay < 0) {
-        all = false;
-        break;
-      }
-      if (inTitle === 0) score += 12;
-      else if (inTitle > 0 && /\s|\(|\//.test(title[inTitle - 1])) score += 9;
-      else if (inTitle > 0) score += 5;
-      else if (inHay >= 0) score += new RegExp(`(^|\\s)${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(item.haystack) ? 4 : 2;
-    }
-    if (!all) continue;
-    if (item.kind === "exam") score += 2;
-    scored.push({ item, score });
-  }
-  return scored.sort((a, b) => b.score - a.score).slice(0, limit).map((s) => s.item);
+  if (!query.trim()) return [];
+  if (items === SEARCH_INDEX) return engine.search(query, limit).hits.map((h) => h.item);
+  return createSearcher(items, (i) => ({ id: i.id, title: i.title, text: `${i.titleHi ?? ""} ${i.subtitle} ${i.haystack}` }))
+    .search(query, limit)
+    .hits.map((h) => h.item);
 }

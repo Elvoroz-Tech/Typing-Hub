@@ -1,0 +1,184 @@
+/* ════════════════════════════════════════════════════════════════════
+   Typing focus + full-screen OTG mode
+   (lib/client/typingFocus.ts · hooks/useTypingFocus.ts · typing/OtgMode.tsx)
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── While a test / game is running on a small screen ─────────────────
+   The header slides away, the tab bar and floating buttons hide, so the
+   text and the on-screen keyboard get the whole screen. */
+.th-header { transition: transform 0.18s var(--th-ease); }
+@media (max-width: 860px) {
+  html[data-th-typing] .th-header { transform: translateY(-100%); pointer-events: none; }
+  html[data-th-typing] .th-tabbar,
+  html[data-th-typing] .th-a11y-fab,
+  html[data-th-typing] .th-langprompt,
+  html[data-th-typing] .th-pwa-install { display: none !important; }
+  html[data-th-typing] body { padding-bottom: env(safe-area-inset-bottom); }
+}
+/* Exam-hall layout must fit above the phone keyboard while typing. */
+html[data-th-typing] .th-examview-passage {
+  max-height: min(calc(var(--exam-fs) * 1.9 * 6), calc(var(--th-vvh, 100dvh) * 0.42));
+}
+html[data-th-typing] .th-examview-input {
+  min-height: min(calc(var(--exam-fs) * 1.7 * 5), calc(var(--th-vvh, 100dvh) * 0.3));
+}
+/* Scrolling to the typing box never hides it under the sticky header. */
+.th-stage,
+.th-examview,
+.th-game { scroll-margin-top: calc(var(--th-header-h) + 0.5rem); }
+
+/* ── "Full screen" entry button (top-right corner of the typing box) ── */
+.th-otg-open {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: 14px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 28px;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--th-line-strong);
+  background: var(--th-bg-raised);
+  color: var(--th-text-2);
+  font: 650 0.72rem / 1 var(--th-font-ui);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 8%);
+  transition: color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.th-otg-open:hover,
+.th-otg-open:focus-visible { opacity: 1; color: var(--th-indigo); border-color: var(--th-indigo); }
+.th-test.is-running .th-otg-open,
+html[data-th-typing] .th-otg-open { opacity: 0.55; }
+/* Exam-hall view: sits above the passage */
+.th-examview { position: relative; }
+.th-examview > .th-otg-open { top: 0; right: 14px; transform: translateY(-50%); }
+@media (pointer: fine) and (min-width: 1100px) {
+  /* Desktop: icon only — the mode is mainly for phones/tablets with OTG keyboards */
+  .th-otg-open span { display: none; }
+  .th-otg-open { width: 28px; padding: 0; justify-content: center; }
+}
+
+/* ── The mode itself ──────────────────────────────────────────────────
+   [data-otg] is the typing box; it is the Fullscreen API element where
+   supported, and a fixed full-window layer otherwise (iPhone Safari). */
+[data-otg="1"] {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1000 !important;
+  margin: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: var(--th-bg) !important;
+  overflow: hidden;
+  padding:
+    calc(56px + env(safe-area-inset-top) + 0.75rem)
+    max(1.25rem, env(safe-area-inset-right), 3vw)
+    max(1rem, env(safe-area-inset-bottom))
+    max(1.25rem, env(safe-area-inset-left), 3vw) !important;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+}
+[data-otg="1"]:fullscreen { width: 100%; height: 100%; }
+[data-otg="1"]::backdrop { background: var(--th-bg); }
+html[data-th-otg] { overflow: hidden; }
+html[data-th-otg] body { overflow: hidden; }
+/* Fixed elements of the page must never sit on top of the overlay variant. */
+html[data-th-otg] .th-header,
+html[data-th-otg] .th-tabbar,
+html[data-th-otg] .th-a11y-fab,
+html[data-th-otg] .th-langprompt { visibility: hidden; }
+
+/* ribbon decoration off; text centred in a comfortable reading width */
+.th-stage[data-otg="1"]::before,
+.th-stage[data-otg="1"]::after { display: none; }
+.th-stage[data-otg="1"] .th-stage-box,
+.th-stage[data-otg="1"] .th-stage-echo { width: min(100%, 72em); margin-inline: auto; }
+.th-stage[data-otg="1"] .th-stage-echo { width: min(100%, calc(var(--stage-fs) * 40)); }
+/* wins over the phone font-size cap in typing.css (both !important → higher specificity wins) */
+.th-stage.is-otg { --stage-fs: calc(var(--otg-fs, 28px) * var(--th-a11y-scale, 1)) !important; }
+
+.th-examview[data-otg="1"] { justify-content: flex-start; gap: 0.75rem; }
+.th-examview[data-otg="1"] .th-examview-passage-wrap,
+.th-examview[data-otg="1"] .th-examview-input,
+.th-examview[data-otg="1"] .th-examview-paper { width: min(100%, 72em); margin-inline: auto; }
+.th-examview[data-otg="1"] .th-examview-passage { max-height: calc((100dvh - 56px - 2rem) * 0.5); }
+.th-examview[data-otg="1"] .th-examview-input { flex: 1; min-height: 0; resize: none; }
+.th-examview[data-otg="1"] .th-examview-hint { display: none; }
+
+/* ── Top bar: live stats + the keys that control the mode ────────── */
+.th-otg-bar {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  right: 0;
+  min-height: calc(52px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max(0.9rem, env(safe-area-inset-right)) 0 max(0.9rem, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  flex-wrap: wrap;
+  background: var(--th-bg-raised);
+  border-bottom: 1px solid var(--th-line);
+  font: 500 var(--th-fs-sm) / 1 var(--th-font-ui);
+  color: var(--th-text-2);
+  cursor: default;
+}
+.th-otg-stats { display: flex; align-items: center; gap: clamp(0.75rem, 3vw, 1.75rem); }
+.th-otg-stat { display: inline-flex; align-items: center; gap: 0.35rem; }
+.th-otg-stat strong { font: 700 1.15rem / 1 var(--th-font-type); color: var(--th-text); font-variant-numeric: tabular-nums; }
+.th-otg-stat small { font-size: 0.7rem; font-weight: 700; color: var(--th-text-3); }
+.th-otg-stat.is-low strong { color: var(--th-ribbon); }
+.th-otg-rotate { display: inline-flex; align-items: center; gap: 0.3rem; font-size: var(--th-fs-xs); color: var(--th-marigold); font-weight: 700; }
+.th-otg-keys { margin-left: auto; display: flex; align-items: center; gap: 0.35rem; }
+.th-otg-hint { display: inline-flex; align-items: center; gap: 0.25rem; margin-right: 0.5rem; font-size: var(--th-fs-xs); color: var(--th-text-3); white-space: nowrap; }
+.th-otg-hint kbd {
+  font: 600 0.68rem / 1 var(--th-font-ui);
+  padding: 0.2rem 0.35rem;
+  border-radius: 5px;
+  border: 1px solid var(--th-line-strong);
+  border-bottom-width: 2px;
+  background: var(--th-bg-sunken);
+  color: var(--th-text-2);
+}
+.th-otg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 0.55rem;
+  border-radius: var(--th-r-control);
+  border: 1px solid var(--th-line);
+  background: var(--th-bg-sunken);
+  color: var(--th-text);
+  font: 600 var(--th-fs-sm) / 1 var(--th-font-ui);
+  cursor: pointer;
+}
+.th-otg-btn:hover { border-color: var(--th-indigo); color: var(--th-indigo); }
+.th-otg-exit { background: var(--th-indigo); border-color: var(--th-indigo); color: #fff; }
+.th-otg-exit:hover { color: #fff; filter: brightness(1.08); }
+:root.dark .th-otg-exit { color: #0b1020; }
+.th-otg-size { min-width: 2.2ch; text-align: center; font: 700 var(--th-fs-sm) / 1 var(--th-font-type); color: var(--th-text-2); }
+@media (max-width: 640px) {
+  .th-otg-hint { display: none; }
+  .th-otg-exit span { display: none; }
+}
+@media (max-height: 380px) {
+  /* landscape phones: thinner bar */
+  .th-otg-bar { min-height: calc(44px + env(safe-area-inset-top)); }
+  .th-otg-btn { height: 32px; min-width: 32px; }
+  [data-otg="1"] { padding-top: calc(44px + env(safe-area-inset-top) + 0.5rem) !important; }
+}
+
+/* OTG tip: call-to-action row */
+.th-otg-cta { margin-top: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }

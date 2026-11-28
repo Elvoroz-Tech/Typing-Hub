@@ -192,15 +192,20 @@ export function gameWords(opts: { language?: "english" | "hindi"; style?: "gener
   const lang = opts.language || "english";
   const src: string[] = [];
   if (lang === "hindi") {
-    src.push(...HI_WORDS);
+    // Big everyday list first, then the exam style's own words (≈500 unique words).
+    src.push(...HI_WORDS, ...HI_COMMON);
     const style = opts.style || "general";
     for (const s of HI_BY_STYLE[style === "data" ? "official" : style]) src.push(...s.replace(/[।,]/g, "").split(/\s+/));
+    if (style === "official" || style === "legal" || style === "data") src.push(...HI_OFFICIAL_VOCAB);
   } else if (opts.style) {
+    // Exam mode: the style's own vocabulary + exam words + everyday words, so a
+    // 3-minute session does not cycle through a tiny list (data style alone ≈ 90 words).
     for (const s of EN_BY_STYLE[opts.style]) src.push(...s.replace(/[.,;:()]/g, "").split(/\s+/));
+    src.push(...EN_EXAM_VOCAB, ...enWordList());
   } else {
-    src.push(...bank.commonWords, ...bank.software, ...bank.student);
+    src.push(...enWordList(), ...bank.software, ...bank.student);
   }
   const min = opts.minLen ?? 2;
   const max = opts.maxLen ?? 14;
-  return [...new Set(src.map((w) => (lang === "hindi" ? w : w.toLowerCase())).filter((w) => w.length >= min && w.length <= max && !/^\d+$/.test(w)))];
+  return [...new Set(src.map((w) => (lang === "hindi" ? w : w.toLowerCase())).filter((w) => [...w].length >= min && [...w].length <= max && !/^\d+$/.test(w) && !/[^\p{L}\p{M}'-]/u.test(w)))];
 }

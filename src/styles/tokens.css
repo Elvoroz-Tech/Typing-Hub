@@ -2,7 +2,7 @@
  * Design tokens.
  * Palette is drawn from exam-hall stationery: carbon-copy indigo, a marigold
  * highlighter caret, ribbon-red corrections and slate paper.
- * Class naming convention: th-{area}-{element}  (th = TypingHub, internal —
+ * Class naming convention: th-{area}-{element}  (th = Typing Yatra / legacy "TypingHub", internal —
  * NOT tied to the public site name, which is dynamic).
  */
 :root {

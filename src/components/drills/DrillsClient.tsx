@@ -13,6 +13,8 @@ import { LiveStats } from "@/components/typing/LiveStats";
 import { HandGuide } from "@/components/typing/HandGuide";
 import { ResultsPanel } from "@/components/typing/ResultsPanel";
 import { useInterstitial } from "@/components/ads/Interstitial";
+import { bringIntoViewSoon, focusNoScroll } from "@/lib/client/typingFocus";
+import { useTypingLangPref } from "@/hooks/useTypingLangPref";
 
 type Best = Record<string, { wpm: number; acc: number; runs: number }>;
 
@@ -29,6 +31,12 @@ export function DrillsClient() {
   const dParam = params.get("d") || "";
   const [drill, setDrill] = useState<Drill>(() => (!weakDrill && dParam && drillById(alias[dParam] || dParam)) || all[0]);
   const [strict, setStrict] = useState(true);
+  // Typing language preference: start on the first Hindi (or English) drill unless a link chose one.
+  const linked = !!weakDrill || !!dParam;
+  useTypingLangPref((l) => {
+    if (linked) return;
+    setDrill((cur) => (!!cur.hindi === (l === "hindi") ? cur : all.find((d) => !!d.hindi === (l === "hindi")) ?? cur));
+  });
   const [text, setText] = useState("");
   const [result, setResult] = useState<EngineResult | null>(null);
   const [saved, setSaved] = useState<SaveOutcome | null>(null);
@@ -37,6 +45,8 @@ export function DrillsClient() {
   const fid = useRef(0);
   const save = useSaveResult();
   const { gate, modal } = useInterstitial("drill-start");
+  const runRef = useRef<HTMLElement>(null);
+  const stageInput = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => setBest(lsGet<Best>(LS.drills, {})), []);
   const newText = useCallback((d: Drill) => setText(drillText(d.keys, d.words, d.hindi ? 24 : 36)), []);
@@ -70,7 +80,14 @@ export function DrillsClient() {
   });
 
   const groups = [...new Set(all.map((d) => d.group))];
-  const pick = (d: Drill) => gate(() => { setResult(null); setDrill(d); });
+  // Picking a drill jumps straight to its typing box and focuses it (phones included).
+  const pick = (d: Drill) =>
+    gate(() => {
+      setResult(null);
+      setDrill(d);
+      bringIntoViewSoon(runRef.current?.querySelector<HTMLElement>(".th-stage"), { force: true, smooth: true });
+      window.setTimeout(() => focusNoScroll(stageInput.current), 60);
+    });
 
   return (
     <div className="th-test">
@@ -100,7 +117,7 @@ export function DrillsClient() {
         </section>
       ))}
 
-      <section id="th-drill-run" aria-label={`${drill.title} drill`} style={{ marginTop: "1rem" }}>
+      <section id="th-drill-run" ref={runRef} data-typing-zone aria-label={`${drill.title} drill`} style={{ marginTop: "1rem" }}>
         <div className="th-exam-run-head">
           <div>
             <h2 style={{ margin: 0, fontSize: "var(--th-fs-xl)" }}>{drill.title}</h2>
@@ -120,7 +137,7 @@ export function DrillsClient() {
         ) : (
           <>
             <LiveStats engine={engine} />
-            <TypingStage engine={engine} hindi={drill.hindi} fontSize={26} lines={2} autoFocus={false} />
+            <TypingStage engine={engine} hindi={drill.hindi} fontSize={26} lines={2} autoFocus={false} inputRef={stageInput} />
             <HandGuide nextChar={engine.nextChar} afterChar={engine.text[engine.typed.length + 1]} layout={drill.hindi ? "inscript" : "qwerty"} flash={flash} className="th-hands-main" />
             {strict && <p className="th-small th-faint" style={{ textAlign: "center" }}><Target size={13} aria-hidden="true" /> Strict mode: wrong keys don’t move you forward.</p>}
           </>

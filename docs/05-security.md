@@ -25,13 +25,15 @@ SameSite cookies **plus** an explicit Origin/Sec-Fetch-Site check on every state
 ## Input handling
 * zod schemas for every body/query (`src/lib/shared/validators.ts`, shared with forms).
 * JSON body limit 256 KB, `Content-Type` enforced.
-* `mongoose.set("sanitizeFilter")` blocks query-operator injection; admin search escapes regex.
+* `mongoose.set("sanitizeFilter")` blocks query-operator injection; admin search escapes regex. Operators **our code** writes must be wrapped with `op()` from `lib/server/db.ts` (`{ expiresAt: op({ $gt: now }) }`) — unwrapped, Mongoose turns them into `$eq` and the query silently matches nothing (fixed in v2.4.1 for sessions, sign-out-other-devices, invitations, certificates cooldown, cleanup cron, calendar, leaderboard rank, admin counts).
 * Avatar uploads: 2 MB cap, MIME allow-list **and** magic-byte check, re-encoded by Cloudinary.
 * Contact form: honeypot field + per-IP and per-email limits.
 * Results: server **plausibility check** — WPM must match characters ÷ time (±15%), accuracy must match keystrokes, >250 WPM sustained is rejected → leaderboard can't be trivially forged.
 
 ## Rate limits (`rateLimit.ts`)
-Fixed windows stored in MongoDB (`rate_limit_windows`, TTL index) so they work across serverless instances; falls back to per-instance memory if the DB is unreachable.
+Fixed windows stored in MongoDB (`rate_limit_windows`, TTL index) so they work across serverless instances; falls back to per-instance memory if the DB is unreachable (AI limits instead fail CLOSED — doc 21).
+
+The client IP comes from `clientIp()` in `http.ts`: the entry `TRUSTED_PROXY_HOPS` from the RIGHT of `X-Forwarded-For` (the one our proxy wrote) — the left entries are client-controlled and are ignored. `TRUST_CLOUDFLARE=true` reads `CF-Connecting-IP`; on Vercel `x-vercel-forwarded-for` is used. IPv6 is grouped per /64.
 
 | Bucket | Limit |
 |---|---|
@@ -46,6 +48,7 @@ Fixed windows stored in MongoDB (`rate_limit_windows`, TTL index) so they work a
 | avatar upload | 5 / hour / user |
 | admin login | 5 / 15 min / IP and / email |
 | checkout | 10 / hour / user |
+| AI endpoint | 30 / min / IP, then the AI guard (doc 21) |
 
 ## Admin hardening
 Separate cookies/secret/audience, 12-hour max session, TOTP 2FA (RFC 6238, secrets AES-256-GCM encrypted at rest), invite-only accounts (48-hour single-use tokens stored hashed), first admin only via one-time bootstrap key, role checks (`Super Admin`, `Admin`, `Support`, `Read Only`), audit log for every sign-in and admin action (`security_audit_logs`, 180-day TTL).

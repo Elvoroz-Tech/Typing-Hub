@@ -20,6 +20,10 @@ import { CoachPanel } from "./CoachPanel";
 import { ReplayPlayer } from "./ReplayPlayer";
 import { GkQuiz, useCurrentAffairs } from "./GkQuiz";
 import { countPauses } from "@/lib/shared/coach/coach";
+import { OtgTip } from "./OtgTip";
+import { useInputDevice } from "@/hooks/useInputDevice";
+import { useTypingLangPref } from "@/hooks/useTypingLangPref";
+import { getTypingLang, hasTypingLangPref } from "@/lib/client/typingLang";
 
 interface Settings {
   duration: number | 0; // 0 = passage mode (no timer)
@@ -71,11 +75,21 @@ export function TypingTest() {
   const click = useClickSound(s.sound);
   const sRef = useRef(s);
   sRef.current = s;
+  const { likelyPhoneOnly } = useInputDevice(true);
 
   useEffect(() => {
-    setS({ ...DEFAULTS, ...lsGet<Partial<Settings>>(LS.settings, {}) });
+    const saved = lsGet<Partial<Settings>>(LS.settings, {});
+    // First visit after choosing "type in Hindi" in the language dialog: start in Hindi.
+    const pref = !saved.language && hasTypingLangPref() ? { language: getTypingLang() as TypingLanguage } : {};
+    setS({ ...DEFAULTS, ...pref, ...saved });
     setReady(true);
   }, []);
+  // The dialog was answered while this page is open → switch now.
+  useTypingLangPref(
+    (lang) =>
+      setS((p) => (p.language === lang ? p : { ...p, language: lang, mode: lang === "hindi" && !CONTENT_MODES.find((m) => m.id === p.mode)?.hindi ? "words" : p.mode })),
+    { initial: false },
+  );
   useEffect(() => {
     if (ready) lsSet(LS.settings, s);
   }, [s, ready]);
@@ -289,6 +303,7 @@ export function TypingTest() {
         </>
       ) : (
         <>
+          <OtgTip show={likelyPhoneOnly} />
           <LiveStats engine={engine} />
           {s.view === "exam" ? (
             <ExamView engine={engine} hindi={hindi} highlight fontSize={Math.max(16, s.fontSize - 4)} />

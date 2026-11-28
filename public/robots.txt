@@ -1,0 +1,11 @@
+User-Agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /user/
+Disallow: /read
+Disallow: /offline
+Disallow: /verify/
+
+Host: https://typingyatra.online
+Sitemap: https://typingyatra.online/sitemap.xml

@@ -1,11 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Heart, RotateCcw, LogOut, Shield, Flame, Snowflake, Sparkles, Swords, Volume2, VolumeX } from "lucide-react";
 import { SoundBank } from "./core/sfx";
 import { useSaveResult } from "@/hooks/useSaveResult";
 import { round1 } from "@/lib/shared/scoring";
 import type { GameOptions } from "./core/WordGame";
+import { WordDeck, paceOf } from "./core/deck";
+import { useGameFocus } from "@/hooks/useTypingFocus";
+import { focusNoScroll } from "@/lib/client/typingFocus";
 import { DuelScene, type DuelAction } from "./DuelScene";
 
 /**
@@ -30,14 +33,40 @@ const BRAWL_FOES: Foe[] = [
   { name: "Grandmaster Guru", title: "Final", hp: 180, color: "#ffd84d", atkEvery: 6.5, atkPower: 18, trait: "boss", taunt: "The akhada has never seen a typist win. Prove it." },
 ];
 
-const WIZ_WORDS = { attack: ["ignis", "flare", "blaze", "ember", "scorch", "pyre", "kindle"], heavy: ["inferno", "meteor", "firestorm", "cataclysm", "supernova"], freeze: ["glacies", "frost", "rime", "blizzard", "hailstone"], heal: ["remedy", "mend", "restore", "soothe", "renew"] };
-const BRAWL_WORDS = { attack: ["jab", "poke", "tap", "flick", "snap", "chop"], heavy: ["haymaker", "uppercut", "suplex", "dropkick", "piledriver"], freeze: ["sweep", "trip", "grapple", "pin", "clinch"], heal: ["breathe", "focus", "recover", "steady", "reset"] };
-const ATTACK_WORDS = ["strike", "crush", "smash", "blast", "lunge", "slash", "storm", "thrust", "barrage", "quake", "volley", "ambush"];
+/** Themed move words. Each card mixes these with general words of the right length, dealt from a no-repeat deck. */
+const WIZ_WORDS = {
+  attack: ["ignis", "flare", "blaze", "ember", "scorch", "pyre", "kindle", "spark", "flame", "torch", "singe", "glow", "burn", "flash", "bolt", "zap", "sear", "char"],
+  heavy: ["inferno", "meteor", "firestorm", "cataclysm", "supernova", "eruption", "wildfire", "lightning", "starfall", "thunderbolt", "hellfire", "phoenix", "volcanic", "combustion"],
+  freeze: ["glacies", "frost", "rime", "blizzard", "hailstone", "icicle", "glacier", "chill", "snowfall", "tundra", "frozen", "sleet", "permafrost", "flurry"],
+  heal: ["remedy", "mend", "restore", "soothe", "renew", "revive", "cure", "bless", "nurture", "recover", "balm", "solace", "refresh", "rejuvenate"],
+};
+const BRAWL_WORDS = {
+  attack: ["jab", "poke", "tap", "flick", "snap", "chop", "punch", "kick", "swat", "slap", "knee", "elbow", "cross", "hook", "strike", "swipe", "shove", "bash"],
+  heavy: ["haymaker", "uppercut", "suplex", "dropkick", "piledriver", "roundhouse", "powerbomb", "bodyslam", "headbutt", "clothesline", "spinebuster", "takedown", "knockout", "backfist"],
+  freeze: ["sweep", "trip", "grapple", "pin", "clinch", "tackle", "lockup", "armbar", "chokehold", "headlock", "throw", "parry", "feint", "dodge"],
+  heal: ["breathe", "focus", "recover", "steady", "reset", "rest", "regroup", "stretch", "hydrate", "calm", "balance", "recharge", "revive", "shake"],
+};
+const ATTACK_WORDS = ["strike", "crush", "smash", "blast", "lunge", "slash", "storm", "thrust", "barrage", "quake", "volley", "ambush", "assault", "charge", "pounce", "rampage", "fury", "wrath", "onslaught", "surge", "blitz", "havoc", "pummel", "batter"];
+const CARD_LEN: Record<"attack" | "heavy" | "freeze" | "heal", [number, number]> = { attack: [3, 5], heavy: [7, 11], freeze: [4, 7], heal: [4, 7] };
 
 export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "brawler"; options: GameOptions; onExit: () => void }) {
   const foes = variant === "wizard" ? WIZARD_FOES : BRAWL_FOES;
   const bank = variant === "wizard" ? WIZ_WORDS : BRAWL_WORDS;
-  const diff = options.difficulty === "easy" ? 1.3 : options.difficulty === "hard" ? 0.78 : 1;
+  // >1 = more time / fewer attacks. Pace multiplies on top of difficulty (exam mode stays neutral).
+  const diff = (options.difficulty === "easy" ? 1.3 : options.difficulty === "hard" ? 0.78 : 1) * (options.mode === "exam" ? 1 : paceOf(options.pace).spawn);
+  // One deck per card type: themed words + general words of the same length band (no repeats until the deck is dealt).
+  const decks = useMemo(() => {
+    const general = options.words.filter((w) => !/\s/.test(w));
+    const mk = (themed: string[], [a, b]: [number, number]) =>
+      new WordDeck(options.mode === "exam" ? general.filter((w) => w.length >= a && w.length <= b) : [...themed, ...general.filter((w) => w.length >= a && w.length <= b)]);
+    return {
+      attack: mk(bank.attack, CARD_LEN.attack),
+      heavy: mk(bank.heavy, CARD_LEN.heavy),
+      freeze: mk(bank.freeze, CARD_LEN.freeze),
+      heal: mk(bank.heal, CARD_LEN.heal),
+      foe: new WordDeck(options.mode === "exam" ? general.filter((w) => w.length >= 5 && w.length <= 8) : [...ATTACK_WORDS, ...general.filter((w) => w.length >= 5 && w.length <= 8)]),
+    };
+  }, [bank, options.mode, options.words]);
   const sfx = useRef(new SoundBank());
   const [sound, setSound] = useState(true);
   const [stage, setStage] = useState(0);
@@ -54,6 +83,8 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
   const act = (kind: DuelAction) => setAction({ kind, id: performance.now() });
   const stats = useRef({ chars: 0, typed: 0, errors: 0, start: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useGameFocus({ rootRef, inputRef, playing: phase === "fight" });
   const save = useSaveResult();
   const foe = foes[Math.min(stage, foes.length - 1)];
   const logId = useRef(0);
@@ -65,28 +96,21 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
   useEffect(() => () => sfx.current.dispose(), []);
 
   const dealCards = useCallback(() => {
-    const pick = (list: string[], used: Set<string>) => {
-      const opts = list.filter((w) => !used.has(w[0]));
-      const w = (opts.length ? opts : list)[Math.floor(Math.random() * (opts.length ? opts.length : list.length))];
-      used.add(w[0]);
-      return w;
-    };
+    // Every card needs a different first letter (typing the first letter picks the card).
     const used = new Set<string>(incoming ? [incoming.word[0]] : []);
-    const W = options.mode === "exam" && options.words.length > 20 ? null : bank;
-    const exam = (min: number, max: number) => {
-      const pool = options.words.filter((w) => w.length >= min && w.length <= max && !used.has(w[0]));
-      const w = pool[Math.floor(Math.random() * pool.length)] || "type";
-      used.add(w[0]);
+    const deal = (k: keyof typeof CARD_LEN) => {
+      const w = decks[k].next((x) => !used.has(x[0])) ?? decks[k].next() ?? "type";
+      used.add(w[0]!);
       return w;
     };
     const next: Card[] = [
-      { id: "attack", label: variant === "wizard" ? "Fire bolt" : "Jab", word: W ? pick(W.attack, used) : exam(3, 5), icon: variant === "wizard" ? "fire" : "fist" },
-      { id: "heavy", label: variant === "wizard" ? "Inferno" : "Heavy blow", word: W ? pick(W.heavy, used) : exam(7, 11), icon: "spark" },
-      { id: "freeze", label: variant === "wizard" ? "Frost lock" : "Sweep", word: W ? pick(W.freeze, used) : exam(4, 7), icon: "frost" },
-      { id: "heal", label: variant === "wizard" ? "Heal" : "Recover", word: W ? pick(W.heal, used) : exam(4, 7), icon: "heal" },
+      { id: "attack", label: variant === "wizard" ? "Fire bolt" : "Jab", word: deal("attack"), icon: variant === "wizard" ? "fire" : "fist" },
+      { id: "heavy", label: variant === "wizard" ? "Inferno" : "Heavy blow", word: deal("heavy"), icon: "spark" },
+      { id: "freeze", label: variant === "wizard" ? "Frost lock" : "Sweep", word: deal("freeze"), icon: "frost" },
+      { id: "heal", label: variant === "wizard" ? "Heal" : "Recover", word: deal("heal"), icon: "heal" },
     ];
     setCards(next);
-  }, [bank, incoming, options.mode, options.words, variant]);
+  }, [decks, incoming, variant]);
 
   const begin = () => {
     setPhase("fight");
@@ -95,7 +119,7 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
     setIncoming(null);
     dealCards();
     say(foe.taunt, "foe");
-    setTimeout(() => inputRef.current?.focus(), 30);
+    setTimeout(() => focusNoScroll(inputRef.current), 30);
   };
 
   const finish = useCallback(
@@ -125,8 +149,7 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
         if (!inc) {
           if (Math.random() < 0.1 / (foe.atkEvery * diff / 6)) {
             const used = new Set(cards.map((c) => c.word[0]));
-            const pool = ATTACK_WORDS.filter((w) => !used.has(w[0]));
-            const word = pool[Math.floor(Math.random() * pool.length)] || "strike";
+            const word = decks.foe.next((w) => !used.has(w[0])) ?? "strike";
             const window = (foe.trait === "frost" ? 3.4 : foe.trait === "speed" ? 3 : 4.4) * diff + word.length * 0.18;
             return { word, t: window, max: window };
           }
@@ -149,7 +172,7 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
       });
     }, 100);
     return () => clearInterval(id);
-  }, [phase, foe, diff, frozen, shield, cards, finish]);
+  }, [phase, foe, diff, frozen, shield, cards, finish, decks]);
 
   const perform = (id: ActionId, timeSec: number, errors: number, word: string) => {
     const speed = (word.length / 5 / Math.max(0.25, timeSec)) * 60; // wpm for this word
@@ -242,7 +265,7 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
   const ICONS = { fire: Flame, frost: Snowflake, heal: Heart, shield: Shield, fist: Swords, spark: Sparkles };
 
   return (
-    <div className={`th-duel th-duel-${variant}`} onMouseDown={(e) => { e.preventDefault(); inputRef.current?.focus(); }}>
+    <div ref={rootRef} className={`th-duel th-duel-${variant}`} onMouseDown={(e) => { e.preventDefault(); focusNoScroll(inputRef.current); }}>
       <div className="th-duel-top">
         <span className="th-badge">{foe.title}</span>
         <span className="th-game-hud-actions">

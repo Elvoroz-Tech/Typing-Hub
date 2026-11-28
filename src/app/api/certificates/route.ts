@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { Types } from "mongoose";
 import { route, readJson, ok, fail } from "@/lib/server/http";
-import { connectDB } from "@/lib/server/db";
+import { connectDB, op } from "@/lib/server/db";
 import { requireUser } from "@/lib/server/auth";
 import { enforce } from "@/lib/server/rateLimit";
 import { TestResult } from "@/models/TestResult";
@@ -31,7 +31,7 @@ export const POST = route(async (req: NextRequest) => {
   if (Date.now() - new Date(r.createdAt).getTime() > 24 * 3600_000) return fail(422, "This result is older than 24 hours.");
   const existing = await Certificate().findOne({ result: r._id }).lean();
   if (existing) return ok({ code: existing.code });
-  const recent = await Certificate().findOne({ user: me._id, examId: exam.id, revoked: false, issuedAt: { $gte: new Date(Date.now() - CERT_COOLDOWN_DAYS * 86400_000) } }).lean();
+  const recent = await Certificate().findOne({ user: me._id, examId: exam.id, revoked: false, issuedAt: op({ $gte: new Date(Date.now() - CERT_COOLDOWN_DAYS * 86400_000) }) }).lean();
   if (recent) return ok({ code: recent.code, message: `You already have a certificate for ${exam.shortName} from the last ${CERT_COOLDOWN_DAYS} days.` });
   let code = certificateCode();
   for (let i = 0; i < 3 && (await Certificate().exists({ code })); i++) code = certificateCode();

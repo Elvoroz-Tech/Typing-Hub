@@ -87,7 +87,14 @@ export interface GameApi {
   damage(n?: number): void;
   banner(text: string, sub?: string): void;
   word(minLen?: number, maxLen?: number): string;
+  /** `n` different words for a boss chain / sentence (never repeats inside the chain). */
   sentence(words: number): string[];
+  /**
+   * A word from a themed list (dishes, sweets …) dealt like a deck: every item
+   * appears once before any repeats, and its first letter is not already on screen.
+   * Falls back to a general word when the whole list clashes.
+   */
+  themed(list: readonly string[], minLen?: number, maxLen?: number): string;
   rand(a: number, b: number): number;
   /** Expanding shockwave ring. */
   ring(x: number, y: number, color: string, radius?: number): void;

@@ -30,7 +30,7 @@ export const POST = route(async (req: NextRequest) => {
   const uploaded = await new Promise<{ secure_url: string; public_id: string }>((resolve, reject) => {
     cloudinary.uploader
       .upload_stream(
-        { folder: "typinghub/avatars", public_id: String(me._id), overwrite: true, transformation: [{ width: 256, height: 256, crop: "fill", gravity: "face" }], resource_type: "image" },
+        { folder: "typingyatra/avatars", public_id: String(me._id), overwrite: true, transformation: [{ width: 256, height: 256, crop: "fill", gravity: "face" }], resource_type: "image" },
         (err, res) => (err || !res ? reject(err) : resolve(res)),
       )
       .end(buf);

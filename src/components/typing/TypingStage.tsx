@@ -3,6 +3,8 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { A11Y_EVENT } from "@/lib/client/a11y";
 import type { TypingEngine } from "@/hooks/useTypingEngine";
+import { useTypingFocus } from "@/hooks/useTypingFocus";
+import { OtgMode } from "./OtgMode";
 
 /**
  * The passage "ribbon".
@@ -27,6 +29,8 @@ interface Props {
   label?: string;
   onFocusChange?: (focused: boolean) => void;
   inputRef?: React.RefObject<HTMLTextAreaElement | null>;
+  /** Hide the "Full screen" button (the OTG tip can still open the mode). */
+  noFullscreen?: boolean;
   /** On-page Hindi keyboard (Remington/Inscript emulator). */
   emu?: { active: boolean; pending: string; onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void };
 }
@@ -67,7 +71,7 @@ const DevaWord = memo(function DevaWord({ w, typedSlice, state }: { w: WordState
   );
 });
 
-export function TypingStage({ engine, lines = 3, fontSize = 24, hindi = false, echo, disabled, autoFocus = true, label = "Typing area", onFocusChange, inputRef, emu }: Props) {
+export function TypingStage({ engine, lines = 3, fontSize = 24, hindi = false, echo, disabled, autoFocus = true, label = "Typing area", onFocusChange, inputRef, emu, noFullscreen }: Props) {
   const { text, typed, status } = engine;
   const words = useMemo(() => splitWords(text), [text]);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -77,6 +81,30 @@ export function TypingStage({ engine, lines = 3, fontSize = 24, hindi = false, e
   const [focused, setFocused] = useState(false);
   const [caret, setCaret] = useState({ x: 0, y: 0, h: 0, w: 0 });
   const [offset, setOffset] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  /** Text size while full-screen OTG mode is on (null = normal page view). */
+  const [otgSize, setOtgSize] = useState<number | null>(null);
+  const [otgLines, setOtgLines] = useState(lines);
+  const fs = otgSize ?? fontSize;
+  const shownLines = otgSize ? otgLines : lines;
+  useTypingFocus({ targetRef: rootRef, inputRef: input, status, enabled: !disabled && !otgSize });
+
+  // Full-screen mode: as many whole lines as the screen holds (bar + padding excluded).
+  useEffect(() => {
+    if (!otgSize) return;
+    const fit = () => {
+      const lh = otgSize * (hindi ? 2.05 : 1.85);
+      const avail = (window.visualViewport?.height ?? window.innerHeight) - 64 - 56 - ((echo ?? hindi) ? 56 : 0);
+      setOtgLines(Math.max(2, Math.min(12, Math.floor(avail / lh))));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    window.visualViewport?.addEventListener("resize", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      window.visualViewport?.removeEventListener("resize", fit);
+    };
+  }, [otgSize, hindi, echo]);
 
   const caretIndex = typed.length;
   const currentWordIdx = useMemo(() => {
@@ -105,7 +133,7 @@ export function TypingStage({ engine, lines = 3, fontSize = 24, hindi = false, e
     const inner = innerRef.current;
     if (!inner) return;
     const el = inner.querySelector<HTMLElement>('[data-caret="1"]');
-    const lineH = parseFloat(getComputedStyle(inner).lineHeight) || fontSize * 1.9;
+    const lineH = parseFloat(getComputedStyle(inner).lineHeight) || fs * 1.9;
     if (!el) {
       // Caret after the final char or on a space: place after previous char.
       const prev = inner.querySelectorAll<HTMLElement>(".th-ch, .th-dword");
@@ -120,7 +148,7 @@ export function TypingStage({ engine, lines = 3, fontSize = 24, hindi = false, e
     const line = Math.round(top / lineH);
     const want = Math.max(0, line - 1) * lineH;
     setOffset(want);
-  }, [caretIndex, currentWordIdx, fontSize, hindi]);
+  }, [caretIndex, currentWordIdx, fs, hindi]);
 
   useLayoutEffect(measure, [measure, text, typed]);
   useEffect(() => {
@@ -183,13 +211,19 @@ export function TypingStage({ engine, lines = 3, fontSize = 24, hindi = false, e
 
   return (
     <div
-      className={`th-stage${focused ? " is-focused" : ""}${status === "finished" ? " is-finished" : ""}${hindi ? " th-hindi" : ""}`}
+      ref={rootRef}
+      className={`th-stage${focused ? " is-focused" : ""}${status === "finished" ? " is-finished" : ""}${hindi ? " th-hindi" : ""}${otgSize ? " is-otg" : ""}`}
       onMouseDown={(e) => {
         e.preventDefault();
         input.current?.focus({ preventScroll: true });
       }}
-      style={{ ["--stage-fs" as string]: `calc(${fontSize}px * var(--th-root-scale, 1) * var(--th-a11y-scale, 1))`, ["--stage-lines" as string]: lines }}
+      style={{
+        ["--stage-fs" as string]: `calc(${fontSize}px * var(--th-root-scale, 1) * var(--th-a11y-scale, 1))`,
+        ["--otg-fs" as string]: otgSize ? `${otgSize}px` : undefined,
+        ["--stage-lines" as string]: shownLines,
+      }}
     >
+      {status !== "finished" && <OtgMode engine={engine} hostRef={rootRef} inputRef={input} onSize={setOtgSize} hideButton={noFullscreen} />}
       <div className="th-stage-box" ref={boxRef}>
         <div className="th-stage-inner" ref={innerRef} style={{ transform: `translateY(${-offset}px)` }} aria-hidden="true">
           {rendered}
@@ -200,7 +234,7 @@ export function TypingStage({ engine, lines = 3, fontSize = 24, hindi = false, e
         </div>
         {!focused && status !== "finished" && (
           <div className="th-stage-veil">
-            <span>{status === "idle" ? "Click here or press any key to start typing" : "Paused — click to continue"}</span>
+            <span>{status === "idle" ? (otgSize ? "Press any key on your keyboard to start" : "Click here or press any key to start typing") : "Paused — click or tap to continue"}</span>
           </div>
         )}
       </div>

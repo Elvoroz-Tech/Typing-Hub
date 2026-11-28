@@ -10,6 +10,10 @@ Then **redeploy** (NEXT_PUBLIC values are compiled into the build). This changes
 
 It does **not** change the database: collection names use `DB_COLLECTION_PREFIX` (default `TypingHub`, matching the old backend's `${APP_NAME}_User` → `typinghub_users`). Never change the prefix after launch, or existing users will seem to disappear.
 
+The official name and domain are **Typing Yatra** / **https://typingyatra.online** (the defaults when the variables are empty). The database prefix stays `TypingHub`.
+
+Keep `.env` complete with `npm run env:setup` (adds any keys missing from `.env.example`, never overwrites values) and `npm run env:check`.
+
 To move domains, change `NEXT_PUBLIC_SITE_URL` (canonical URLs, sitemap, OAuth redirect, email links) and redeploy.
 
 ## Feature switches
@@ -47,8 +51,10 @@ To move domains, change `NEXT_PUBLIC_SITE_URL` (canonical URLs, sitemap, OAuth r
 | `ADMIN_BOOTSTRAP_KEY` | first run only | ≥ 24 chars; remove afterwards |
 | `CRON_SECRET` | yes in prod | ≥ 16 chars; protects `/api/cron/cleanup` |
 | `EXTRA_ALLOWED_ORIGINS` | no | Extra origins allowed to POST |
-| `EMAIL_PROVIDER` | no | `sendgrid` · `smtp` · `console` |
-| `EMAIL_FROM`, `SENDGRID_API_KEY`, `SMTP_*` | per provider | |
+| `EMAIL_PROVIDER` | no | `twilio` (production) · `console` (local dev; also used automatically in dev when Twilio keys are empty) |
+| `TWILIO_EMAIL_API_KEY`, `TWILIO_EMAIL_API_SECRET` | with twilio | Twilio API Key SID + secret — `POST https://comms.twilio.com/v1/Emails`, HTTP Basic auth |
+| `EMAIL_FROM`, `EMAIL_FROM_NAME` | no | Sender, default `noreply@typingyatra.online` / "Typing Yatra" |
+| `CONTACT_EMAIL` | no | Shown at the bottom of every email ("Questions? Write to …"), default `contact@typingyatra.online` |
 | `CLOUDINARY_*` | for avatars | Without it, avatar upload returns 503 |
 | `GOOGLE_CLIENT_ID/SECRET` | for Google login | Redirect URI `<SITE_URL>/api/user/auth/google/callback` |
 | `PAYMENT_PROVIDER` | no | `razorpay` (default) or `stripe` |

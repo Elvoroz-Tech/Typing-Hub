@@ -5,14 +5,27 @@ import { env } from "./env";
 /**
  * Email sending. Sent directly from the request (no queue) — fine at this
  * scale and required on serverless. Providers:
- *   EMAIL_PROVIDER=sendgrid  → SendGrid API (free tier: 100/day)
- *   EMAIL_PROVIDER=smtp      → any SMTP server (e.g. Brevo/Gmail free tiers)
- *   EMAIL_PROVIDER=console   → logs to the server console (local dev)
+ *   EMAIL_PROVIDER=twilio   → Twilio Email API (POST https://comms.twilio.com/v1/Emails,
+ *                             HTTP Basic auth with TWILIO_EMAIL_API_KEY : TWILIO_EMAIL_API_SECRET)
+ *   EMAIL_PROVIDER=console  → logs to the server console (local dev only)
  * Failures never throw to the caller; they return false.
  */
 
+const TWILIO_EMAIL_URL = "https://comms.twilio.com/v1/Emails";
+const TWILIO_TIMEOUT_MS = 10_000;
+
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+function contactLine() {
+  let c: string = siteConfig.supportEmail;
+  try {
+    c = env().CONTACT_EMAIL || c;
+  } catch {
+    /* env not valid yet (e.g. build-time) — fall back to the public support address */
+  }
+  return c ? `<br><br>Questions? Write to <a href="mailto:${esc(c)}" style="color:#a5b4fc">${esc(c)}</a>.` : "";
+}
 
 function layout(title: string, bodyHtml: string) {
   const name = esc(siteConfig.name);
@@ -22,7 +35,7 @@ function layout(title: string, bodyHtml: string) {
 <tr><td style="font-size:20px;font-weight:700;color:#a5b4fc;padding-bottom:16px">${name}</td></tr>
 <tr><td style="font-size:18px;font-weight:600;padding-bottom:12px">${esc(title)}</td></tr>
 <tr><td style="font-size:15px;line-height:1.6;color:#c3c8dc">${bodyHtml}</td></tr>
-<tr><td style="font-size:12px;color:#7b82a0;padding-top:24px">You received this email because of activity on your ${name} account. If this wasn't you, you can ignore it — your account is safe.</td></tr>
+<tr><td style="font-size:12px;color:#7b82a0;padding-top:24px">You received this email because of activity on your ${name} account. If this wasn't you, you can ignore it — your account is safe.${contactLine()}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -59,31 +72,41 @@ export const templates = {
 
 export async function sendEmail(to: string, msg: { subject: string; html: string; text: string }): Promise<boolean> {
   const e = env();
-  const from = e.EMAIL_FROM || siteConfig.supportEmail;
+  const fromAddress = e.EMAIL_FROM || siteConfig.supportEmail;
+  const fromName = e.EMAIL_FROM_NAME || siteConfig.name;
+  const contact = e.CONTACT_EMAIL || siteConfig.supportEmail;
+  const text = contact ? `${msg.text}\n\nQuestions? Write to ${contact}.` : msg.text;
   try {
-    if (e.EMAIL_PROVIDER === "sendgrid" && e.SENDGRID_API_KEY) {
-      const sg = (await import("@sendgrid/mail")).default;
-      sg.setApiKey(e.SENDGRID_API_KEY);
-      await sg.send({ to, from: { email: from, name: siteConfig.name }, ...msg });
-      return true;
-    }
-    if (e.EMAIL_PROVIDER === "smtp" && e.SMTP_HOST) {
-      const nodemailer = (await import("nodemailer")).default;
-      const t = nodemailer.createTransport({
-        host: e.SMTP_HOST,
-        port: e.SMTP_PORT || 587,
-        secure: (e.SMTP_PORT || 587) === 465,
-        auth: e.SMTP_USER ? { user: e.SMTP_USER, pass: e.SMTP_PASS } : undefined,
+    const twilioReady = !!(e.TWILIO_EMAIL_API_KEY && e.TWILIO_EMAIL_API_SECRET);
+    // Local dev without keys: fall through to the console printer instead of failing sign-up / OTP flows.
+    if (e.EMAIL_PROVIDER === "twilio" && (twilioReady || e.NODE_ENV === "production")) {
+      if (!twilioReady) {
+        console.error("[email] EMAIL_PROVIDER=twilio but TWILIO_EMAIL_API_KEY / TWILIO_EMAIL_API_SECRET are missing");
+        return false;
+      }
+      const auth = Buffer.from(`${e.TWILIO_EMAIL_API_KEY}:${e.TWILIO_EMAIL_API_SECRET}`).toString("base64");
+      const res = await fetch(TWILIO_EMAIL_URL, {
+        method: "POST",
+        headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: { address: fromAddress, name: fromName },
+          to: [{ address: to }],
+          content: { subject: msg.subject, html: msg.html, text },
+        }),
+        signal: AbortSignal.timeout(TWILIO_TIMEOUT_MS),
       });
-      await t.sendMail({ to, from: `"${siteConfig.name}" <${from}>`, ...msg });
-      return true;
+      // The Email API is asynchronous: 202 Accepted = queued for delivery.
+      if (res.ok) return true;
+      const detail = await res.text().catch(() => "");
+      console.error(`[email] twilio responded ${res.status}`, detail.slice(0, 300));
+      return false;
     }
     // console provider (dev) — never log in production
     if (e.NODE_ENV !== "production") {
-      console.info(`[email:console] to=${to} subject="${msg.subject}"\n${msg.text}`);
+      console.info(`[email:console] to=${to} subject="${msg.subject}"\n${text}`);
       return true;
     }
-    console.error("[email] no provider configured in production");
+    console.error("[email] no provider configured in production (set EMAIL_PROVIDER=twilio)");
     return false;
   } catch (err) {
     console.error("[email] send failed", (err as Error)?.message);

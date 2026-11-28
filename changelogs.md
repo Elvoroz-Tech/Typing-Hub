@@ -2,6 +2,34 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-11-28 — v2.4.1: AI abuse protection (cost safety) + database filter fix
+
+- **AI can no longer be used as a free chatbot or burn money** (doc 21):
+  - no free text reaches a model: strict schemas (single keys, short words, bounded numbers, exam ids from the catalogue), coach tips rebuilt on the server, plan details taken from the catalogue;
+  - paid calls only for signed-in, email-verified accounts older than 24 h (`AI_MIN_ACCOUNT_AGE_HOURS`);
+  - new guard (`src/lib/server/ai/guard.ts`): per-feature, per-user per minute / per day, per IP per day, site per minute, calls per day, **tokens per day and per month**, one call at a time per user, max parallel per server, max provider attempts — all fail **closed** if the DB is unreachable;
+  - output guard rejects code, links, markup and "as an AI" replies; strikes lead to automatic 24 h bans of the user and their IP;
+  - admin AI status shows blocked requests by reason, active bans and token use.
+- **Client IP spoofing fixed site-wide**: limits for login, OTP, signup, contact and AI used the first `X-Forwarded-For` entry, which any script can fake. Now the proxy-written entry is used (`TRUSTED_PROXY_HOPS`, `TRUST_CLOUDFLARE`), IPv6 grouped per /64.
+- **Database filter bug fixed**: with `sanitizeFilter` on, every `$gt / $lt / $in / $ne` filter matched nothing. Affected: active-sessions list, **"sign out other devices" (revoked nothing)**, admin invitation acceptance, certificate cooldown, nightly cleanup, exam calendar, leaderboard rank, admin dashboard counts. All wrapped with the new `op()` helper.
+- New env vars in `.env.example` (run `npm run env:setup` to add them): `AI_MIN_ACCOUNT_AGE_HOURS`, `AI_USER_PER_MINUTE`, `AI_USER_DAILY`, `AI_IP_DAILY`, `AI_GLOBAL_PER_MINUTE`, `AI_DAILY_TOKEN_BUDGET`, `AI_MONTHLY_TOKEN_BUDGET`, `AI_MAX_CONCURRENT`, `AI_MAX_ATTEMPTS`, `AI_STRIKE_LIMIT`, `AI_BAN_HOURS`, `AI_DISABLED_FEATURES`, `TRUSTED_PROXY_HOPS`, `TRUST_CLOUDFLARE`.
+- Tests: `tests/ai-abuse.test.ts`, `tests/ai-guard-scenarios.test.ts` (49 unit tests pass).
+- Docs: updated 05, 21, 18.
+
+## 2026-11-28 — v2.4.0: Typing Yatra — focus, full-screen OTG mode, smarter search, Hindi typing switch, faster games
+
+- **New name and domain:** the site is **Typing Yatra** at **https://typingyatra.online** (defaults in `src/config/site.ts`, `.env.example`, Docker, SEO files regenerated with `npm run seo:export`). Emails come from `noreply@typingyatra.online`, support is `contact@typingyatra.online`. Elvoroz stays the publisher; Reforix stays the partner. `DB_COLLECTION_PREFIX` stays `TypingHub` so existing accounts keep working. Package renamed `typingyatra`; new backups are named `typingyatra-*.archive.gz` (old `typinghub-*` files are still pruned).
+- **Typing focus everywhere** (doc 30): Start / first keystroke brings the text and live stats under the header; phones follow the on-screen keyboard; while typing on small screens the header, tab bar and floating buttons get out of the way. Same for every game (they used to open half off-screen because the hidden input pulled the page down).
+- **Full-screen OTG mode** (doc 30): landscape full-screen typing for phones/tablets with a USB keyboard — only the text, live stats and Alt+↑/↓ size / Esc exit.
+- **Search:** header bar is icon-only (no placeholder, no Ctrl K hint; shortcuts still work). New typo-tolerant engine (typos, missing letters, glued words, short forms like hc/deo/ldc, Hindi ⇄ English, "showing results for", "did you mean", partial matches) also used by the exam catalogue. Bigger, redesigned modal with grouped results (exam rows, game tiles, tool rows, category chips), recent items and a friendly nothing-found panel. 20 more pages/tools indexed.
+- **Hindi typing switch:** choosing हिंदी interface asks whether typing should be Hindi too; Yes switches every typing page to Hindi with Remington GAIL (on-page keyboard).
+- **Games:** no-repeat word decks, much larger vocabularies and themed lists, instant next word when the field is empty, new **Speed** setting (Relaxed / Normal / Fast / Turbo) remembered with difficulty.
+- **Email:** Twilio Email API is now the only provider (`TWILIO_EMAIL_API_KEY`, `TWILIO_EMAIL_API_SECRET`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `CONTACT_EMAIL`, `EMAIL_PROVIDER=twilio`); every email ends with "Questions? Write to …". Local dev without keys prints emails to the console. Removed `@sendgrid/mail` and `nodemailer`.
+- **npm scripts:** `env:setup` (create `.env` from `.env.example`, or append only the missing keys with their comments — values never overwritten, empty JWT/cron/bootstrap secrets generated — for every `.env.example` in the repo), `env:check`, `env:secret`, `docker:down`, `docker:up:proxy`, `docker:restart`, `docker:logs`, `docker:ps`, `check`, `clean`. `docker:up` and `dev` run env:setup first. Docker now passes every `NEXT_PUBLIC_*` value as a build arg.
+- **Responsive:** fixed content being cut off on phones (home test, steno, Hindi keyboard, text expander, games list, keyboard check, study plan) — all fixed-minimum grids are now container-safe, new `src/styles/responsive.css` safety layer, tighter header for 861–1100 px tablets, game play field sized to the visible screen on touch devices. Verified: 33 pages × 8 widths (320–1280) with no horizontal overflow.
+- **Tests:** `tests/search.test.ts`, `tests/games.test.ts` (36 unit tests pass).
+- Docs: new 30; updated README, 01, 03, 04, 11, 13, 15, 17, 18, 20, 28; `.env.example`.
+
 ## 2026-11-27 — v2.3.1: Part of the Elvoroz family
 
 - The site keeps its own name and logo and is now presented as an **Elvoroz** product: Elvoroz logos in `public/brand/` (original + optimized sizes), "A product of ELVOROZ" footer badge and byline with the mark, an Elvoroz Tech block on the About page, `Organization` JSON-LD with logo.

@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { route, readQuery, ok, fail } from "@/lib/server/http";
-import { connectDB } from "@/lib/server/db";
+import { connectDB, op } from "@/lib/server/db";
 import { getCurrentUser } from "@/lib/server/auth";
 import { LeaderboardEntry } from "@/models/LeaderboardEntry";
 import { examById } from "@/data/exams";
@@ -24,7 +24,7 @@ export const GET = route(async (req: NextRequest, ctx: { params: Promise<{ examI
     const entry = await LB.findOne({ user: me._id, examId: exam.id, language }).lean();
     if (entry) {
       const score = entry.netWPM ?? entry.wpm;
-      const better = await LB.countDocuments({ examId: exam.id, language, $or: [{ netWPM: { $gt: score } }, { netWPM: null, wpm: { $gt: score } }] });
+      const better = await LB.countDocuments({ examId: exam.id, language, $or: [{ netWPM: op({ $gt: score }) }, { netWPM: null, wpm: op({ $gt: score }) }] });
       mine = { rank: better + 1, wpm: entry.wpm, netWPM: entry.netWPM ?? null };
     }
   }

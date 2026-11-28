@@ -1,10 +1,10 @@
 # 28 · Site name, domain and SEO files
 
-## Name collision (decide before launch)
-A competitor already runs SSC CHSL mocks at **typinghub.in**. Using "TypingHub" will compete with them in search and confuse users. The name is one variable: set `NEXT_PUBLIC_APP_NAME` (and optionally `NEXT_PUBLIC_APP_SHORT_NAME`) and redeploy — metadata, OG image, manifest, emails, JSON-LD, footer, certificates all follow. **Do not** change `DB_COLLECTION_PREFIX`.
+## Name and domain (decided)
+The site is **Typing Yatra** at **https://typingyatra.online** (v2.4; previously the placeholder "TypingHub", which collided with typinghub.in). These are the defaults in `src/config/site.ts`, `.env.example`, Docker and `seo-static/`. The name is still one variable: set `NEXT_PUBLIC_APP_NAME` (and optionally `NEXT_PUBLIC_APP_SHORT_NAME`) and redeploy — metadata, OG image, manifest, emails, JSON-LD, footer, certificates all follow. **Do not** change `DB_COLLECTION_PREFIX`.
 
 ## Domain
-Set `NEXT_PUBLIC_SITE_URL=https://your-domain.com` (no trailing slash) and redeploy. Every SEO file is generated from it:
+`NEXT_PUBLIC_SITE_URL=https://typingyatra.online` (no trailing slash) and redeploy. Every SEO file is generated from it:
 
 | URL | Source | Notes |
 |---|---|---|
@@ -19,9 +19,9 @@ Set `NEXT_PUBLIC_SITE_URL=https://your-domain.com` (no trailing slash) and redep
 
 Static copies for reference/other hosts live in `seo-static/` — regenerate with your domain:
 ```
-SITE_URL=https://your-domain.com npm run seo:export
+npm run seo:export            # defaults to https://typingyatra.online; SITE_URL=… to override
 ```
 (Don't copy them into `public/` — Next serves the dynamic versions and would conflict.)
 
 ## Search consoles
-Add `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` / `NEXT_PUBLIC_BING_SITE_VERIFICATION`, redeploy, then submit `https://your-domain.com/sitemap.xml`.
+Add `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` / `NEXT_PUBLIC_BING_SITE_VERIFICATION`, redeploy, then submit `https://typingyatra.online/sitemap.xml`.
