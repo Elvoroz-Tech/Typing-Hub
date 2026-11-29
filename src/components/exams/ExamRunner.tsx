@@ -35,7 +35,6 @@ import { OtgTip } from "@/components/typing/OtgTip";
 import { KeyboardCheck } from "@/components/keyboard/KeyboardCheck";
 import { PaperTools } from "@/components/exams/PaperTools";
 import { ReadinessCard } from "@/components/exams/ReadinessCard";
-import { CertificateButton } from "@/components/certificates/CertificateButton";
 import { PresetPicker, OptionBundle, Switch, CategoryPicker, ChipGroup, Help } from "@/components/ui/SimpleControls";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { LANG_INFO, isIndic } from "@/lib/shared/languages";
@@ -406,6 +405,7 @@ export function ExamRunner({ examId }: { examId: string }) {
             result={result.r}
             exam={{ score: result.score, requiredWpm: required, name: exam.shortName }}
             saved={saved?.saved ?? null}
+            resultId={saved?.resultId}
             xp={saved?.xp}
             layout={hindi ? "inscript" : "qwerty"}
             onRetry={() => { engine.reset(text); setPhase("running"); setIsMock(false); }}
@@ -459,7 +459,6 @@ export function ExamRunner({ examId }: { examId: string }) {
             )}
             {gkOk && <GkQuiz text={result.r.text} typedLength={result.r.typed.length} lang={lang as "english" | "hindi"} />}
             <ReadinessCard examId={exam.id} lang={lang} refresh={historyTick} />
-            {result.score.passed && official && result.real && <CertificateButton resultId={saved?.resultId} examName={exam.shortName} />}
             {device === "touch" && <p className="th-small th-faint">{L("Typed on a phone keyboard — exam speed on a real keyboard may differ.", "फोन कीबोर्ड पर टाइप किया — असली कीबोर्ड पर परीक्षा गति अलग हो सकती है।")}</p>}
           </ResultsPanel>
           <AdSlot placement="results" />

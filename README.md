@@ -5,14 +5,17 @@
 Free typing practice for **Indian government exam aspirants**, built around the real rules of each typing test: speed, duration, language, backspace policy and how mistakes are counted. Practice in **English and हिंदी**, see exactly which words cost you marks, follow an animated finger guide, and keep practice fun with drills, a daily challenge and 14 typing games.
 
 ## Features
-- **44 exam presets:** SSC (CHSL, CGL DEST, DEO, Steno), RRB NTPC, Supreme Court & High Courts, Delhi Police & CAPF HCM, EPFO, ESIC, AIIMS, KVS/NVS, CSIR, DDA, CBSE, DRDO, UPSSSC, UP Police, RSSB, MP CPCT, DSSSB, BPSC, BSSC, HSSC, PSSSB, HP, Uttarakhand, plus custom rules.
+- **50 exam presets:** SSC (CHSL, CGL DEST, DEO, Steno), RRB NTPC, Supreme Court & High Courts, Delhi Police & CAPF HCM, EPFO, ESIC, AIIMS, KVS/NVS, CSIR, DDA, CBSE, DRDO, UPSSSC, UP Police, RSSB, MP CPCT, DSSSB, BPSC, BSSC, HSSC, PSSSB, HP, Uttarakhand, plus custom rules.
 - **Exam-accurate scoring:** full/half mistakes, net WPM, key depressions per hour, pass/fail and a word-by-word review.
+- **Know exactly what to fix:** every result explains each wrong word (spelling, capitals, punctuation, joined/split, missing, extra) with a fix, weak keys and what you hit instead, slow fingers and letter pairs — in 18+ interactive, animated charts. One switch ("Modern visuals") returns the classic view.
+- **Signed certificates:** any test of 1 min+ at 90 %+ accuracy (signed in) earns a digitally signed (Ed25519) PDF certificate with a unique number, QR code and anti-forgery artwork; anyone can check it at `/verify`.
 - **Typing test:** 15 seconds to 10 minutes or passage mode, 13 text types, Focus or Exam-hall view, live stats, results chart.
 - **Finger guide:** colour-coded finger zones and animated hands that reach for the next key; Hindi Inscript supported.
 - **Drills and daily challenge:** row and finger drills, Hindi Inscript drills, a drill built from your weak keys, and one shared passage a day with streaks.
 - **14 typing games:** animated characters and scenes, stories, bosses and power-ups. Exam Mode paces any game to your exam's required speed.
 - **Word & Excel practice:** for computer skill tests.
-- **Progress tracking:** levels, achievements, analytics and leaderboards. An account is optional.
+- **Progress tracking:** levels, achievements, an interactive progress dashboard (trend, candles, calendar, heatmaps, exam readiness…) and leaderboards. An account is optional.
+- **Google Analytics:** paste `NEXT_PUBLIC_GOOGLE_TAG_ID` and every page view is tracked (doc 33).
 - **Works everywhere:** responsive from 320 px phones through tablets to large screens, with light and dark themes. The text you type stays on screen while you type (phones included), and a **full-screen landscape mode** is made for phones/tablets with a USB keyboard on an OTG cable.
 - **Smart search:** understands spelling mistakes, missing letters, short forms (hc, deo, ldc) and Hindi.
 - **Hindi everywhere:** switch the interface to हिंदी and, if you like, every typing test, game and drill to Hindi (Remington GAIL) in one step.
@@ -40,6 +43,8 @@ npm run dev         # http://localhost:3000  (set NEXT_PUBLIC_SITE_URL=http://lo
 | `npm run docker:restart` / `docker:logs` / `docker:ps` | Restart / follow logs / status |
 | `npm run check` | Typecheck + lint + unit tests |
 | `npm run clean` | Delete the `.next` build cache |
+
+Updates are delivered as a "changed files only" zip — see `docs/34-updating-with-changed-files-zip.md` for the one command that applies it.
 
 ## Deployment
 - **Vercel:** import the repo, add the environment variables from `.env.example`, deploy. See `docs/14-deploy-vercel.md`.

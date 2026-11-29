@@ -30,6 +30,8 @@ const schema = z.object({
 
   /** Shared secret Vercel Cron / the VPS scheduler sends as Bearer token. */
   CRON_SECRET: z.string().min(16).optional(),
+  /** Signs certificates (Ed25519 key is derived from it). Set once, never change — old certificates would stop verifying. Falls back to JWT_SECRET. */
+  CERT_SIGNING_SECRET: z.string().min(32).optional(),
 
   /** twilio = Twilio Email API (production) · console = print to the server log (local dev). */
   EMAIL_PROVIDER: z.enum(["twilio", "console"]).default("console"),

@@ -7,6 +7,7 @@ import { searchSite, SEARCH_INDEX, type SearchItem } from "@/data/nav";
 import { Icon } from "@/components/ui/Icon";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { lsGet, lsSet } from "@/lib/client/storage";
+import { track } from "@/lib/client/analytics";
 
 /**
  * Site-wide search (header button, Ctrl/⌘+K or "/").
@@ -87,6 +88,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   const go = (item?: SearchItem) => {
     if (!item) return;
+    track("search", { search_term: query.slice(0, 60), result: item.id, kind: item.kind });
     lsSet(RECENT_KEY, [item.id, ...lsGet<string[]>(RECENT_KEY, []).filter((x) => x !== item.id)].slice(0, 5));
     onClose();
     router.push(item.href);
@@ -97,8 +99,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const row = (item: SearchItem, kind: Kind | "recent") => {
     idx++;
     const i = idx;
+    const key = `${kind}-${item.id}`;
     const common = {
-      key: `${kind}-${item.id}`,
       id: `cmd-opt-${i}`,
       "data-idx": i,
       role: "option" as const,
@@ -108,7 +110,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     };
     if (item.kind === "game" && kind !== "recent") {
       return (
-        <li {...common} className="th-cmd-tile" style={{ ["--g1" as string]: item.colors?.[0] ?? "#1b1f4b", ["--g2" as string]: item.colors?.[1] ?? "#7d8cff" }}>
+        <li key={key} {...common} className="th-cmd-tile" style={{ ["--g1" as string]: item.colors?.[0] ?? "#1b1f4b", ["--g2" as string]: item.colors?.[1] ?? "#7d8cff" }}>
           <span className="th-cmd-tile-art" aria-hidden="true"><Gamepad2 size={22} /></span>
           <span className="th-cmd-tile-text">
             <span className="th-cmd-title">{title(item)}</span>
@@ -120,13 +122,13 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     }
     if (item.kind === "category" && kind !== "recent") {
       return (
-        <li {...common} className="th-cmd-chip">
+        <li key={key} {...common} className="th-cmd-chip">
           <FolderOpen size={14} aria-hidden="true" /> {title(item).replace(/ typing tests$/, "")}
         </li>
       );
     }
     return (
-      <li {...common} className={`th-cmd-item is-${item.kind}`}>
+      <li key={key} {...common} className={`th-cmd-item is-${item.kind}`}>
         <span className={`th-cmd-ico th-cmd-ico-${item.kind}`} aria-hidden="true">
           {item.kind === "exam" ? <GraduationCap size={17} /> : item.kind === "game" ? <Gamepad2 size={17} /> : item.kind === "category" ? <FolderOpen size={17} /> : <Icon name={item.icon || "FileText"} size={17} />}
         </span>

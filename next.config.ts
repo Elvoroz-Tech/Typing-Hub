@@ -7,6 +7,12 @@ const paidPlans =
   // full-page redirect to its hosted page, which needs no CSP allowance.
   (process.env.PAYMENT_PROVIDER || "razorpay") === "stripe";
 
+// Google tag (GA4): hosts are allowed only when NEXT_PUBLIC_GOOGLE_TAG_ID is set.
+const googleTag = /^(G|GT|AW|DC)-[A-Z0-9-]{4,}$/i.test((process.env.NEXT_PUBLIC_GOOGLE_TAG_ID || "").trim());
+const GA_SCRIPT = googleTag ? " https://www.googletagmanager.com" : "";
+const GA_CONNECT = googleTag ? " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com" : "";
+const GA_IMG = googleTag ? " https://*.google-analytics.com https://*.googletagmanager.com" : "";
+
 /**
  * Content-Security-Policy.
  * - 'unsafe-inline' for scripts is required by Next.js' inline bootstrap
@@ -18,11 +24,11 @@ const paidPlans =
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${paidPlans ? " https://js.stripe.com" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${paidPlans ? " https://js.stripe.com" : ""}${GA_SCRIPT}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com",
+  `img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com${GA_IMG}`,
   "font-src 'self' data:",
-  `connect-src 'self'${isDev ? " ws: wss:" : ""}${paidPlans ? " https://api.stripe.com" : ""}`,
+  `connect-src 'self'${isDev ? " ws: wss:" : ""}${paidPlans ? " https://api.stripe.com" : ""}${GA_CONNECT}`,
   `frame-src 'self'${paidPlans ? " https://js.stripe.com https://checkout.stripe.com" : ""}`,
   "media-src 'self' blob: data:",
   "worker-src 'self' blob:",
@@ -74,7 +80,17 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],
   },
-  serverExternalPackages: ["mongoose"],
+  // pdfkit reads its font data from disk at runtime, so it must not be bundled.
+  serverExternalPackages: ["mongoose", "pdfkit", "svg-to-pdfkit", "fontkit"],
+  // Standalone/Docker builds: ship the certificate fonts with the PDF route.
+  outputFileTracingIncludes: {
+    "/api/certificates/[code]/pdf": [
+      "./node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-*.woff",
+      "./node_modules/@fontsource/lexend/files/lexend-latin-*.woff",
+      "./node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-*.woff",
+      "./node_modules/pdfkit/js/data/**",
+    ],
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

@@ -8,8 +8,15 @@ import type { ExamScore } from "@/lib/shared/scoring";
 import { HandGuide } from "./HandGuide";
 import { siteConfig } from "@/config/site";
 import { useI18n } from "@/components/providers/I18nProvider";
+import { useEffect, useRef } from "react";
+import { useModern } from "@/lib/client/vizPrefs";
+import { ModernSwitch } from "@/components/viz/ModernSwitch";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { CertificateButton, certEligible } from "@/components/certificates/CertificateButton";
+import { bringIntoViewSoon, justInteractedHere } from "@/lib/client/typingFocus";
 
 const SpeedChart = dynamic(() => import("./SpeedChart"), { ssr: false, loading: () => <div className="th-chart-skel" /> });
+const ResultsDashboard = dynamic(() => import("./ResultsDashboard"), { ssr: false, loading: () => <div className="th-chart-skel" style={{ height: 420 }} /> });
 
 interface Props {
   result: EngineResult;
@@ -24,10 +31,20 @@ interface Props {
   children?: React.ReactNode;
   /** Shown inside the verdict box (e.g. category verdicts). */
   verdictExtra?: React.ReactNode;
+  /** practice | exam | drill | daily | game — for the local history / comparisons. */
+  kind?: string;
+  /** id of the saved result (signed-in users) — needed to issue a certificate */
+  resultId?: string;
 }
 
-export function ResultsPanel({ result: r, exam, saved, xp, layout = "qwerty", onRetry, onNext, nextLabel, children, verdictExtra }: Props) {
+export function ResultsPanel({ result: r, exam, saved, xp, layout = "qwerty", onRetry, onNext, nextLabel, children, verdictExtra, kind = exam ? "exam" : "practice", resultId }: Props) {
   const { t, L } = useI18n();
+  const [modern] = useModern();
+  const top = useRef<HTMLElement>(null);
+  // The result replaces the typing box: make sure its top (the speed) is on screen.
+  useEffect(() => {
+    if (justInteractedHere(20000)) bringIntoViewSoon(top.current, { force: true, smooth: true });
+  }, [r]);
   const weak = Object.entries(r.problemKeys).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const confusions = Object.entries(r.confusions).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const weakChars = weak.map(([k]) => (k === "␣" ? " " : k)).filter((k) => /^[a-z;,./']$/i.test(k)).join("");
@@ -35,8 +52,15 @@ export function ResultsPanel({ result: r, exam, saved, xp, layout = "qwerty", on
   const kdph = Math.round((r.totalKeystrokes / Math.max(minutes, 0.01)) * 60);
 
   return (
-    <section className="th-results" aria-labelledby="th-results-title">
+    <section className="th-results" aria-labelledby="th-results-title" ref={top} data-typing-zone>
       <h2 id="th-results-title" className="th-sr-only">Your result</h2>
+      <div className="th-dash-toggle"><ModernSwitch /></div>
+      {modern ? (
+        <ErrorBoundary label="The detailed dashboard" fallback={<p className="th-muted">The detailed dashboard couldn&apos;t be drawn for this test — your speed is {Math.round(exam ? exam.score.netWpm : r.wpm)} WPM at {r.accuracy}% accuracy. Switch off “Modern visuals” for the classic view.</p>}>
+          <ResultsDashboard result={r} exam={exam} layout={layout} kind={kind} verdictExtra={verdictExtra} />
+        </ErrorBoundary>
+      ) : (
+      <>
       {exam && (
         <div className={`th-verdict ${exam.score.passed ? "is-pass" : "is-fail"}`}>
           {exam.score.passed ? <CircleCheck size={28} aria-hidden="true" /> : <CircleX size={28} aria-hidden="true" />}
@@ -123,7 +147,18 @@ export function ResultsPanel({ result: r, exam, saved, xp, layout = "qwerty", on
         )}
       </div>
 
-      {children && <div className="th-results-extra">{children}</div>}
+      </>
+      )}
+
+      {certEligible(r, kind) && saved !== "skipped" && (
+        <CertificateButton resultId={resultId} saving={!saved} label={kind === "exam" ? L("exam test", "परीक्षा टेस्ट") : kind === "drill" ? L("drill", "ड्रिल") : kind === "daily" ? L("daily challenge", "दैनिक चुनौती") : L("test", "टेस्ट")} />
+      )}
+
+      {children && (
+        <div className="th-results-extra">
+          <ErrorBoundary label="Coach and replay">{children}</ErrorBoundary>
+        </div>
+      )}
 
       <div className="th-results-actions">
         <button className="th-btn th-btn-primary th-btn-lg" onClick={onNext} autoFocus>

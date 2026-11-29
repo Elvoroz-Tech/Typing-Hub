@@ -19,7 +19,7 @@ export function VerifyForm() {
     >
       <label className="th-ctl" style={{ flex: "1 1 16rem" }}>
         <span className="th-ctl-label">{L("Certificate number", "प्रमाणपत्र संख्या")}</span>
-        <input className="th-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="TH-XXXXX-XXXXX" autoCapitalize="characters" />
+        <input className="th-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="TY-XXXXX-XXXXX" autoCapitalize="characters" />
       </label>
       <button className="th-btn th-btn-primary" type="submit">{L("Verify", "सत्यापित करें")}</button>
     </form>

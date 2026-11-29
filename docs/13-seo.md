@@ -1,5 +1,7 @@
 # 13 · SEO
 
+> What's implemented. For the full strategy, audit fixes and roadmap see **doc 35 (advanced SEO guide)**.
+
 ## Page strategy
 Each exam has its own static page at a search-shaped URL (`/exams/ssc-chsl-typing-test`, `/exams/rrb-ntpc-typing-skill-test`, …) with a unique title ("SSC CHSL Typing Test — Free Online Practice (35 WPM English / 30 WPM Hindi · 10 min)"), description built from the real rule, an H1, a rules summary, a scoring explanation, tips and related exams (internal links). Games and guides have their own static pages too.
 

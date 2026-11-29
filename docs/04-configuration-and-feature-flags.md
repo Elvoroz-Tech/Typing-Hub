@@ -28,6 +28,7 @@ To move domains, change `NEXT_PUBLIC_SITE_URL` (canonical URLs, sitemap, OAuth r
 | `NEXT_PUBLIC_BRAND_INTRO_INTERVAL_HOURS` | `2` | Minimum hours before the intro shows again in the same browser |
 | AI keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) | empty | AI rewording/variety on top of the fallbacks. Read once per deploy; `AI_MODE=off` forces fallback. Limits: `AI_DAILY_BUDGET`, `AI_RATE_*`, `AI_TIMEOUT_MS` (doc 21) |
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` / `NEXT_PUBLIC_BING_SITE_VERIFICATION` | empty | Search console verification meta tags (doc 28) |
+| `NEXT_PUBLIC_GOOGLE_TAG_ID` | empty | Google Analytics / Google tag ID (`G-…`). Empty = no tracking script. Rebuild after changing (doc 33) |
 
 **Vercel free plan:** keep ads and paid plans `false` — the Hobby plan forbids commercial use. **VPS:** set them to `true` in `.env` and rebuild.
 
@@ -50,6 +51,7 @@ To move domains, change `NEXT_PUBLIC_SITE_URL` (canonical URLs, sitemap, OAuth r
 | `MAX_LOGIN_ATTEMPTS`, `LOCK_TIME_MIN` | no | Account lockout (5 / 30) |
 | `ADMIN_BOOTSTRAP_KEY` | first run only | ≥ 24 chars; remove afterwards |
 | `CRON_SECRET` | yes in prod | ≥ 16 chars; protects `/api/cron/cleanup` |
+| `CERT_SIGNING_SECRET` | recommended | ≥ 32 chars; derives the Ed25519 certificate key. Set once, never change (doc 32). Empty = derived from `JWT_SECRET` |
 | `EXTRA_ALLOWED_ORIGINS` | no | Extra origins allowed to POST |
 | `EMAIL_PROVIDER` | no | `twilio` (production) · `console` (local dev; also used automatically in dev when Twilio keys are empty) |
 | `TWILIO_EMAIL_API_KEY`, `TWILIO_EMAIL_API_SECRET` | with twilio | Twilio API Key SID + secret — `POST https://comms.twilio.com/v1/Emails`, HTTP Basic auth |

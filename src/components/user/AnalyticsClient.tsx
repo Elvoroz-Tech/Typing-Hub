@@ -10,11 +10,26 @@ import { ACHIEVEMENTS, levelFromXp } from "@/lib/shared/progress";
 import { examById } from "@/data/exams";
 import { Icon } from "@/components/ui/Icon";
 import { HandGuide } from "@/components/typing/HandGuide";
+import { useModern } from "@/lib/client/vizPrefs";
+import { ModernSwitch } from "@/components/viz/ModernSwitch";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import type { Recent } from "./AnalyticsModern";
+
+const AnalyticsModern = dynamic(() => import("./AnalyticsModern").then((m) => m.AnalyticsModern), { ssr: false, loading: () => <div className="th-chart-skel" style={{ height: 480 }} /> });
 
 const TrendChart = dynamic(() => import("./TrendChart"), { ssr: false, loading: () => <div className="th-chart-skel" /> });
 
 interface Row { _id: string; kind: string; examId?: string | null; mode?: string; language: string; wpm: number; accuracy: number; durationSec: number; passed?: boolean | null; netWpm?: number | null; createdAt: string }
-interface Data { items: Row[]; total: number; pages: number; daily: { _id: string; tests: number; avgWpm: number; bestWpm: number; avgAcc: number; seconds: number }[]; byKind: { _id: string; tests: number; avgWpm: number }[]; problemKeys: Record<string, number> }
+interface Data {
+  items: Row[];
+  total: number;
+  pages: number;
+  daily: { _id: string; tests: number; avgWpm: number; bestWpm: number; avgAcc: number; seconds: number; open?: number; close?: number; low?: number }[];
+  byKind: { _id: string; tests: number; avgWpm: number; avgAcc?: number; seconds?: number }[];
+  hours?: { _id: { d: number; h: number }; tests: number; avgWpm: number }[];
+  recent?: Recent[];
+  problemKeys: Record<string, number>;
+}
 
 export function AnalyticsClient() {
   const { user } = useAuth();
@@ -22,6 +37,7 @@ export function AnalyticsClient() {
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Data | null>(null);
   const [err, setErr] = useState("");
+  const [modern] = useModern();
 
   useEffect(() => {
     let alive = true;
@@ -51,6 +67,23 @@ export function AnalyticsClient() {
 
   return (
     <>
+      <div className="th-dash-toggle"><ModernSwitch /></div>
+      {modern ? (
+        <>
+          <div className="th-chips" style={{ marginBottom: "1rem" }} role="group" aria-label="Time range">
+            {[7, 30, 90, 365].map((d) => <button key={d} className="th-chip" aria-pressed={days === d} onClick={() => { setDays(d); setPage(1); }}>{d === 365 ? "1 year" : `${d} days`}</button>)}
+          </div>
+          {err && <div className="th-form-error">{err}</div>}
+          {!data ? (
+            <div className="th-chart-skel" style={{ height: 480 }} />
+          ) : (
+            <ErrorBoundary label="The progress dashboard">
+              <AnalyticsModern data={data} user={user} days={days} />
+            </ErrorBoundary>
+          )}
+        </>
+      ) : (
+      <>
       <div className="th-kpis">
         <div className="th-kpi"><div className="th-kpi-val"><Gauge size={20} aria-hidden="true" /> {user.bestWPM}</div><div className="th-kpi-lbl">best WPM</div></div>
         <div className="th-kpi"><div className="th-kpi-val"><Target size={20} aria-hidden="true" /> {user.bestAccuracy}%</div><div className="th-kpi-lbl">best accuracy</div></div>
@@ -93,6 +126,9 @@ export function AnalyticsClient() {
           ) : <p className="th-muted">Finish a few tests and your most-missed keys will show here.</p>}
         </section>
       </div>
+
+      </>
+      )}
 
       <section className="th-panel" style={{ marginTop: "1rem" }}>
         <h2 style={{ fontSize: "var(--th-fs-lg)" }}>Achievements ({unlocked.size}/{ACHIEVEMENTS.length})</h2>

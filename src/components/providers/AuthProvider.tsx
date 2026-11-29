@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     const r = await api<{ user: ClientUser }>("/api/user/auth/me");
-    setUser(r.ok ? r.data.user : null);
+    setUser(r.ok ? (r.data.user ?? null) : null);
   }, []);
 
   useEffect(() => {

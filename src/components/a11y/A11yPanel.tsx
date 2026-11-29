@@ -3,6 +3,8 @@
 import { ALargeSmall, Contrast, Focus, Minus, Monitor, Moon, MousePointerClick, MoveHorizontal, Palette, Plus, RotateCcw, Rows3, ScanLine, Sparkles, Sun, Type, Underline } from "lucide-react";
 import { useA11y } from "@/components/providers/A11yProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
+import { useModern } from "@/lib/client/vizPrefs";
+import { ChartNoAxesCombined } from "lucide-react";
 import { SCALE_MAX, SCALE_MIN, SCALE_STEP, clampScale, isDefaultA11y, type A11ySettings } from "@/lib/client/a11y";
 
 type Opt<T extends string> = { value: T; label: string };
@@ -42,6 +44,7 @@ export function A11yPanel({ compact = false }: { compact?: boolean }) {
   const { theme, setTheme } = useTheme();
   const set = <K extends keyof A11ySettings>(k: K) => (v: A11ySettings[K]) => update({ [k]: v } as Partial<A11ySettings>);
   const pct = Math.round(s.scale * 100);
+  const [modern, setModernUi] = useModern();
 
   return (
     <div className={`th-a11y-panel${compact ? " is-compact" : ""}`}>
@@ -107,6 +110,13 @@ export function A11yPanel({ compact = false }: { compact?: boolean }) {
           <Segmented name="Animations" value={s.motion} onChange={set("motion")} options={[{ value: "system", label: "Device setting" }, { value: "reduce", label: "Reduced" }, { value: "full", label: "Full" }]} />
         </div>
         <p className="th-a11y-note">Reduced animations also calms the games: no screen shake, fewer particles, steady backgrounds.</p>
+        <Toggle
+          icon={<ChartNoAxesCombined size={18} />}
+          label="Modern visuals"
+          hint="Interactive charts and dashboards for results and progress. Off = the classic, simpler layout."
+          checked={modern}
+          onChange={setModernUi}
+        />
       </section>
 
       <section className="th-a11y-group" aria-labelledby="th-a11y-more">

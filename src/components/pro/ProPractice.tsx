@@ -60,6 +60,7 @@ export function ProPractice({ p }: { p: Profession }) {
         <ResultsPanel
           result={result}
           saved={saved?.saved ?? null}
+          resultId={saved?.resultId}
           xp={saved?.xp}
           layout={m.hindi ? "inscript" : "qwerty"}
           onRetry={() => { setResult(null); engine.reset(text); }}

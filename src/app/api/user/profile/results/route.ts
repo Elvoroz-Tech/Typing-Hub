@@ -38,11 +38,13 @@ export const GET = route(async (req: NextRequest) => {
   const filter: Record<string, unknown> = { user: me._id, createdAt: op({ $gte: since }) };
   if (q.kind) filter.kind = q.kind;
   const TR = TestResult();
-  const [items, total, daily, byKind] = await Promise.all([
+  const uid = new Types.ObjectId(String(me._id));
+  const [items, total, daily, byKind, hours, recent] = await Promise.all([
     TR.find(filter).sort({ createdAt: -1 }).skip((q.page - 1) * q.limit).limit(q.limit).lean(),
     TR.countDocuments(filter),
     TR.aggregate([
-      { $match: { user: new Types.ObjectId(String(me._id)), createdAt: { $gte: since } } },
+      { $match: { user: uid, createdAt: { $gte: since } } },
+      { $sort: { createdAt: 1 } },
       {
         $group: {
           _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Kolkata" } },
@@ -51,15 +53,30 @@ export const GET = route(async (req: NextRequest) => {
           bestWpm: { $max: "$wpm" },
           avgAcc: { $avg: "$accuracy" },
           seconds: { $sum: "$durationSec" },
+          // candlestick: first and last test of the day, slowest test
+          open: { $first: "$wpm" },
+          close: { $last: "$wpm" },
+          low: { $min: "$wpm" },
         },
       },
       { $sort: { _id: 1 } },
     ]),
     TR.aggregate([
-      { $match: { user: new Types.ObjectId(String(me._id)), createdAt: { $gte: since } } },
-      { $group: { _id: "$kind", tests: { $sum: 1 }, avgWpm: { $avg: "$wpm" } } },
+      { $match: { user: uid, createdAt: { $gte: since } } },
+      { $group: { _id: "$kind", tests: { $sum: 1 }, avgWpm: { $avg: "$wpm" }, avgAcc: { $avg: "$accuracy" }, seconds: { $sum: "$durationSec" } } },
     ]),
+    // when do you practise: weekday (1 = Sun) × hour, India time
+    TR.aggregate([
+      { $match: { user: uid, createdAt: { $gte: since } } },
+      { $group: { _id: { d: { $dayOfWeek: { date: "$createdAt", timezone: "Asia/Kolkata" } }, h: { $hour: { date: "$createdAt", timezone: "Asia/Kolkata" } } }, tests: { $sum: 1 }, avgWpm: { $avg: "$wpm" } } },
+    ]),
+    // compact list of recent tests for the scatter / parallel / ranking charts
+    TR.find({ user: uid, createdAt: op({ $gte: since }) })
+      .sort({ createdAt: -1 })
+      .limit(300)
+      .select({ kind: 1, examId: 1, language: 1, durationSec: 1, wpm: 1, rawWpm: 1, netWpm: 1, accuracy: 1, consistency: 1, passed: 1, problemKeys: 1, createdAt: 1 })
+      .lean(),
   ]);
   const problemKeys = Object.fromEntries(me.problemKeys instanceof Map ? me.problemKeys : Object.entries(me.problemKeys || {}));
-  return ok({ items, total, page: q.page, pages: Math.ceil(total / q.limit), daily, byKind, problemKeys });
+  return ok({ items, total, page: q.page, pages: Math.ceil(total / q.limit), daily, byKind, hours, recent: recent.reverse(), problemKeys });
 });

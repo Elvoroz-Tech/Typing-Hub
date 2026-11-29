@@ -290,6 +290,7 @@ export function TypingTest() {
           <ResultsPanel
             result={result}
             saved={saved?.saved ?? null}
+            resultId={saved?.resultId}
             xp={saved?.xp}
             layout={hindi ? "inscript" : "qwerty"}
             onRetry={() => restart(true)}

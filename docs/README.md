@@ -36,3 +36,8 @@ Start here. Every file describes the code **as it is now**. Keep it that way —
 | 28 | [28-naming-and-seo-files.md](28-naming-and-seo-files.md) | Name collision, domain change, robots/sitemap/llms/security files |
 | 29 | [29-elvoroz-brand-and-intro.md](29-elvoroz-brand-and-intro.md) | Elvoroz parent brand, logos, door intro + its env switches |
 | 30 | [30-focus-search-otg-language-games.md](30-focus-search-otg-language-games.md) | Typing focus on every page/game, full-screen OTG mode, typo-tolerant search, Hindi typing switch, game pacing |
+| 31 | [31-results-dashboards-and-charts.md](31-results-dashboards-and-charts.md) | Mistake analysis engine, interactive chart kit, Modern visuals switch, progress dashboard, game summary |
+| 32 | [32-certificates.md](32-certificates.md) | Signed (Ed25519) certificates, anti-forgery design, PDF, verify page, rules |
+| 33 | [33-google-analytics.md](33-google-analytics.md) | Google tag via `NEXT_PUBLIC_GOOGLE_TAG_ID`, page views, events, CSP |
+| 34 | [34-updating-with-changed-files-zip.md](34-updating-with-changed-files-zip.md) | Make / apply "changed files only" update zips |
+| 35 | [35-advanced-seo-guide.md](35-advanced-seo-guide.md) | Advanced SEO playbook: audit fixes, keyword architecture, Hindi /hi/ + hreflang, CWV, structured data 2026, AI search, content, links, measurement, 90-day roadmap |

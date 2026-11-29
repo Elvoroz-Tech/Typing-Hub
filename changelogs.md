@@ -2,6 +2,21 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-11-29 — v2.5.0: Detailed results with interactive charts, signed certificates, Google Analytics
+
+- **Results always show, with details** (doc 31): results can no longer go blank — the dashboard and the coach/replay block each sit in an error boundary; the result scrolls into view when a test ends; the classic speed chart no longer spikes at the start.
+- **"Where exactly did I go wrong?"** — new analysis engine (`src/lib/shared/analysis/deep.ts`): every word with what you typed vs expected and the mistake type (spelling, capital, punctuation, joined/split, missing, extra) plus how to fix it, keys you miss and what you hit instead, slow fingers and letter pairs, skills profile, raw → net breakdown. Practice tests now get the word-by-word review too (it used to be exam-only).
+- **Interactive charts everywhere** — new dependency-free SVG kit (`src/components/viz/`): gauge, KPI cards with sparklines, line/area (zoom, crosshair), stream, candlesticks, bar, bullet, slope, dumbbell, waterfall, donut, radar, sunburst, treemap, marimekko, sankey, chord, network, violin/box, bubble, heatmap, calendar, bump, parallel coordinates, word cloud. Hover, click-to-filter, keyboard, full screen, PNG download, entrance animations. Used on every result (≈20 cards), the progress page (≈20 cards, extended API) and game-over screens. Choropleth/cartogram/hexbin skipped (no geographic data).
+- **"Modern visuals & animations" switch** on results, the progress page and the accessibility panel — off = the previous classic layout. Respects Reduce motion.
+- **Certificates for every test type** (doc 32): signed in, ≥ 1 min, ≥ 90 % accuracy (practice, exam, drill, daily). Ed25519 digital signature, unique guilloché artwork, microtext, watermark, seal, stamp, QR with signature prefix, security hash; vector PDF download (Hindi names shaped correctly); new verify page with genuine/legacy/revoked/tampered status and QR mismatch warning; public key endpoint; "My certificates" on the profile. New numbers start with `TY-` (old `TH-` still verify).
+- **Google Analytics** (doc 33): set `NEXT_PUBLIC_GOOGLE_TAG_ID` and every page view (including client-side navigation) is tracked, plus test/game/search events; CSP opened only for a valid ID; privacy page updated automatically.
+- **Header & footer:** the header is wider on large screens and the search bar is a real wide input there; footer columns are balanced (no extra space on the right).
+- **Console clean-up:** fixed React "key spread into JSX" error in the search palette; guests no longer trigger a 401 from `/api/user/auth/me`.
+- **New env vars** (run `npm run env:setup`): `NEXT_PUBLIC_GOOGLE_TAG_ID`, `CERT_SIGNING_SECRET` (set once, never change).
+- **New dependencies** (run `npm install`): `pdfkit`, `svg-to-pdfkit`, `@fontsource/cormorant-garamond`, `@fontsource/lexend`, `@fontsource/noto-sans-devanagari`, dev `@types/pdfkit`.
+- Tests: `tests/analysis.test.ts`, `tests/certificates.test.ts` (64 unit tests pass).
+- Docs: new 31, 32, 33, 34 (how to apply/make update zips); updated README, 04, 06, 18, 26, docs index.
+
 ## 2026-11-28 — v2.4.1: AI abuse protection (cost safety) + database filter fix
 
 - **AI can no longer be used as a free chatbot or burn money** (doc 21):

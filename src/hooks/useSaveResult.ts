@@ -1,5 +1,7 @@
 "use client";
 
+import { track } from "@/lib/client/analytics";
+
 import { useCallback } from "react";
 import { api } from "@/lib/client/api";
 import { lsGet, lsSet, LS } from "@/lib/client/storage";
@@ -52,6 +54,16 @@ export function useSaveResult() {
   return useCallback(
     async (r: EngineResult, meta: SaveMeta): Promise<{ saved: "account" | "local" | "skipped" | "queued"; xp?: number; resultId?: string }> => {
       if (r.elapsedSec < 5 || r.typed.length < 5) return { saved: "skipped" };
+      track(meta.kind === "game" ? "game_complete" : "test_complete", {
+        kind: meta.kind,
+        mode: meta.mode?.slice(0, 40),
+        exam: meta.examId ?? undefined,
+        language: meta.language,
+        wpm: Math.round(r.wpm),
+        accuracy: Math.round(r.accuracy),
+        seconds: Math.round(r.elapsedSec),
+        signed_in: !!user,
+      });
       const keys = Object.fromEntries(Object.entries(r.problemKeys).filter(([k]) => k.length <= 4).slice(0, 40));
       const payload: TestResultInput = {
         kind: meta.kind,

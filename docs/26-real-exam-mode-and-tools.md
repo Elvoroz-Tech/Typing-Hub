@@ -22,7 +22,7 @@ Passage hidden on screen; **Print passage** (A4, line numbers) and **Open on pho
 Engine records a keystroke timeline; replay at 1×/2×/4×, scrubber, jump to next mistake / long pause.
 
 ## Certificates — `/verify/[code]`
-Signed-in users who PASS at full time in Real Exam Mode can claim a **practice** certificate (one per exam per 30 days, from a server-checked saved result within 24 h). Public verify page with QR; admin can revoke. Clearly labelled "not an official qualification".
+Since v2.5 certificates are available for every test type (≥ 1 min, ≥ 90 % accuracy, signed in), digitally signed and downloadable as PDF — see **doc 32**.
 
 ## Other tools
 * **10-key test** `/10-key-test` — KPH, net KPH, error rate, numpad vs number-row detection.

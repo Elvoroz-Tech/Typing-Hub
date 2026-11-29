@@ -101,7 +101,7 @@ export function DailyClient() {
         <button className="th-chip th-hindi" aria-pressed={lang === "hindi"} onClick={() => { setLang("hindi"); setResult(null); }}>हिंदी</button>
       </div>
       {result ? (
-        <ResultsPanel result={result} saved={saved?.saved ?? null} xp={saved?.xp} layout={lang === "hindi" ? "inscript" : "qwerty"} onRetry={() => { setResult(null); engine.reset(text); }} onNext={() => setResult(null)} nextLabel="Back to the challenge" />
+        <ResultsPanel kind="daily" result={result} saved={saved?.saved ?? null} resultId={saved?.resultId} xp={saved?.xp} layout={lang === "hindi" ? "inscript" : "qwerty"} onRetry={() => { setResult(null); engine.reset(text); }} onNext={() => setResult(null)} nextLabel="Back to the challenge" />
       ) : !started ? (
         <div className="th-exam-setup">
           <p style={{ margin: 0 }}>About 70 words. Your best attempt counts — and finishing keeps your streak going.</p>

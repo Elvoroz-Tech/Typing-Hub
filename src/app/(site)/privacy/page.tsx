@@ -3,6 +3,8 @@ import { siteConfig, features } from "@/config/site";
 
 export const metadata: Metadata = { title: "Privacy policy", alternates: { canonical: "/privacy" } };
 
+const analytics = /^(G|GT|AW|DC)-[A-Z0-9-]{4,}$/i.test((process.env.NEXT_PUBLIC_GOOGLE_TAG_ID || "").trim());
+
 export default function PrivacyPage() {
   const n = siteConfig.name;
   return (
@@ -21,10 +23,16 @@ export default function PrivacyPage() {
       <ul>
         <li>We don’t sell personal data.</li>
         <li>We don’t record the text you type beyond the statistics of each test.</li>
-        <li>We don’t use third-party tracking scripts.</li>
+        <li>{analytics ? "We use Google Analytics (Google tag) to count visits and understand which pages and tests are used. It records pages viewed, approximate location (country/city), device and browser type, and events such as “test completed” with the speed — never your name, e-mail or what you type. IP addresses are anonymised." : "We don’t use third-party tracking scripts."}</li>
       </ul>
       <h2>Cookies</h2>
-      <p>We use only essential, httpOnly session cookies to keep you signed in. No advertising or analytics cookies are set.{features.ads ? " Sponsored messages on the site are served from our own server and don't track you." : ""}</p>
+      <p>
+        We use essential, httpOnly session cookies to keep you signed in.{" "}
+        {analytics
+          ? "Google Analytics sets its own cookies (_ga, _ga_*) to tell visits apart; you can block them in your browser or with Google’s opt-out add-on (tools.google.com/dlpage/gaoptout) and the site keeps working. No advertising cookies are set."
+          : "No advertising or analytics cookies are set."}
+        {features.ads ? " Sponsored messages on the site are served from our own server and don't track you." : ""}
+      </p>
       <h2>Service providers</h2>
       <p>Data is stored in MongoDB Atlas. Emails are sent through our email provider; profile photos are stored on Cloudinary.{features.paidPlans ? " Payments are handled by our payment provider (Razorpay, or Stripe) — we never see your card, UPI or bank details." : ""}</p>
       <h2>Your rights</h2>

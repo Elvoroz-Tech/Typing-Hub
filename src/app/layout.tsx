@@ -27,16 +27,19 @@ import "@/styles/a11y.css";
 import "@/styles/features.css";
 import "@/styles/brand.css";
 import "@/styles/focus.css";
+import "@/styles/viz.css";
 import "@/styles/responsive.css";
 import { siteConfig, absoluteUrl } from "@/config/site";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { themeScript } from "@/lib/client/theme";
+import { modernScript } from "@/lib/client/modernScript";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { A11yProvider } from "@/components/providers/A11yProvider";
 import { a11yScript } from "@/lib/client/a11y";
 import { brandIntroScript } from "@/lib/client/brandIntro";
 import { BrandIntro } from "@/components/brand/BrandIntro";
 import { AppChrome } from "@/components/layout/AppChrome";
+import { GoogleTag } from "@/components/analytics/GoogleTag";
 import { I18nProvider } from "@/components/providers/I18nProvider";
 import { JsonLd } from "@/components/seo/JsonLd";
 
@@ -82,7 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-IN" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript + a11yScript + brandIntroScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript + a11yScript + modernScript + brandIntroScript }} />
         <JsonLd
           data={[
             {
@@ -120,6 +123,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </AuthProvider>
           </A11yProvider>
         </ThemeProvider>
+        <GoogleTag />
       </body>
     </html>
   );

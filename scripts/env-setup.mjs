@@ -37,7 +37,7 @@ const TARGET = opt("--target", ".env");
 const ONLY_DIR = opt("--dir", null);
 const SKIP = new Set(["node_modules", ".git", ".next", "dist", "build", "coverage", "backups", ".turbo", "playwright-report", "test-results"]);
 /** Keys that get a random value when they are newly written with an empty value. */
-const AUTO_SECRETS = new Set(["JWT_SECRET", "JWT_REFRESH_SECRET", "JWT_ADMIN_SECRET", "CRON_SECRET", "ADMIN_BOOTSTRAP_KEY"]);
+const AUTO_SECRETS = new Set(["JWT_SECRET", "JWT_REFRESH_SECRET", "JWT_ADMIN_SECRET", "CRON_SECRET", "ADMIN_BOOTSTRAP_KEY", "CERT_SIGNING_SECRET"]);
 
 const c = process.stdout.isTTY ? { g: (s) => `\x1b[32m${s}\x1b[0m`, y: (s) => `\x1b[33m${s}\x1b[0m`, r: (s) => `\x1b[31m${s}\x1b[0m`, b: (s) => `\x1b[1m${s}\x1b[0m`, d: (s) => `\x1b[2m${s}\x1b[0m` } : { g: (s) => s, y: (s) => s, r: (s) => s, b: (s) => s, d: (s) => s };
 const log = (...m) => !QUIET && console.log(...m);

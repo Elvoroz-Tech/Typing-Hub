@@ -12,6 +12,9 @@ import { clamp, easeOutBack, glow, rgba, vignette, TAU } from "./art";
 import { useGameFocus } from "@/hooks/useTypingFocus";
 import { WordDeck, paceOf, type GamePace } from "./deck";
 import { focusNoScroll } from "@/lib/client/typingFocus";
+import { useModern } from "@/lib/client/vizPrefs";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { GameSummary } from "@/components/games/GameSummary";
 
 export interface GameOptions {
   difficulty: "easy" | "normal" | "hard";
@@ -27,7 +30,7 @@ export interface GameOptions {
   pace?: GamePace;
 }
 
-interface EndStats {
+export interface EndStats {
   won: boolean;
   score: number;
   wpm: number;
@@ -38,6 +41,7 @@ interface EndStats {
   seconds: number;
   best: boolean;
   passedExam?: boolean | null;
+  trace?: { ok: number[]; err: number[]; missed: Record<string, number> };
 }
 
 const DIFF = { easy: { speed: 0.75, spawn: 1.35, lives: 2 }, normal: { speed: 1, spawn: 1, lives: 0 }, hard: { speed: 1.3, spawn: 0.75, lives: -1 } };
@@ -459,9 +463,12 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
   const pausedRef = useRef(false);
   const [hud, setHud] = useState({ score: 0, lives: 0, maxLives: 0, combo: 0, wave: 1, wpm: 0, charge: 0, extra: "" as string | null, buffer: "", timeLeft: null as number | null });
   const [phase, setPhase] = useState<GameState["phase"]>("intro");
+  const [modern] = useModern();
   const [introStep, setIntroStep] = useState(0);
   const [paused, setPaused] = useState(false);
   const [end, setEnd] = useState<EndStats | null>(null);
+  /** keystroke trace for the modern end screen (ms since start) */
+  const trace = useRef<{ ok: number[]; err: number[]; missed: Record<string, number> }>({ ok: [], err: [], missed: {} });
   const [sound, setSound] = useState(true);
   const [focused, setFocused] = useState(true);
   const save = useSaveResult();
@@ -540,7 +547,7 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
       }
       const o = optsRef.current;
       const passedExam = o.mode === "exam" && o.targetWpm ? wpm >= o.targetWpm && accuracy >= 90 && s.lives > 0 : null;
-      setEnd({ won, score: s.score, wpm, accuracy, kills: s.kills, maxCombo: s.maxCombo, wave: s.wave, seconds: Math.round(seconds), best, passedExam });
+      setEnd({ won, score: s.score, wpm, accuracy, kills: s.kills, maxCombo: s.maxCombo, wave: s.wave, seconds: Math.round(seconds), best, passedExam, trace: { ...trace.current } });
       if (s.correctChars > 20) {
         await save(
           {
@@ -574,6 +581,9 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
       }
       if (!target || target.word[target.typed] !== ch) {
         s.errors++;
+        trace.current.err.push(performance.now() - startedAt.current);
+        const want = target?.word[target.typed];
+        if (want) trace.current.missed[want] = (trace.current.missed[want] ?? 0) + 1;
         if (s.combo >= 5) api.float(s.playerX, s.playerY - 50, "Combo lost", "#ff6b80", 16);
         s.combo = 0;
         sfx.current.play("miss");
@@ -584,6 +594,7 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
       target.d.hitAt = s.t;
       s.shotAt = s.t;
       s.correctChars++;
+      trace.current.ok.push(performance.now() - startedAt.current);
       sfx.current.play("type", 1 + target.typed * 0.04);
       def.onType?.(target, s, api);
       if (target.typed >= target.word.length) {
@@ -800,12 +811,14 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
     s.phase = "play";
     setPhase("play");
     startedAt.current = performance.now();
+    trace.current = { ok: [], err: [], missed: {} };
     apiRef.current!.banner(optsRef.current.mode === "exam" ? `${optsRef.current.examName} — exam pace` : "Wave 1", optsRef.current.mode === "exam" ? `Keep up with ${optsRef.current.targetWpm} WPM` : undefined);
     focusNoScroll(inputRef.current);
   };
 
   const restart = () => {
     setEnd(null);
+    trace.current = { ok: [], err: [], missed: {} };
     init();
     setIntroStep(def.intro.length);
     pausedRef.current = false;
@@ -936,6 +949,11 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
             <div className="th-game-card th-game-end">
               <h2>{end.passedExam === true ? "Exam pace cleared!" : end.passedExam === false ? "Not at exam pace yet" : end.won ? "Victory!" : "Game over"}</h2>
               {end.best && <p className="th-game-best">New personal best</p>}
+              {modern && end.trace && end.trace.ok.length + end.trace.err.length > 0 ? (
+                <ErrorBoundary label="Game summary">
+                  <GameSummary end={end} target={options.mode === "exam" ? options.targetWpm : undefined} />
+                </ErrorBoundary>
+              ) : null}
               <dl className="th-game-stats">
                 <div><dt>Score</dt><dd>{end.score.toLocaleString("en-IN")}</dd></div>
                 <div><dt>Speed</dt><dd>{end.wpm} WPM</dd></div>

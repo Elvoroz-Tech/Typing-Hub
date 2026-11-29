@@ -26,7 +26,7 @@ Auth: **U** = signed-in user, **A** = admin (role in brackets), **—** = public
 | POST | `/password` | `{currentPassword,newPassword}` | Signs out other devices |
 | POST | `/avatar` | multipart `avatar` (JPG/PNG/WebP ≤ 2 MB) | Needs Cloudinary |
 | POST | `/results` | `TestResultInput` (see validators) | Plausibility-checked; updates XP, level, streak, weekly goal, problem keys, achievements, leaderboard. Returns `{xpGained, unlocked[], user}` |
-| GET | `/results` | `?page&limit&kind&days` | History + daily aggregates + by-kind + problem keys |
+| GET | `/results` | `?page&limit&kind&days` | History + daily aggregates (incl. candle `open/close/low`) + by-kind + `hours` (weekday × hour, IST) + `recent` (last 300, compact) + problem keys |
 | POST | `/progress` | `{results: TestResultInput[] ≤50}` | Imports guest results after sign-in |
 | GET / DELETE | `/sessions` | — | List devices / sign out all others |
 | GET | `/export` | — | JSON download of profile + results |
@@ -40,6 +40,12 @@ Auth: **U** = signed-in user, **A** = admin (role in brackets), **—** = public
 | GET | `/api/exam-calendar` | Active events (−3 to +180 days), edge-cached 10 min |
 | POST | `/api/contact` | `{name,email,subject,message,website(honeypot)}` |
 | GET | `/api/health` | `{ok, db}` — 503 when the DB is down |
+| GET | `/api/user/auth/me` | `{user}`; guests without session cookies get `200 {user:null}` (401 only for an expired session) |
+| POST | `/api/certificates` | **U** `{resultId}` — issue a signed certificate (rules in doc 32); 201 new, 200 existing/reused |
+| GET | `/api/certificates` | **U** my certificates |
+| GET | `/api/certificates/[code]` | Public verification JSON incl. `status` (valid/legacy/revoked/tampered) and signature |
+| GET | `/api/certificates/[code]/pdf` | Public A4 PDF (30 per 10 min per IP); 410 revoked, 409 tampered |
+| GET | `/api/certificates/public-key` | Ed25519 public key (PEM, raw, fingerprint) + payload format |
 | GET | `/api/cron/cleanup` | **C** — `Authorization: Bearer <CRON_SECRET>` |
 
 ## Billing — `/api/subscription/*` (404 unless paid plans are enabled)

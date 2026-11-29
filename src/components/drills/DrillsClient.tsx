@@ -133,7 +133,7 @@ export function DrillsClient() {
           </div>
         </div>
         {result ? (
-          <ResultsPanel result={result} saved={saved?.saved ?? null} xp={saved?.xp} layout={drill.hindi ? "inscript" : "qwerty"} onRetry={() => { setResult(null); engine.reset(text); }} onNext={() => { setResult(null); newText(drill); }} nextLabel="Next round" />
+          <ResultsPanel kind="drill" result={result} saved={saved?.saved ?? null} resultId={saved?.resultId} xp={saved?.xp} layout={drill.hindi ? "inscript" : "qwerty"} onRetry={() => { setResult(null); engine.reset(text); }} onNext={() => { setResult(null); newText(drill); }} nextLabel="Next round" />
         ) : (
           <>
             <LiveStats engine={engine} />

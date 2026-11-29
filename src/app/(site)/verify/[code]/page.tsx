@@ -1,39 +1,63 @@
 import type { Metadata } from "next";
-import { connectDB } from "@/lib/server/db";
-import { Certificate } from "@/models/Certificate";
+import "@fontsource/cormorant-garamond/600-italic.css";
+import "@fontsource/cormorant-garamond/700.css";
+import "@fontsource/lexend/400.css";
+import "@fontsource/lexend/600.css";
+import "@fontsource/lexend/700.css";
+import "@fontsource/noto-sans-devanagari/600.css";
+import "@fontsource/noto-sans-devanagari/700.css";
+import { lookupCertificate } from "@/lib/server/certLookup";
+import { certPublicKey } from "@/lib/server/certSign";
+import { certificateSvg } from "@/lib/shared/certificate/design";
+import { securityHash } from "@/lib/shared/certificate/payload";
 import { CertificateView } from "@/components/certificates/CertificateView";
 import { VerifyForm } from "@/components/certificates/VerifyForm";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Verify practice certificate",
-  description: "Check that a typing practice certificate is genuine.",
+  title: "Verify certificate",
+  description: "Check that a Typing Yatra certificate is genuine.",
   robots: { index: false, follow: false },
 };
 
-export default async function VerifyPage({ params }: { params: Promise<{ code: string }> }) {
+export default async function VerifyPage({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ s?: string }> }) {
   const { code: raw } = await params;
+  const { s } = await searchParams;
   const code = decodeURIComponent(raw).trim().toUpperCase();
-  let cert: Awaited<ReturnType<typeof load>> = null;
-  async function load() {
-    if (!/^TH-[2-9A-Z]{5}-[2-9A-Z]{5}$/.test(code)) return null;
-    await connectDB();
-    return Certificate().findOne({ code }).select("code name examName language netWpm wpm accuracy durationSec issuedAt revoked").lean();
-  }
+  let cert: Awaited<ReturnType<typeof lookupCertificate>> = null;
   try {
-    cert = await load();
+    cert = await lookupCertificate(code);
   } catch {
     cert = null;
   }
   return (
-    <div className="th-container th-page">
+    <div className="th-container th-page th-verify">
       <h1>Verify certificate · प्रमाणपत्र सत्यापन</h1>
       {cert ? (
-        <CertificateView c={{ ...cert, issuedAt: new Date(cert.issuedAt).toISOString(), netWpm: cert.netWpm, wpm: cert.wpm, accuracy: cert.accuracy, durationSec: cert.durationSec }} />
+        <CertificateView
+          svg={certificateSvg(cert)}
+          c={{
+            code: cert.code,
+            name: cert.name,
+            kind: cert.kind,
+            examName: cert.examName ?? null,
+            language: cert.language,
+            netWpm: cert.netWpm,
+            accuracy: cert.accuracy,
+            durationSec: cert.durationSec,
+            passed: cert.passed ?? null,
+            issuedAt: String(cert.issuedAt),
+            status: cert.status,
+            revokedReason: cert.revokedReason,
+            hash: securityHash(cert.sig),
+            qrMismatch: !!s && !!cert.sig && !cert.sig.startsWith(s),
+            keyFingerprint: certPublicKey().fingerprint,
+          }}
+        />
       ) : (
         <>
-          <p className="th-toast-inline">No valid certificate found for “{code}”. · इस नंबर का कोई मान्य प्रमाणपत्र नहीं मिला।</p>
+          <p className="th-toast-inline">No certificate found for “{code}”. Check the number and try again. · इस नंबर का कोई प्रमाणपत्र नहीं मिला।</p>
           <VerifyForm />
         </>
       )}

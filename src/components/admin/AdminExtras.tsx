@@ -144,7 +144,7 @@ export function CertificatesTab() {
     <section className="th-panel" style={{ display: "grid", gap: "0.6rem" }}>
       <h2 style={{ fontSize: "var(--th-fs-lg)" }}>Practice certificates</h2>
       <form onSubmit={(e) => { e.preventDefault(); load(code.trim()); }} style={{ display: "flex", gap: "0.4rem" }}>
-        <input className="th-input" placeholder="TH-XXXXX-XXXXX" value={code} onChange={(e) => setCode(e.target.value)} />
+        <input className="th-input" placeholder="TY-XXXXX-XXXXX" value={code} onChange={(e) => setCode(e.target.value)} />
         <button className="th-btn"><Search size={15} /> Find</button>
       </form>
       <div className="th-table-wrap">
