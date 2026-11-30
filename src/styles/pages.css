@@ -182,3 +182,14 @@
   .th-exam-cols { grid-template-columns: 1fr; }
   .th-office-task { grid-template-columns: 1fr; }
 }
+
+/* SEO answer box + review line (exam pages), calculators, guide lists */
+.th-answer { margin: .75rem 0 .25rem; padding: .75rem 1rem; border-left: 4px solid var(--th-indigo); background: var(--th-indigo-soft); border-radius: 0 var(--th-r-control) var(--th-r-control) 0; color: var(--th-text); }
+.th-verified { font-size: var(--th-fs-sm); margin: .25rem 0 0; }
+.th-calc { display: grid; gap: .75rem; max-width: 34rem; margin: 1rem 0; }
+.th-calc label { display: grid; gap: .25rem; font-weight: 600; }
+.th-calc-result { padding: 1rem; border-radius: var(--th-r-panel); background: var(--th-bg-sunken); border: 1px solid var(--th-line); }
+.th-calc-big { font-size: var(--th-fs-2xl); font-weight: 700; color: var(--th-text); }
+.th-guide-list { list-style: none; padding: 0; display: grid; gap: .75rem; }
+.th-guide-list a { display: block; padding: 1rem; border: 1px solid var(--th-line); border-radius: var(--th-r-panel); text-decoration: none; }
+.th-guide-list a strong { display: block; color: var(--th-text); }

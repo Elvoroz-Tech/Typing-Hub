@@ -2,6 +2,24 @@
 
 > Written November 2026 for **typingyatra.online**. Doc 13 lists *what is implemented*; this guide is the **playbook**: what to fix, what to build, how to measure, in priority order. Every recommendation names the file to change where one exists.
 
+
+> ### Implementation status (v2.6.0, 30 Nov 2026)
+> | # | Item | Status |
+> |---|---|---|
+> | 1 | Replace `Quiz` markup (2.1) | ✅ done — `WebPage` + `WebApplication` + breadcrumb |
+> | 2 | Real sitemap `lastmod` (2.2) | ✅ done — `src/data/contentDates.ts` |
+> | 3 | hreflang (2.3) | ✅ fake `hi-IN` alternates removed · ⏳ real `/hi/` pages = **next phase** (needs reviewed native Hindi copy; machine-spun pages would breach the scaled-content policy) |
+> | 4 | `/verify/` crawlable + noindex (2.4) | ✅ done (+ `X-Robots-Tag`) |
+> | 5 | Canonicals / UTMs (2.5) | ✅ root-layout canonical removed; test requires a canonical on every indexable page |
+> | 6 | GSC + Bing + IndexNow | ✅ IndexNow route + script · 👤 you: add the domain property, submit sitemap, set `INDEXNOW_KEY` |
+> | 7 | "Last reviewed" + source on exam pages (5.4) | ✅ date + optional `sourceUrl` rendered · 👤 add `sourceUrl`/`verifiedAt` per exam as you re-check notices |
+> | 9 | Calculators (10.3) | ✅ net speed, KDPH ⇄ WPM, "which exams can I pass" |
+> | 11 | CWV to GA4 | ✅ `WebVitals.tsx` |
+> | 12 | Guides hub + rule guides (4.1, 15) | ✅ hub + 2 guides + methodology (more guides: DEST, CPCT, court, exam-day) |
+> | 8, 10 | Exam × language pages; data study | ⏳ later (need `/hi/` and real aggregated data) |
+> | — | AI crawler policy (9.3) | ✅ `robots.ts` (+ `ROBOTS_BLOCK_AI_TRAINING`) |
+> | — | "Page with redirect" in Search Console | ✅ fixed — see doc 13 |
+
 **Contents**
 0. Priorities at a glance
 1. How search works for us in 2026 (classic + AI Overviews / AI Mode + other AI engines)

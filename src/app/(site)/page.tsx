@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { TypingTest } from "@/components/typing/TypingTest";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -5,6 +6,13 @@ import { EXAMS, examHeadline } from "@/data/exams";
 import { siteConfig } from "@/config/site";
 import { Tx } from "@/components/ui/Tx";
 import { ToolsGrid } from "@/components/tools/ToolsGrid";
+import { webAppLd } from "@/components/seo/schema";
+
+// Canonical + search-box discovery live here (not in the root layout) so a page that forgets
+// its own canonical can never silently canonicalise to the home page.
+export const metadata: Metadata = {
+  alternates: { canonical: "/", types: { "application/opensearchdescription+xml": "/opensearch.xml" } },
+};
 
 const FAQ = [
   {
@@ -108,11 +116,19 @@ export default function HomePage() {
         </div>
       </section>
       <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
-        }}
+        data={[
+          webAppLd({
+            name: `${siteConfig.name} — free typing test`,
+            path: "/",
+            description: "Free typing speed test and government-exam typing practice in English and Hindi.",
+            inLanguage: ["en-IN", "hi-IN"],
+          }),
+          {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+          },
+        ]}
       />
     </div>
   );

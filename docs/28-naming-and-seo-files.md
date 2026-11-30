@@ -8,7 +8,7 @@ The site is **Typing Yatra** at **https://typingyatra.online** (v2.4; previously
 
 | URL | Source | Notes |
 |---|---|---|
-| `/robots.txt` | `src/app/robots.ts` | blocks /api, /admin, /user, /read, /offline, /verify/* |
+| `/robots.txt` | `src/app/robots.ts` | blocks /api, /admin, /user, /read, /offline. `/verify/*` is crawlable on purpose (noindex via meta + `X-Robots-Tag`). Explicit allow for search/answer bots; AI-training bots blocked only if `ROBOTS_BLOCK_AI_TRAINING=1` |
 | `/sitemap.xml` | `src/app/sitemap.ts` | all exams, tools, professions, games, guides; hreflang en-IN/hi-IN |
 | `/manifest.webmanifest` | `src/app/manifest.ts` | installable app, shortcuts |
 | `/llms.txt` | `src/app/llms.txt/route.ts` | plain summary for AI search tools |

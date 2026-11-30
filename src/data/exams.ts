@@ -59,6 +59,10 @@ export interface Exam {
   passageStyle: "general" | "legal" | "official" | "news" | "data";
   source: "official" | "reported" | "practice";
   sourceNote: string;
+  /** ISO date this preset was last checked against its source. Falls back to CONTENT_UPDATED.examsReviewed. Bump ONLY when actually re-checked. */
+  verifiedAt?: string;
+  /** Link to the official notice, when we have one (rendered + put in structured data). */
+  sourceUrl?: string;
   popular?: boolean;
   aliases: string[];
   tips: string[];

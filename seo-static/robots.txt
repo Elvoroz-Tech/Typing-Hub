@@ -5,7 +5,18 @@ Disallow: /admin
 Disallow: /user/
 Disallow: /read
 Disallow: /offline
-Disallow: /verify/
+
+User-Agent: OAI-SearchBot
+User-Agent: ChatGPT-User
+User-Agent: PerplexityBot
+User-Agent: Perplexity-User
+User-Agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /user/
+Disallow: /read
+Disallow: /offline
 
 Host: https://typingyatra.online
 Sitemap: https://typingyatra.online/sitemap.xml

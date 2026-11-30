@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { Suspense, useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { WebVitals } from "./WebVitals";
 import { GOOGLE_TAG_ID, googleTagEnabled, trackPageView } from "@/lib/client/analytics";
 
 /**
@@ -35,6 +36,7 @@ export function GoogleTag() {
       <Suspense fallback={null}>
         <PageViews />
       </Suspense>
+      <WebVitals />
     </>
   );
 }

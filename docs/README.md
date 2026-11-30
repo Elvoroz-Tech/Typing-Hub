@@ -18,7 +18,7 @@ Start here. Every file describes the code **as it is now**. Keep it that way —
 | 10 | [10-hand-guide.md](10-hand-guide.md) | The animated finger guide |
 | 11 | [11-games.md](11-games.md) | Game engine, all 14 games, exam mode |
 | 12 | [12-ads-and-paid-plans.md](12-ads-and-paid-plans.md) | Reforix ads, natural links, Stripe Pro — and how to switch them on |
-| 13 | [13-seo.md](13-seo.md) | Metadata, sitemap, structured data, page strategy |
+| 13 | [13-seo.md](13-seo.md) | Metadata, sitemap (real dates), robots/AI-bot policy, IndexNow, structured data, guides & calculators, "Page with redirect" fix |
 | 14 | [14-deploy-vercel.md](14-deploy-vercel.md) | Deploying the testing build on Vercel |
 | 15 | [15-deploy-vps-docker-and-backups.md](15-deploy-vps-docker-and-backups.md) | Docker on the VPS, HTTPS, nightly backups, restore |
 | 16 | [16-admin-panel.md](16-admin-panel.md) | Admin roles, 2FA, invitations, dashboard |

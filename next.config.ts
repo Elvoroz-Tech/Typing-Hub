@@ -99,6 +99,12 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
       },
       {
+        // Certificate pages are public by link but must never appear in search. robots.txt
+        // allows crawling them so Google can SEE this header (a blocked URL can't be un-indexed).
+        source: "/verify/:path+",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
         // The service worker must always be re-checked so updates reach users.
         source: "/sw.js",
         headers: [
@@ -109,11 +115,13 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    // Keep old SPA URLs working (bookmarks + any indexed links).
+    // Old URLs that must keep working (bookmarks, old links). RULE: nothing inside the
+    // site may link to a source below — Search Console reports every crawled redirect as
+    // "Page with redirect" (tests/seo.test.ts enforces this).
     return [
       { source: "/contac-us", destination: "/contact-us", permanent: true },
-      { source: "/drills", destination: "/drills", permanent: false },
-    ].filter((r) => r.source !== r.destination);
+      { source: "/languages", destination: "/guides/hindi-typing", permanent: true },
+    ];
   },
 };
 

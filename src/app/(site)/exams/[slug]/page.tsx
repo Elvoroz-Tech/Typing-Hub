@@ -8,6 +8,8 @@ import { Leaderboard } from "@/components/exams/Leaderboard";
 import { ExamCard } from "@/components/exams/ExamCatalog";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { siteConfig, absoluteUrl } from "@/config/site";
+import { CONTENT_UPDATED } from "@/data/contentDates";
+import { breadcrumbLd, webAppLd } from "@/components/seo/schema";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -33,12 +35,21 @@ const MODEL_TEXT = {
   "gross-only": "Gross speed only — every typed character counts.",
 } as const;
 
+const MODEL_SHORT = {
+  "ssc-word": "mistakes are counted as full (1 word) and half (½ word) errors.",
+  "aiims-penalty": "each mistake costs a 50-keystroke penalty.",
+  "char-net": "speed is counted in characters, with wrong and extra characters subtracted.",
+  "gross-only": "only gross speed is counted.",
+} as const;
+
 export default async function ExamPage({ params }: { params: Promise<{ slug: string }> }) {
   const e = examBySlug((await params).slug);
   if (!e) notFound();
   const cat = EXAM_CATEGORIES.find((c) => c.id === e.category)!;
   const langs = examLanguages(e);
   const related = EXAMS.filter((x) => x.category === e.category && x.id !== e.id).slice(0, 4);
+  const head = examHeadline(e);
+  const reviewed = e.verifiedAt ?? CONTENT_UPDATED.examsReviewed;
 
   return (
     <div className="th-container th-exam">
@@ -55,6 +66,14 @@ export default async function ExamPage({ params }: { params: Promise<{ slug: str
           {e.region && <span className="th-badge">{e.region}</span>}
         </div>
         <p className="th-muted">{e.sourceNote}</p>
+        <p className="th-answer" data-testid="exam-answer">
+          <strong>Quick answer:</strong> the {e.shortName} typing test needs {head}. Backspace is {e.backspace ? "allowed" : "not allowed"}; {MODEL_SHORT[e.errorModel]}
+          {e.nature === "qualifying" ? " It is a qualifying test." : " Its marks count towards merit."}
+        </p>
+        <p className="th-faint th-verified">
+          Preset last reviewed: <time dateTime={reviewed}>{new Date(reviewed).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</time>
+          {e.sourceUrl && <> · <a href={e.sourceUrl} rel="noopener nofollow">Official notice</a></>} · <Link href="/methodology">How we check rules</Link>. Rules change between notifications — confirm yours.
+        </p>
       </header>
 
       <dl className="th-exam-facts">
@@ -146,24 +165,22 @@ export default async function ExamPage({ params }: { params: Promise<{ slug: str
         data={[
           {
             "@context": "https://schema.org",
-            "@type": "Quiz",
-            name: `${e.shortName} typing test practice`,
-            about: e.name,
-            educationalLevel: "Government exam preparation",
-            inLanguage: langs.map((l) => LANG_INFO[l].bcp47),
-            isAccessibleForFree: true,
-            provider: { "@type": "Organization", name: siteConfig.name, url: siteConfig.url },
+            "@type": "WebPage",
+            name: `${e.name} — free practice`,
             url: absoluteUrl(`/exams/${e.slug}`),
+            inLanguage: "en-IN",
+            dateModified: reviewed,
+            about: { "@type": "Thing", name: `${e.name} typing skill test` },
+            isPartOf: { "@type": "WebSite", name: siteConfig.name, url: siteConfig.url },
+            ...(e.sourceUrl ? { citation: [{ "@type": "CreativeWork", name: `${e.body} notice`, url: e.sourceUrl }] } : {}),
           },
-          {
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
-              { "@type": "ListItem", position: 2, name: "Exams", item: absoluteUrl("/exams") },
-              { "@type": "ListItem", position: 3, name: e.shortName, item: absoluteUrl(`/exams/${e.slug}`) },
-            ],
-          },
+          webAppLd({
+            name: `${e.shortName} typing test practice`,
+            path: `/exams/${e.slug}`,
+            description: `Free ${e.name} practice: ${head}.`,
+            inLanguage: langs.map((l) => LANG_INFO[l].bcp47),
+          }),
+          breadcrumbLd([{ name: "Exams", path: "/exams" }, { name: e.shortName, path: `/exams/${e.slug}` }]),
         ]}
       />
     </div>

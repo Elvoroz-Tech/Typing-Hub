@@ -2,6 +2,20 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-11-30 — v2.6.0: SEO — redirect fix, real sitemap dates, trust signals, calculators, guides
+
+- **Search Console "Page with redirect" fixed:** the site's own search index linked to `/languages` (a redirect page). It now points to `/guides/hindi-typing`; the `/languages` page file is gone and both old URLs (`/contac-us`, `/languages`) are plain 308s in `next.config.ts`. A new test fails the build if any internal link targets a redirecting URL. Docs 13 explains how to validate the fix in Search Console.
+- **Sitemap:** `lastModified` are real dates (`src/data/contentDates.ts`; exam pages use `verifiedAt` or the catalogue review date) instead of "now"; the fake `hi-IN` hreflang (same URL as English) was removed from the sitemap and root layout.
+- **Structured data:** deprecated `Quiz` replaced by `WebPage` + `WebApplication` + `BreadcrumbList` on exam pages; `WebApplication` on home; `alternateName` "टाइपिंग यात्रा"; helper builders in `components/seo/schema.ts`.
+- **Exam pages:** "Quick answer" box (speed, backspace, mistake rule), "Preset last reviewed" date, optional official-notice link (`exam.verifiedAt`, `exam.sourceUrl` — new optional fields).
+- **Canonicals:** the root layout no longer sets `canonical: "/"` (pages without their own would inherit it); home sets it. Test requires a canonical on every indexable page.
+- **robots / crawlers:** `/verify/` is crawlable (pages stay `noindex` + new `X-Robots-Tag`), explicit allow for OAI-SearchBot, ChatGPT-User, PerplexityBot, Bingbot; `ROBOTS_BLOCK_AI_TRAINING=1` opts out of AI-training crawlers.
+- **IndexNow:** `/indexnow.txt` key route + `npm run seo:indexnow`. **Core Web Vitals** (LCP/INP/CLS/FCP/TTFB) sent to GA4 as `web_vitals` via Next's `useReportWebVitals` (no new dependency).
+- **New pages:** `/guides` hub, `/guides/typing-speed-required-for-government-jobs` (table generated from the catalogue), `/guides/full-and-half-mistakes-typing-test`, `/methodology`, free calculators `/tools/net-speed-calculator`, `/tools/kdph-wpm-converter`, `/tools/exam-speed-finder`; added to search, tools menu/footer and the sitemap.
+- **New env vars** (run `npm run env:setup`): `INDEXNOW_KEY`, `ROBOTS_BLOCK_AI_TRAINING`. No new dependencies.
+- Tests: `tests/seo.test.ts` (70 unit tests pass). Docs: updated 04, 13 (+ `docs/SEO/`), 28, 35 (implementation status), README. `seo-static/` regenerated.
+- Not done yet (documented in doc 35): real `/hi/` Hindi pages + hreflang, exam × language pages, original data study.
+
 ## 2026-11-29 — v2.5.0: Detailed results with interactive charts, signed certificates, Google Analytics
 
 - **Results always show, with details** (doc 31): results can no longer go blank — the dashboard and the coach/replay block each sit in an error boundary; the result scrolls into view when a test ends; the classic speed chart no longer spikes at the start.

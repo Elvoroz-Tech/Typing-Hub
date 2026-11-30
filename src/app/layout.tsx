@@ -63,7 +63,6 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: siteConfig.name, description: siteConfig.tagline },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
   formatDetection: { telephone: false },
-  alternates: { canonical: "/", languages: { "en-IN": "/", "hi-IN": "/" }, types: { "application/opensearchdescription+xml": "/opensearch.xml" } },
   verification: {
     // Fill these when you add the site to Google Search Console / Bing Webmaster Tools.
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
@@ -95,12 +94,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               url: siteConfig.publisher.url,
               logo: absoluteUrl(siteConfig.publisher.logos.markPng),
               email: siteConfig.supportEmail,
+              owns: { "@type": "WebSite", name: siteConfig.name, url: siteConfig.url },
               brand: { "@type": "Brand", name: siteConfig.name, logo: absoluteUrl("/icon") },
             },
             {
               "@context": "https://schema.org",
               "@type": "WebSite",
               name: siteConfig.name,
+              alternateName: ["टाइपिंग यात्रा", "Typing Yatra Online"],
               url: siteConfig.url,
               inLanguage: ["en-IN", "hi-IN"],
               potentialAction: {

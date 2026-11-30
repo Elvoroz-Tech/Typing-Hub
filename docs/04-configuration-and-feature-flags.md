@@ -28,6 +28,8 @@ To move domains, change `NEXT_PUBLIC_SITE_URL` (canonical URLs, sitemap, OAuth r
 | `NEXT_PUBLIC_BRAND_INTRO_INTERVAL_HOURS` | `2` | Minimum hours before the intro shows again in the same browser |
 | AI keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) | empty | AI rewording/variety on top of the fallbacks. Read once per deploy; `AI_MODE=off` forces fallback. Limits: `AI_DAILY_BUDGET`, `AI_RATE_*`, `AI_TIMEOUT_MS` (doc 21) |
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` / `NEXT_PUBLIC_BING_SITE_VERIFICATION` | empty | Search console verification meta tags (doc 28) |
+| `INDEXNOW_KEY` | empty | IndexNow key (8–128 letters/digits/dashes), served at `/indexnow.txt`; `npm run seo:indexnow` pings Bing & co. (doc 13) |
+| `ROBOTS_BLOCK_AI_TRAINING` | `0` | `1` = robots.txt asks GPTBot, CCBot, Google-Extended, ClaudeBot not to crawl. Never affects Google Search |
 | `NEXT_PUBLIC_GOOGLE_TAG_ID` | empty | Google Analytics / Google tag ID (`G-…`). Empty = no tracking script. Rebuild after changing (doc 33) |
 
 **Vercel free plan:** keep ads and paid plans `false` — the Hobby plan forbids commercial use. **VPS:** set them to `true` in `.env` and rebuild.
