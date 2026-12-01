@@ -18,7 +18,7 @@ Start here. Every file describes the code **as it is now**. Keep it that way —
 | 10 | [10-hand-guide.md](10-hand-guide.md) | The animated finger guide |
 | 11 | [11-games.md](11-games.md) | Game engine, all 14 games, exam mode |
 | 12 | [12-ads-and-paid-plans.md](12-ads-and-paid-plans.md) | Reforix ads, natural links, Stripe Pro — and how to switch them on |
-| 13 | [13-seo.md](13-seo.md) | Metadata, sitemap (real dates), robots/AI-bot policy, IndexNow, structured data, guides & calculators, "Page with redirect" fix |
+| 13 | [13-seo.md](13-seo.md) | Metadata, sitemap, structured data, page strategy |
 | 14 | [14-deploy-vercel.md](14-deploy-vercel.md) | Deploying the testing build on Vercel |
 | 15 | [15-deploy-vps-docker-and-backups.md](15-deploy-vps-docker-and-backups.md) | Docker on the VPS, HTTPS, nightly backups, restore |
 | 16 | [16-admin-panel.md](16-admin-panel.md) | Admin roles, 2FA, invitations, dashboard |
@@ -35,9 +35,4 @@ Start here. Every file describes the code **as it is now**. Keep it that way —
 | 27 | [27-professionals-languages-institutes.md](27-professionals-languages-institutes.md) | Doctors/lawyers/data-entry, regional languages, institute mode |
 | 28 | [28-naming-and-seo-files.md](28-naming-and-seo-files.md) | Name collision, domain change, robots/sitemap/llms/security files |
 | 29 | [29-elvoroz-brand-and-intro.md](29-elvoroz-brand-and-intro.md) | Elvoroz parent brand, logos, door intro + its env switches |
-| 30 | [30-focus-search-otg-language-games.md](30-focus-search-otg-language-games.md) | Typing focus on every page/game, full-screen OTG mode, typo-tolerant search, Hindi typing switch, game pacing |
-| 31 | [31-results-dashboards-and-charts.md](31-results-dashboards-and-charts.md) | Mistake analysis engine, interactive chart kit, Modern visuals switch, progress dashboard, game summary |
-| 32 | [32-certificates.md](32-certificates.md) | Signed (Ed25519) certificates, anti-forgery design, PDF, verify page, rules |
-| 33 | [33-google-analytics.md](33-google-analytics.md) | Google tag via `NEXT_PUBLIC_GOOGLE_TAG_ID`, page views, events, CSP |
-| 34 | [34-updating-with-changed-files-zip.md](34-updating-with-changed-files-zip.md) | Make / apply "changed files only" update zips |
-| 35 | [35-advanced-seo-guide.md](35-advanced-seo-guide.md) | Advanced SEO playbook: audit fixes, keyword architecture, Hindi /hi/ + hreflang, CWV, structured data 2026, AI search, content, links, measurement, 90-day roadmap |
+| — | [FILE_DELIVERY.md](FILE_DELIVERY.md) | How changes are delivered (changed files only) + the apply / git commands |

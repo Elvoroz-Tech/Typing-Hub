@@ -12,6 +12,8 @@ After **any major change**, before you consider the task finished:
 4. If you added an environment variable, add it to **`.env.example`** *and* `docs/04-configuration-and-feature-flags.md`.
 5. If you added/changed an exam, update **`src/data/exams.ts`** *and* `docs/EXAMS.md`.
 
+6. **Deliver only the changed files** as described in [`FILE_DELIVERY.md`](FILE_DELIVERY.md) (same folder structure, one zip).
+
 ## What counts as a "major change"
 
 * New page, route, API endpoint, model/collection or field

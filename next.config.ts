@@ -7,12 +7,6 @@ const paidPlans =
   // full-page redirect to its hosted page, which needs no CSP allowance.
   (process.env.PAYMENT_PROVIDER || "razorpay") === "stripe";
 
-// Google tag (GA4): hosts are allowed only when NEXT_PUBLIC_GOOGLE_TAG_ID is set.
-const googleTag = /^(G|GT|AW|DC)-[A-Z0-9-]{4,}$/i.test((process.env.NEXT_PUBLIC_GOOGLE_TAG_ID || "").trim());
-const GA_SCRIPT = googleTag ? " https://www.googletagmanager.com" : "";
-const GA_CONNECT = googleTag ? " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com" : "";
-const GA_IMG = googleTag ? " https://*.google-analytics.com https://*.googletagmanager.com" : "";
-
 /**
  * Content-Security-Policy.
  * - 'unsafe-inline' for scripts is required by Next.js' inline bootstrap
@@ -21,14 +15,16 @@ const GA_IMG = googleTag ? " https://*.google-analytics.com https://*.googletagm
  *   with: no third-party script hosts, object-src 'none', base-uri 'self',
  *   frame-ancestors 'none', form-action 'self', and React's escaping.
  * - Stripe hosts are only allowed when paid plans are enabled AND PAYMENT_PROVIDER=stripe.
+ * - Cloudflare Web Analytics hosts are only allowed when NEXT_PUBLIC_CF_BEACON_TOKEN is set.
  */
+const cfAnalytics = Boolean(process.env.NEXT_PUBLIC_CF_BEACON_TOKEN?.trim());
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${paidPlans ? " https://js.stripe.com" : ""}${GA_SCRIPT}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${paidPlans ? " https://js.stripe.com" : ""}${cfAnalytics ? " https://static.cloudflareinsights.com" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com${GA_IMG}`,
+  "img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com",
   "font-src 'self' data:",
-  `connect-src 'self'${isDev ? " ws: wss:" : ""}${paidPlans ? " https://api.stripe.com" : ""}${GA_CONNECT}`,
+  `connect-src 'self'${isDev ? " ws: wss:" : ""}${paidPlans ? " https://api.stripe.com" : ""}${cfAnalytics ? " https://cloudflareinsights.com" : ""}`,
   `frame-src 'self'${paidPlans ? " https://js.stripe.com https://checkout.stripe.com" : ""}`,
   "media-src 'self' blob: data:",
   "worker-src 'self' blob:",
@@ -80,29 +76,13 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],
   },
-  // pdfkit reads its font data from disk at runtime, so it must not be bundled.
-  serverExternalPackages: ["mongoose", "pdfkit", "svg-to-pdfkit", "fontkit"],
-  // Standalone/Docker builds: ship the certificate fonts with the PDF route.
-  outputFileTracingIncludes: {
-    "/api/certificates/[code]/pdf": [
-      "./node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-*.woff",
-      "./node_modules/@fontsource/lexend/files/lexend-latin-*.woff",
-      "./node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-*.woff",
-      "./node_modules/pdfkit/js/data/**",
-    ],
-  },
+  serverExternalPackages: ["mongoose"],
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
         source: "/api/:path*",
         headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
-      },
-      {
-        // Certificate pages are public by link but must never appear in search. robots.txt
-        // allows crawling them so Google can SEE this header (a blocked URL can't be un-indexed).
-        source: "/verify/:path+",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
       {
         // The service worker must always be re-checked so updates reach users.
@@ -115,13 +95,11 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    // Old URLs that must keep working (bookmarks, old links). RULE: nothing inside the
-    // site may link to a source below — Search Console reports every crawled redirect as
-    // "Page with redirect" (tests/seo.test.ts enforces this).
+    // Keep old SPA URLs working (bookmarks + any indexed links).
     return [
       { source: "/contac-us", destination: "/contact-us", permanent: true },
-      { source: "/languages", destination: "/guides/hindi-typing", permanent: true },
-    ];
+      { source: "/drills", destination: "/drills", permanent: false },
+    ].filter((r) => r.source !== r.destination);
   },
 };
 

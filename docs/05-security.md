@@ -25,15 +25,13 @@ SameSite cookies **plus** an explicit Origin/Sec-Fetch-Site check on every state
 ## Input handling
 * zod schemas for every body/query (`src/lib/shared/validators.ts`, shared with forms).
 * JSON body limit 256 KB, `Content-Type` enforced.
-* `mongoose.set("sanitizeFilter")` blocks query-operator injection; admin search escapes regex. Operators **our code** writes must be wrapped with `op()` from `lib/server/db.ts` (`{ expiresAt: op({ $gt: now }) }`) — unwrapped, Mongoose turns them into `$eq` and the query silently matches nothing (fixed in v2.4.1 for sessions, sign-out-other-devices, invitations, certificates cooldown, cleanup cron, calendar, leaderboard rank, admin counts).
+* `mongoose.set("sanitizeFilter")` blocks query-operator injection; admin search escapes regex.
 * Avatar uploads: 2 MB cap, MIME allow-list **and** magic-byte check, re-encoded by Cloudinary.
 * Contact form: honeypot field + per-IP and per-email limits.
 * Results: server **plausibility check** — WPM must match characters ÷ time (±15%), accuracy must match keystrokes, >250 WPM sustained is rejected → leaderboard can't be trivially forged.
 
 ## Rate limits (`rateLimit.ts`)
-Fixed windows stored in MongoDB (`rate_limit_windows`, TTL index) so they work across serverless instances; falls back to per-instance memory if the DB is unreachable (AI limits instead fail CLOSED — doc 21).
-
-The client IP comes from `clientIp()` in `http.ts`: the entry `TRUSTED_PROXY_HOPS` from the RIGHT of `X-Forwarded-For` (the one our proxy wrote) — the left entries are client-controlled and are ignored. `TRUST_CLOUDFLARE=true` reads `CF-Connecting-IP`; on Vercel `x-vercel-forwarded-for` is used. IPv6 is grouped per /64.
+Fixed windows stored in MongoDB (`rate_limit_windows`, TTL index) so they work across serverless instances; falls back to per-instance memory if the DB is unreachable.
 
 | Bucket | Limit |
 |---|---|
@@ -48,7 +46,6 @@ The client IP comes from `clientIp()` in `http.ts`: the entry `TRUSTED_PROXY_HOP
 | avatar upload | 5 / hour / user |
 | admin login | 5 / 15 min / IP and / email |
 | checkout | 10 / hour / user |
-| AI endpoint | 30 / min / IP, then the AI guard (doc 21) |
 
 ## Admin hardening
 Separate cookies/secret/audience, 12-hour max session, TOTP 2FA (RFC 6238, secrets AES-256-GCM encrypted at rest), invite-only accounts (48-hour single-use tokens stored hashed), first admin only via one-time bootstrap key, role checks (`Super Admin`, `Admin`, `Support`, `Read Only`), audit log for every sign-in and admin action (`security_audit_logs`, 180-day TTL).
@@ -64,3 +61,9 @@ CSP (`default-src 'self'`, no third-party scripts, `object-src 'none'`, `frame-a
 * Payment webhooks verify signatures against the raw body (Razorpay: HMAC-SHA256 with timing-safe compare; Stripe: `constructEvent`) and are idempotent (status is set, not toggled).
 * Errors never leak stack traces in production; unexpected errors are logged server-side.
 * Docker: non-root user, read-only filesystem, `no-new-privileges`, app port bound to localhost only.
+
+## Third-party scripts in the CSP
+The CSP (`next.config.ts`) allows no outside script hosts by default. Exceptions are added only when their feature is configured:
+* Stripe (`js.stripe.com`, `api.stripe.com`, `checkout.stripe.com`) — paid plans on with `PAYMENT_PROVIDER=stripe`.
+* Cloudflare Web Analytics (`static.cloudflareinsights.com` script, `cloudflareinsights.com` connect) — `NEXT_PUBLIC_CF_BEACON_TOKEN` set.
+Any other analytics/ads host must be added here too, or the browser blocks it silently (no request, often no visible error).

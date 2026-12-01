@@ -10,10 +10,6 @@ Then **redeploy** (NEXT_PUBLIC values are compiled into the build). This changes
 
 It does **not** change the database: collection names use `DB_COLLECTION_PREFIX` (default `TypingHub`, matching the old backend's `${APP_NAME}_User` → `typinghub_users`). Never change the prefix after launch, or existing users will seem to disappear.
 
-The official name and domain are **Typing Yatra** / **https://typingyatra.online** (the defaults when the variables are empty). The database prefix stays `TypingHub`.
-
-Keep `.env` complete with `npm run env:setup` (adds any keys missing from `.env.example`, never overwrites values) and `npm run env:check`.
-
 To move domains, change `NEXT_PUBLIC_SITE_URL` (canonical URLs, sitemap, OAuth redirect, email links) and redeploy.
 
 ## Feature switches
@@ -24,13 +20,11 @@ To move domains, change `NEXT_PUBLIC_SITE_URL` (canonical URLs, sitemap, OAuth r
 | `NEXT_PUBLIC_ENABLE_GOOGLE_LOGIN` | `false` | "Continue with Google" button + `/api/user/auth/google` (also needs client id/secret) |
 | `NEXT_PUBLIC_ENABLE_INSTITUTES` | `false` | `/institute` + `/api/institutes/*` (teacher batches). Keep off on Vercel |
 | `NEXT_PUBLIC_ENABLE_PWA` | `true` | Service worker, install button, offline practice |
+| `NEXT_PUBLIC_CF_BEACON_TOKEN` | empty | Cloudflare Web Analytics beacon (needed when the domain isn't proxied by Cloudflare). Also opens the CSP for Cloudflare's two hosts |
 | `NEXT_PUBLIC_ENABLE_BRAND_INTRO` | `true` | "Welcome to the Elvoroz family" door intro on page load (doc 29) |
 | `NEXT_PUBLIC_BRAND_INTRO_INTERVAL_HOURS` | `2` | Minimum hours before the intro shows again in the same browser |
 | AI keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) | empty | AI rewording/variety on top of the fallbacks. Read once per deploy; `AI_MODE=off` forces fallback. Limits: `AI_DAILY_BUDGET`, `AI_RATE_*`, `AI_TIMEOUT_MS` (doc 21) |
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` / `NEXT_PUBLIC_BING_SITE_VERIFICATION` | empty | Search console verification meta tags (doc 28) |
-| `INDEXNOW_KEY` | empty | IndexNow key (8–128 letters/digits/dashes), served at `/indexnow.txt`; `npm run seo:indexnow` pings Bing & co. (doc 13) |
-| `ROBOTS_BLOCK_AI_TRAINING` | `0` | `1` = robots.txt asks GPTBot, CCBot, Google-Extended, ClaudeBot not to crawl. Never affects Google Search |
-| `NEXT_PUBLIC_GOOGLE_TAG_ID` | empty | Google Analytics / Google tag ID (`G-…`). Empty = no tracking script. Rebuild after changing (doc 33) |
 
 **Vercel free plan:** keep ads and paid plans `false` — the Hobby plan forbids commercial use. **VPS:** set them to `true` in `.env` and rebuild.
 
@@ -53,12 +47,9 @@ To move domains, change `NEXT_PUBLIC_SITE_URL` (canonical URLs, sitemap, OAuth r
 | `MAX_LOGIN_ATTEMPTS`, `LOCK_TIME_MIN` | no | Account lockout (5 / 30) |
 | `ADMIN_BOOTSTRAP_KEY` | first run only | ≥ 24 chars; remove afterwards |
 | `CRON_SECRET` | yes in prod | ≥ 16 chars; protects `/api/cron/cleanup` |
-| `CERT_SIGNING_SECRET` | recommended | ≥ 32 chars; derives the Ed25519 certificate key. Set once, never change (doc 32). Empty = derived from `JWT_SECRET` |
 | `EXTRA_ALLOWED_ORIGINS` | no | Extra origins allowed to POST |
-| `EMAIL_PROVIDER` | no | `twilio` (production) · `console` (local dev; also used automatically in dev when Twilio keys are empty) |
-| `TWILIO_EMAIL_API_KEY`, `TWILIO_EMAIL_API_SECRET` | with twilio | Twilio API Key SID + secret — `POST https://comms.twilio.com/v1/Emails`, HTTP Basic auth |
-| `EMAIL_FROM`, `EMAIL_FROM_NAME` | no | Sender, default `noreply@typingyatra.online` / "Typing Yatra" |
-| `CONTACT_EMAIL` | no | Shown at the bottom of every email ("Questions? Write to …"), default `contact@typingyatra.online` |
+| `EMAIL_PROVIDER` | no | `sendgrid` · `smtp` · `console` |
+| `EMAIL_FROM`, `SENDGRID_API_KEY`, `SMTP_*` | per provider | |
 | `CLOUDINARY_*` | for avatars | Without it, avatar upload returns 503 |
 | `GOOGLE_CLIENT_ID/SECRET` | for Google login | Redirect URI `<SITE_URL>/api/user/auth/google/callback` |
 | `PAYMENT_PROVIDER` | no | `razorpay` (default) or `stripe` |
