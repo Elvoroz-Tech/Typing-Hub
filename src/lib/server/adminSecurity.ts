@@ -8,6 +8,7 @@ import { audit } from "./audit";
 import { decryptSecret, matchTotpStep } from "./totp";
 import { sendEmail, templates } from "./email";
 import { Admin } from "@/models/Admin";
+import { Session } from "@/models/Session";
 
 /**
  * Admin hardening helpers (v2.7.0, docs/16-admin-panel.md "Security").
@@ -32,14 +33,34 @@ export async function consumeTotp(adminId: Types.ObjectId | string, code: string
   return r.modifiedCount === 1;
 }
 
-export async function requireFreshCode(req: NextRequest, adminId: Types.ObjectId | string, code: string | undefined, action: string) {
-  await enforce({ name: "admin-stepup", limit: 10, windowSec: 15 * 60 }, String(adminId));
+/**
+ * Sensitive admin action: needs a correct, unused authenticator code — or a code given in THIS session during the last
+ * 5 minutes ("confirmed" window, v2.8.0), so several grants or refunds in a row don't each wait for a new code.
+ * Turning 2FA off never uses the window (password + code every time).
+ */
+export const STEP_UP_WINDOW_MS = 5 * 60 * 1000;
+
+export async function requireFreshCode(
+  req: NextRequest,
+  admin: { _id: Types.ObjectId | string; sessionId?: string },
+  code: string | undefined,
+  action: string,
+) {
+  await connectDB();
+  if (admin.sessionId && Types.ObjectId.isValid(admin.sessionId)) {
+    const s = await Session().findById(admin.sessionId).select("stepUpUntil revokedAt").lean();
+    if (s && !s.revokedAt && s.stepUpUntil && s.stepUpUntil > new Date()) return;
+  }
+  await enforce({ name: "admin-stepup", limit: 10, windowSec: 15 * 60 }, String(admin._id));
   if (!code || !/^\d{6}$/.test(code)) {
     throw new HttpError(401, "Enter the current 6-digit code from your authenticator app.", { code: "STEP_UP_REQUIRED" });
   }
-  if (!(await consumeTotp(adminId, code))) {
-    await audit(req, "admin.stepup_failed", { id: adminId, kind: "admin" }, { action });
+  if (!(await consumeTotp(admin._id, code))) {
+    await audit(req, "admin.stepup_failed", { id: admin._id, kind: "admin" }, { action });
     throw new HttpError(401, "That code is wrong or was already used. Wait for the next code and try again.", { code: "STEP_UP_INVALID" });
+  }
+  if (admin.sessionId && Types.ObjectId.isValid(admin.sessionId)) {
+    await Session().updateOne({ _id: new Types.ObjectId(admin.sessionId) }, { $set: { stepUpUntil: new Date(Date.now() + STEP_UP_WINDOW_MS) } });
   }
 }
 

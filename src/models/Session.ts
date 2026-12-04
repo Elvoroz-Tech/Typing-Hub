@@ -17,6 +17,8 @@ export interface SessionDoc {
   userAgent?: string;
   ip?: string;
   revokedAt?: Date | null;
+  /** Admin sessions: sensitive actions need no new 2FA code until this time (5 min after a correct one, v2.8.0). */
+  stepUpUntil?: Date | null;
   lastUsedAt: Date;
   expiresAt: Date;
   createdAt: Date;
@@ -32,6 +34,7 @@ const SessionSchema = new Schema<SessionDoc>(
     userAgent: { type: String, maxlength: 300 },
     ip: { type: String, maxlength: 64 },
     revokedAt: { type: Date, default: null },
+    stepUpUntil: { type: Date, default: null },
     lastUsedAt: { type: Date, default: () => new Date() },
     expiresAt: { type: Date, required: true, index: { expires: 0 } },
   },

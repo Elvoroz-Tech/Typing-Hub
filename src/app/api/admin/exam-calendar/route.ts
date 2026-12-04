@@ -6,13 +6,29 @@ import { enforce, LIMITS } from "@/lib/server/rateLimit";
 import { audit } from "@/lib/server/audit";
 import { ExamCalendarEvent } from "@/models/ExamCalendarEvent";
 import { eventSchema } from "@/lib/shared/adminSchemas";
+import { readList, paginate, contains, oneOf, dateRange } from "@/lib/server/listing";
 
 
-export const GET = route(async () => {
+const SORTS = ["eventDate", "examName", "eventType", "createdAt"] as const;
+
+/** Exam dates. Filters: exam, type, visible, date range; search description; sort; pages. */
+export const GET = route(async (req: NextRequest) => {
   await requireAdmin();
+  const p = readList(req, SORTS, "eventDate");
+  const sp = p.sp;
   await connectDB();
-  const events = await ExamCalendarEvent().find().sort({ eventDate: -1 }).limit(300).lean();
-  return ok({ events: events.map((e) => ({ ...e, _id: String(e._id) })) });
+  const filter: Record<string, unknown> = {};
+  if (p.q) filter.$or = [{ examName: contains(p.q) }, { description: contains(p.q) }];
+  const exam = sp.get("exam");
+  if (exam) filter.examId = exam;
+  const type = sp.get("type");
+  if (type) filter.eventType = type;
+  const visible = oneOf(sp, "visible", ["yes", "no"] as const);
+  if (visible) filter.isActive = visible === "yes";
+  const when = dateRange(sp, "date");
+  if (when) filter.eventDate = when;
+  const page = await paginate(ExamCalendarEvent(), filter, p);
+  return ok({ ...page, items: page.items.map((e) => ({ ...e, _id: String(e._id) })) });
 });
 
 export const POST = route(async (req: NextRequest) => {

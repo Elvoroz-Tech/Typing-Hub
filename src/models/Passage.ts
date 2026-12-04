@@ -21,6 +21,8 @@ export interface PassageDoc {
   source: "admin" | "claude" | "openai" | "generator";
   hash: string;
   uses: number;
+  /** v2.8.0: only members with the premium_mocks ability (Exam Mock Pack add-on) receive it. */
+  premium?: boolean;
   createdBy?: Types.ObjectId | null;
   createdAt: Date;
   updatedAt: Date;
@@ -39,6 +41,7 @@ const PassageSchema = new Schema<PassageDoc>(
     source: { type: String, enum: ["admin", "claude", "openai", "generator"], default: "admin" },
     hash: { type: String, required: true, unique: true },
     uses: { type: Number, default: 0 },
+    premium: { type: Boolean, default: false, index: true },
     createdBy: { type: Schema.Types.ObjectId, default: null },
   },
   { timestamps: true, versionKey: false },

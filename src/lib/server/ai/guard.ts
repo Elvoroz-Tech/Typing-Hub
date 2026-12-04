@@ -5,6 +5,8 @@ import { RateLimit } from "@/models/RateLimit";
 import { AiState } from "@/models/AiState";
 import type { AiFeature } from "@/lib/shared/ai/features";
 import { aiConfig } from "./config";
+import { hasCapability } from "@/lib/server/perks";
+import { AI_BOOST_FACTOR } from "@/lib/shared/perks";
 
 /**
  * AI abuse guard — every paid provider call must pass ALL of these.
@@ -132,11 +134,13 @@ export async function admit(feature: AiFeature, actor: AiActor): Promise<Admissi
     }
     // 3–7. counters (cheapest / most specific first)
     const lim = aiConfig.limits[feature];
+    // v2.8.0: AI Coach Boost add-on → higher PERSONAL limits (site-wide caps, IP caps and the budget stay the same)
+    const boost = actor.key.startsWith("u:") && (await hasCapability(actor.key.slice(2), "ai_boost").catch(() => false)) ? AI_BOOST_FACTOR : 1;
     const checks: [Deny, () => Promise<number>, number][] = [
-      ["feature-limit", () => bump(`ai-${feature}`, actor.key, lim.windowSec), lim.limit],
+      ["feature-limit", () => bump(`ai-${feature}`, actor.key, lim.windowSec), lim.limit * boost],
       // admins run passage batches (up to 10 in a row) — still inside every site-wide cap
       ["burst-limit", () => bump("ai-user-min", actor.key, MIN), actor.key.startsWith("admin:") ? Math.max(10, guardConfig.userPerMinute) : guardConfig.userPerMinute],
-      ["user-daily-limit", () => bump("ai-user-day", actor.key, DAY), guardConfig.userDaily],
+      ["user-daily-limit", () => bump("ai-user-day", actor.key, DAY), guardConfig.userDaily * boost],
       ["ip-daily-limit", () => bump("ai-ip-day", actor.ip, DAY), guardConfig.ipDaily],
       ["global-minute-limit", () => bump("ai-global-min", "site", MIN), guardConfig.globalPerMinute],
       ["daily-budget", () => bump("ai-budget", "site", DAY), aiConfig.dailyBudget],

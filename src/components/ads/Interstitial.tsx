@@ -16,7 +16,7 @@ export function useInterstitial(placement: InterstitialPlacement) {
   const [open, setOpen] = useState(false);
   const pending = useRef<(() => void) | null>(null);
   const { user } = useAuth();
-  const adFree = !!user?.subscription?.pro; // Pro members never see interstitials (v2.7.0)
+  const adFree = !!(user?.subscription?.pro || user?.perks?.adFree); // Pro / Ad-free members never see interstitials
 
   const gate = useCallback(
     (fn: () => void) => {

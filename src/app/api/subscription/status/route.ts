@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/server/db";
 import { requireUser } from "@/lib/server/auth";
 import { assertPaidPlans, isPro, paymentProvider } from "@/lib/server/billing";
 import { syncRazorpayForUser } from "@/lib/server/pricing";
+import { getPerks } from "@/lib/server/perks";
 import { User, type UserDoc } from "@/models/User";
 
 /**
@@ -25,5 +26,7 @@ export const GET = route(async () => {
     cancelAtPeriodEnd: !!u.subscription?.cancelAtPeriodEnd,
     provider: u.subscription?.provider || paymentProvider(),
     isPro: isPro(u),
+    // v2.8.0: Pro / add-ons given by admins, gift codes or purchases
+    perks: await getPerks(u),
   });
 });

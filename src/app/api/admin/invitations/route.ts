@@ -32,7 +32,7 @@ export const GET = route(async () => {
 export const POST = route(async (req: NextRequest) => {
   const me = await requireAdmin();
   const { email, code } = await readJson(req, z.object({ email: emailSchema, code: z.string().trim().optional() }));
-  await requireFreshCode(req, me._id, code, "invite_admin");
+  await requireFreshCode(req, me, code, "invite_admin");
   const role = "Admin" as const;
   await connectDB();
   if (await Admin().exists({ email })) return fail(409, "An admin with that email already exists.");

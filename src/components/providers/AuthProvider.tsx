@@ -23,6 +23,7 @@ export interface ClientUser {
   weeklyGoal: { target: number; done: number };
   preferences: { theme: string; sound: boolean; handGuide: boolean; keyboardLayout: string; defaultLanguage: string; fontSize: number; category?: string | null; uiLanguage?: "en" | "hi" };
   subscription: { plan: "free" | "pro"; status: string; pro?: boolean };
+  perks?: { pro: boolean; proUntil: string | null; adFree: boolean; aiBoost: boolean; premiumMocks: boolean } | null;
   dailyChallenge?: { lastDate?: string | null; streak: number; totalCompleted: number };
   createdAt: string;
 }

@@ -1,32 +1,39 @@
 import type { NextRequest } from "next/server";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { route, readJson, readQuery, ok, fail } from "@/lib/server/http";
-import { connectDB } from "@/lib/server/db";
+import { route, readJson, ok, fail } from "@/lib/server/http";
+import { readList, paginate, contains, oneOf } from "@/lib/server/listing";
+import { connectDB, op } from "@/lib/server/db";
 import { requireAdmin } from "@/lib/server/auth";
 import { audit } from "@/lib/server/audit";
 import { Passage } from "@/models/Passage";
 import { validateDevanagari } from "@/lib/shared/hindi/validate";
 
-const list = z.object({
-  status: z.enum(["pending", "approved", "rejected"]).optional(),
-  kind: z.enum(["exam", "current-affairs"]).optional(),
-  page: z.coerce.number().int().min(1).max(500).default(1),
-});
+const SORTS = ["createdAt", "uses", "language", "style"] as const;
 
+/** Passages. Filters: status, kind, language, style, source, premium; search title / text; sort; pages. */
 export const GET = route(async (req: NextRequest) => {
   await requireAdmin();
-  const q = readQuery(req, list);
+  const p = readList(req, SORTS, "createdAt");
+  const sp = p.sp;
   await connectDB();
   const filter: Record<string, unknown> = {};
-  if (q.status) filter.status = q.status;
-  if (q.kind) filter.kind = q.kind;
-  const limit = 20;
-  const [items, total] = await Promise.all([
-    Passage().find(filter).sort({ createdAt: -1 }).skip((q.page - 1) * limit).limit(limit).lean(),
-    Passage().countDocuments(filter),
-  ]);
-  return ok({ items: items.map((x) => ({ ...x, _id: String(x._id), createdBy: x.createdBy ? String(x.createdBy) : null })), total, pages: Math.ceil(total / limit) });
+  if (p.q) filter.$or = [{ title: contains(p.q) }, { text: contains(p.q) }];
+  const status = oneOf(sp, "status", ["pending", "approved", "rejected"] as const);
+  if (status) filter.status = status;
+  const kind = oneOf(sp, "kind", ["exam", "current-affairs"] as const);
+  if (kind) filter.kind = kind;
+  const language = sp.get("language");
+  if (language && /^[a-z]{2,20}$/.test(language)) filter.language = language;
+  const style = oneOf(sp, "style", ["official", "legal", "general", "news", "data", "medical"] as const);
+  if (style) filter.style = style;
+  const source = oneOf(sp, "source", ["admin", "claude", "openai", "generator"] as const);
+  if (source) filter.source = source;
+  const premium = oneOf(sp, "premium", ["yes", "no"] as const);
+  if (premium === "yes") filter.premium = true;
+  if (premium === "no") filter.premium = op({ $ne: true });
+  const page = await paginate(Passage(), filter, p);
+  return ok({ ...page, items: page.items.map((x) => ({ ...x, _id: String(x._id), createdBy: x.createdBy ? String(x.createdBy) : null })) });
 });
 
 const fact = z.object({ q: z.string().trim().min(3).max(200), options: z.array(z.string().trim().min(1).max(100)).length(4), answer: z.number().int().min(0).max(3) });
@@ -56,7 +63,12 @@ export const POST = route(async (req: NextRequest) => {
   return ok({ id: String(doc._id) }, { status: 201 });
 });
 
-const patch = z.object({ id: z.string().length(24), status: z.enum(["pending", "approved", "rejected"]).optional(), text: z.string().trim().min(80).max(12000).optional() });
+const patch = z.object({
+  id: z.string().length(24),
+  status: z.enum(["pending", "approved", "rejected"]).optional(),
+  text: z.string().trim().min(80).max(12000).optional(),
+  premium: z.boolean().optional(), // v2.8.0: only Exam Mock Pack holders receive premium passages
+});
 
 export const PATCH = route(async (req: NextRequest) => {
   const admin = await requireAdmin();
@@ -64,13 +76,14 @@ export const PATCH = route(async (req: NextRequest) => {
   await connectDB();
   const set: Record<string, unknown> = {};
   if (b.status) set.status = b.status;
+  if (b.premium !== undefined) set.premium = b.premium;
   if (b.text) {
     set.text = b.text.normalize("NFC");
     set.hash = createHash("sha256").update(set.text as string).digest("hex");
   }
   const doc = await Passage().findByIdAndUpdate(b.id, { $set: set }, { new: true }).lean();
   if (!doc) return fail(404, "Not found.");
-  await audit(req, "passage.update", { id: admin._id, kind: "admin" }, { id: b.id, status: b.status });
+  await audit(req, "passage.update", { id: admin._id, kind: "admin" }, { id: b.id, status: b.status, premium: b.premium });
   return ok({ id: b.id, status: doc.status });
 });
 

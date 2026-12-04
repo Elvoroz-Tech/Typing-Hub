@@ -52,11 +52,12 @@ test("currency comes from Cloudflare's country: only IN pays INR", () => {
   assert.equal(currencyForCountry(null), "inr"); // no header = local development
 });
 
-test("admin price input: whole rupees, yearly ≤ 12 × monthly, a 6-digit code is required", () => {
+test("admin price input: whole rupees, yearly ≤ 12 × monthly, code optional (server step-up decides) but 6 digits when sent", () => {
   const ok = pricingInputSchema.safeParse({ monthlyInr: 149, yearlyInr: 1199, usdRate: 95, features: ["No ads"], code: "123456" });
   assert.equal(ok.success, true);
   assert.equal(pricingInputSchema.safeParse({ monthlyInr: 149, yearlyInr: 1999, usdRate: 95, features: ["No ads"], code: "123456" }).success, false);
-  assert.equal(pricingInputSchema.safeParse({ monthlyInr: 149, yearlyInr: 1199, usdRate: 95, features: ["No ads"] }).success, false);
+  assert.equal(pricingInputSchema.safeParse({ monthlyInr: 149, yearlyInr: 1199, usdRate: 95, features: ["No ads"] }).success, true);
+  assert.equal(pricingInputSchema.safeParse({ monthlyInr: 149, yearlyInr: 1199, usdRate: 95, features: ["No ads"], code: "12ab" }).success, false);
   assert.equal(pricingInputSchema.safeParse({ monthlyInr: 5, yearlyInr: 50, usdRate: 95, features: ["No ads"], code: "123456" }).success, false);
   assert.equal(pricingInputSchema.safeParse({ monthlyInr: 149.5, yearlyInr: 1199, usdRate: 95, features: ["No ads"], code: "123456" }).success, false);
   assert.equal(pricingInputSchema.safeParse({ monthlyInr: 149, yearlyInr: 1199, usdRate: 95, features: [], code: "123456" }).success, false);
@@ -99,7 +100,7 @@ test("one admin level: no admin route limits by role; 2FA required everywhere ex
 test("sensitive admin actions need a fresh authenticator code and notify every admin", () => {
   for (const f of ["src/app/api/admin/pricing/route.ts", "src/app/api/admin/invitations/route.ts", "src/app/api/admin/admins/[id]/route.ts"]) {
     const s = read(f);
-    assert.match(s, /await requireFreshCode\(req, me\._id,/, `${f} must call requireFreshCode`);
+    assert.match(s, /await requireFreshCode\(req, me,/, `${f} must call requireFreshCode`);
     assert.match(s, /notifyAdmins\(/, `${f} must notify admins`);
   }
   const disable = read("src/app/api/admin/auth/mfa/disable/route.ts");

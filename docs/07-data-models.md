@@ -6,6 +6,11 @@ Model files: `src/models/*.ts`. Collections marked *legacy-compatible* use the s
 |---|---|---|
 | `User` | `typingyatra_users` (from `${DB_COLLECTION_PREFIX}_User`; the live prefix is `TypingYatra`) | Accounts, stats, preferences, subscription |
 | `Admin` | `typingyatra_admins` | Admin accounts, 2FA (secret encrypted, last used code step) |
+| `Addon` | `typingyatra_addons` | v2.8.0: admin-defined add-ons (key, name, abilities, ₹ price, days, on sale) |
+| `Grant` | `typingyatra_grants` | v2.8.0: ledger of Pro / add-ons given or bought (abilities copied, start/end, source, admin, code, payment unique, revoked) |
+| `Coupon` | `typingyatra_coupons` | v2.8.0: discount / trial / gift codes, limits, validity, batch, discounted Razorpay plans |
+| `Redemption` | `typingyatra_redemptions` | v2.8.0: one member using one code (unique per code + member), pending → done |
+| `Payment` | `typingyatra_payments` | v2.8.0: payments through this site (subscription charges, add-ons) and refunds, amounts in paise / cents |
 | `BillingConfig` | `typingyatra_billingconfigs` | v2.7.0: one document `main` — admin-managed prices (INR, derived USD, rate), Razorpay plan ids, Pro benefits list, price history |
 | `AdminInvite` | `admin_invites` | Hashed single-use invitation tokens |
 | `Session` | `auth_sessions` | Refresh-token sessions (hash only), TTL-expired |

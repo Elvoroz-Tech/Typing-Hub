@@ -161,6 +161,17 @@ partly masked. Variable *names*, IP addresses, file names and command output wit
   nothing), one admin level with 2FA required, fresh code for sensitive actions, one-time codes, email alerts, Admins
   and Audit log tabs. Zip `typingyatra_v2.7.0_pricing_admin.zip`. Tests 91/91 in the build environment; database parts
   are tested on staging (step 9).
+- Applied and pushed; `app typingyatra update` → image built in 56 s, `health … -> 200`,
+  `[typingyatra] deployed d7f0a38 v2.7.0 …`; app healthy.
+- Result: done.
+
+### Step 8c — v2.8.0 prepared (4 Dec 2026)
+- Owner's request: codes (discount, free trial, gift; single and batch), free access for one / many members, add-ons
+  (admin-defined; researched starting set), payments page with refunds, subscriptions management, filters / sort /
+  advanced pagination on every list, modern admin UI keeping every feature. Decisions (owner): both coupon kinds, add-ons
+  admin-defined + proposals, refunds and cancellations from the panel, **member pages untouched** — the code box and
+  add-on list on `/user/subscription` wait for the owner's go-ahead.
+- Zip `typingyatra_v2.8.0_admin_money.zip`. Tests 101/101, lint 0 errors, production build OK.
 - Result: _pending (owner applies, pushes, `app typingyatra update`)._
 
 ### Step 9 — Staging tests (the list; tick and note results)
@@ -181,6 +192,17 @@ Pricing and payments (live Razorpay keys — use your own account only)
       active" within a minute **without any webhook**; ads disappear on the typing pages.
 - [ ] Cancel subscription → "ends on …"; in Razorpay the subscription shows cancelled at cycle end. Refund the payment
       in the Razorpay dashboard.
+Codes, free access, add-ons, refunds (v2.8.0)
+- [ ] Admin → Members: filters, sort, page size, Go to page all work; click a member → side panel.
+- [ ] Give yourself (a test member) **Pro for 7 days** → email to admins; the member sees no ads; Free access shows it;
+      revoke → ads back. The second action within 5 minutes does not ask for a code again.
+- [ ] Codes → create a **gift** code (Ad-free Pass 30 days) and a **batch** of 5; CSV downloads; turn off the batch.
+- [ ] (after the member code box is approved) redeem the gift code as a member; a 20 % **discount** code at checkout →
+      Razorpay shows the lower price; a 7-day **trial** code → no charge now, status "Free trial".
+- [ ] Subscriptions → Add-ons: the three starting add-ons are listed with USD prices; edit one price.
+- [ ] Payments: the live test payment appears (amount, Razorpay id); **refund** it from the side panel → Razorpay shows
+      the refund; admins get "Payment refunded".
+- [ ] Passages: mark one approved passage premium → only a member with the Exam Mock Pack gets it.
 Site basics
 - [ ] Sign-up → verification email arrives (Twilio); sign-in; password reset email.
 - [ ] Typing test (English and Hindi), a game, results dashboard; Google sign-in button appears and works.

@@ -4,6 +4,7 @@ import { getCurrentUser, cookieNames } from "@/lib/server/auth";
 import { connectDB } from "@/lib/server/db";
 import { features } from "@/config/site";
 import { syncRazorpayForUser } from "@/lib/server/pricing";
+import { getPerks } from "@/lib/server/perks";
 import { publicUser, User, type UserDoc } from "@/models/User";
 
 /** Check Razorpay only when it matters: a payment in progress, or the paid period has ended (renewal due). */
@@ -33,7 +34,10 @@ export const GET = route(async () => {
       const fresh = await User().findById(u._id).lean<UserDoc>();
       if (fresh) u = { ...fresh, sessionId: u.sessionId };
     }
-    return ok({ user: publicUser(u) });
+    const pub = publicUser(u);
+    // v2.8.0: granted Pro / add-ons count too (ads are hidden for adFree)
+    const perks = features.paidPlans ? await getPerks(u) : null;
+    return ok({ user: perks ? { ...pub, subscription: { ...pub.subscription, pro: perks.pro }, perks } : pub });
   }
   const jar = await cookies();
   const names = cookieNames("user");

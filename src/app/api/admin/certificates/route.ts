@@ -1,24 +1,32 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { route, readJson, readQuery, ok, fail } from "@/lib/server/http";
-import { connectDB } from "@/lib/server/db";
+import { route, readJson, ok, fail } from "@/lib/server/http";
+import { readList, paginate, contains, oneOf, dateRange } from "@/lib/server/listing";
+import { connectDB, op } from "@/lib/server/db";
 import { requireAdmin } from "@/lib/server/auth";
 import { audit } from "@/lib/server/audit";
 import { Certificate } from "@/models/Certificate";
 
-const q = z.object({ code: z.string().trim().max(20).optional(), page: z.coerce.number().int().min(1).max(500).default(1) });
+const SORTS = ["issuedAt", "netWpm", "accuracy", "name", "code"] as const;
 
+/** Certificates. Search code / name / exam; filters: revoked, kind, issued range, minimum net WPM. */
 export const GET = route(async (req: NextRequest) => {
   await requireAdmin();
-  const { code, page } = readQuery(req, q);
+  const p = readList(req, SORTS, "issuedAt");
+  const sp = p.sp;
   await connectDB();
-  const filter = code ? { code: code.toUpperCase() } : {};
-  const limit = 25;
-  const [items, total] = await Promise.all([
-    Certificate().find(filter).sort({ issuedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
-    Certificate().countDocuments(filter),
-  ]);
-  return ok({ items: items.map((c) => ({ ...c, _id: String(c._id), user: String(c.user), result: String(c.result) })), total, pages: Math.ceil(total / limit) });
+  const filter: Record<string, unknown> = {};
+  if (p.q) filter.$or = [{ code: contains(p.q) }, { name: contains(p.q) }, { examName: contains(p.q) }];
+  const revoked = oneOf(sp, "revoked", ["yes", "no"] as const);
+  if (revoked) filter.revoked = revoked === "yes";
+  const kind = oneOf(sp, "kind", ["practice", "exam", "drill", "daily"] as const);
+  if (kind) filter.kind = kind;
+  const issued = dateRange(sp, "issued");
+  if (issued) filter.issuedAt = issued;
+  const minWpm = Number(sp.get("minWpm"));
+  if (Number.isFinite(minWpm) && minWpm > 0) filter.netWpm = op({ $gte: minWpm });
+  const page = await paginate(Certificate(), filter, p, "-sig");
+  return ok({ ...page, items: page.items.map((c) => ({ ...c, _id: String(c._id), user: String(c.user), result: String(c.result) })) });
 });
 
 const patch = z.object({ code: z.string().max(20), revoked: z.boolean(), reason: z.string().trim().max(200).optional() });

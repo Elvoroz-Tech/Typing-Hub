@@ -70,6 +70,40 @@ Both are dormant until `NEXT_PUBLIC_ENABLE_PAID_PLANS=true`; while it's off ever
   `RAZORPAY_PLAN_PRO_INR/USD` in `.env` are only a fallback for the monthly plan until the first save.
 * Saving needs a **fresh authenticator code**; it is written to the audit log and **emailed to every admin**.
 
+### Codes, add-ons and free access (v2.8.0)
+**Abilities** (`src/lib/shared/perks.ts`) — the only things paid access can unlock, each enforced on the server:
+`ad_free` (no ad slots / interstitials — `user.perks.adFree`), `ai_boost` (3 × personal AI limits —
+`src/lib/server/ai/guard.ts`), `premium_mocks` (passages an admin marked premium — `/api/passages`, answered privately
+for those members). Pro (subscription or given) includes `ad_free`. Nothing that is free today became paid.
+
+**Add-ons** (`Addon` model; Admin → Subscriptions → Add-ons): one-time purchases of abilities for N days (0 = lifetime).
+Starting set (created on first use, editable): **Exam Mock Pack** ₹249 / 365 days (premium mocks — what exam-typing
+sites in India sell most), **AI Coach Boost** ₹99 / 30 days, **Ad-free Pass** ₹199 / 90 days. Bought through a Razorpay
+**payment link** (`POST /api/addons/checkout`, hosted page, no CSP change) in the visitor's currency (USD = ₹ ÷ rate);
+finished by the webhook (`payment_link.paid`) or the direct check (`syncOpenAddonPayments`) → payment captured + a
+`Grant` (unique per payment, so never twice). Extending: a new period starts when the current one ends.
+
+**Free access** (`Grant` model, ledger): Pro or an add-on for a member, from an admin, a gift code or a purchase.
+Admins give it to one member, selected members or a pasted list of emails; revoke any time.
+
+**Codes** (`Coupon` + `Redemption` models; Admin → Codes). Each member can use a code once.
+* **Discount** (% or ₹ off): the server creates a discounted Razorpay plan for that code at today's price (cached on the
+  code; a new one if the base price or rate changes) and the member pays the lower price **on every payment**. Never
+  below ₹10 / $1. Counted when Razorpay reports the subscription active.
+* **Free trial** (N days): subscription with a later `start_at`; the member approves the payment method now and is first
+  charged after the trial. Pro during the trial (status `trialing`). Counted at activation.
+* **Gift** (Pro or an add-on for N days / lifetime): access at once, no payment; claimed atomically so a single-use code
+  can't be used twice.
+* Batches: up to 1 000 single-use codes with a prefix and a batch id; CSV export. Codes avoid look-alike letters.
+* Member side: `POST /api/codes/redeem` (gift → access; discount/trial → checked and described) and `code` in
+  `POST /api/subscription/checkout`. (The input box on `/user/subscription` waits for the owner's go-ahead — member pages
+  are not changed without it.)
+
+**Payments ledger** (`Payment` model; Admin → Payments): subscription charges (from the subscription's invoices — direct
+check — or the `subscription.charged` webhook) and add-on purchases. The Razorpay account is shared with other projects:
+only payments of subscriptions/links this site created are recorded. **Refunds** (full or partial, reason required) go
+through `POST /v1/payments/:id/refund`; a refund does not cancel the subscription (Members → Subscription → Cancel).
+
 ### Razorpay flow (`src/lib/server/razorpay.ts`, plain fetch — no SDK)
 1. `POST /api/subscription/checkout` (`{ interval }`) picks the plan for the visitor's currency, creates a Razorpay
    **Subscription** (`total_count` 120 monthly or 10 yearly cycles, `notes.userId/email/interval`) and returns its
@@ -90,7 +124,7 @@ Both are dormant until `NEXT_PUBLIC_ENABLE_PAID_PLANS=true`; while it's off ever
 1. Settings → API Keys → `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`. For USD: enable international payments (cards) for
    subscriptions on the account.
 2. Admin → Pricing → check the prices → **Save prices** (creates the plans; no need to create plans in the dashboard).
-3. Once Razorpay has verified the live site: Settings → Webhooks → URL `https://<domain>/api/subscription/razorpay-webhook`, set a secret → `RAZORPAY_WEBHOOK_SECRET`; enable events `subscription.authenticated`, `subscription.activated`, `subscription.charged`, `subscription.pending`, `subscription.halted`, `subscription.cancelled`, `subscription.completed`, `subscription.paused`, `subscription.resumed`.
+3. Once Razorpay has verified the live site: Settings → Webhooks → URL `https://<domain>/api/subscription/razorpay-webhook`, set a secret → `RAZORPAY_WEBHOOK_SECRET`; enable events `subscription.authenticated`, `subscription.activated`, `subscription.charged`, `subscription.pending`, `subscription.halted`, `subscription.cancelled`, `subscription.completed`, `subscription.paused`, `subscription.resumed` **and `payment_link.paid`** (add-ons, v2.8.0).
 4. Set `PAYMENT_PROVIDER=razorpay`, `NEXT_PUBLIC_ENABLE_PAID_PLANS=true`, rebuild.
 
 ### Stripe flow (alternative)

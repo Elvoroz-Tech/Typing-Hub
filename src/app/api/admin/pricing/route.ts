@@ -35,7 +35,7 @@ export const GET = route(async () => {
 export const PUT = route(async (req: NextRequest) => {
   const me = await requireAdmin();
   const input = await readJson(req, pricingInputSchema);
-  await requireFreshCode(req, me._id, input.code, "pricing_update");
+  await requireFreshCode(req, me, input.code, "pricing_update");
   const before = await getPricing();
   const { pricing, created, warnings } = await savePricing(me._id, input);
   const line = (p: { interval: string; inr: number; usd: number }) => `${p.interval}: ₹${p.inr} / $${p.usd}`;

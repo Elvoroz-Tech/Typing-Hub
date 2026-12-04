@@ -65,7 +65,8 @@ export const pricingInputSchema = z
     yearlyInr: z.coerce.number().int().min(10, "Yearly price must be at least ₹10").max(1000000),
     usdRate: z.coerce.number().min(1).max(1000).default(DEFAULT_USD_RATE),
     features: z.array(z.string().trim().min(2).max(120)).min(1).max(10),
-    code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your authenticator app"),
+    // optional: the server asks for a code unless the admin confirmed one in this session in the last 5 minutes
+    code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your authenticator app").optional(),
   })
   .refine((v) => v.yearlyInr <= v.monthlyInr * 12, { message: "Yearly must not cost more than 12 monthly payments", path: ["yearlyInr"] });
 

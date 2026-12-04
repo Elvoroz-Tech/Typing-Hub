@@ -5,6 +5,8 @@ import { connectDB } from "./db";
 import { env } from "./env";
 import { HttpError } from "./http";
 import { createPlan, fetchSubscription, mapRzpStatus, RazorpayError, type RzpSubscription } from "./razorpay";
+import { finishRedemptionForSubscription } from "./coupons";
+import { syncSubscriptionInvoices } from "./payments";
 import { BillingConfig, type BillingPlanDoc } from "@/models/BillingConfig";
 import { User } from "@/models/User";
 import { siteConfig } from "@/config/site";
@@ -159,13 +161,20 @@ export async function savePricing(
 /** Write a Razorpay subscription's state onto the user it belongs to. Returns the new status. */
 export async function applyRazorpaySubscription(sub: RzpSubscription, userIdHint?: string | null) {
   await connectDB();
-  const status = mapRzpStatus(sub.status);
+  let status: ReturnType<typeof mapRzpStatus> | "trialing" = mapRzpStatus(sub.status);
+  let periodEnd = sub.current_end ? new Date(sub.current_end * 1000) : null;
+  // Free-trial code (v2.8.0): the payment method is approved ("authenticated") and the first charge is due at start_at.
+  const trialEnd = sub.start_at ? new Date(sub.start_at * 1000) : null;
+  if (sub.status === "authenticated" && sub.notes?.trialDays && trialEnd && trialEnd > new Date()) {
+    status = "trialing";
+    periodEnd = trialEnd;
+  }
   const set: Record<string, unknown> = {
     "subscription.provider": "razorpay",
     "subscription.razorpaySubscriptionId": sub.id,
     "subscription.status": status,
     "subscription.plan": status === "canceled" ? "free" : "pro",
-    "subscription.currentPeriodEnd": sub.current_end ? new Date(sub.current_end * 1000) : null,
+    "subscription.currentPeriodEnd": periodEnd,
     "subscription.syncedAt": new Date(),
   };
   if (sub.notes?.interval === "monthly" || sub.notes?.interval === "yearly") set["subscription.interval"] = sub.notes.interval;
@@ -177,6 +186,7 @@ export async function applyRazorpaySubscription(sub: RzpSubscription, userIdHint
       ? { $or: [{ "subscription.razorpaySubscriptionId": sub.id }, { _id: new Types.ObjectId(hint) }] }
       : { "subscription.razorpaySubscriptionId": sub.id };
   await User().updateOne(filter, { $set: set });
+  if (status === "active" || status === "trialing") await finishRedemptionForSubscription(sub.id);
   return status;
 }
 
@@ -199,6 +209,7 @@ export async function syncRazorpayForUser(
     // Only trust it if it was created for this user (notes are written by our checkout).
     if (sub.notes?.userId && sub.notes.userId !== String(u._id)) return false;
     await applyRazorpaySubscription(sub, String(u._id));
+    await syncSubscriptionInvoices(sub.id, { _id: u._id, email: sub.notes?.email }, sub.notes || {});
     return true;
   } catch (err) {
     console.error("[billing] razorpay sync failed", err instanceof RazorpayError ? err.description : err);

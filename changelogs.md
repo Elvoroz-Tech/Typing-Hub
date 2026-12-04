@@ -2,6 +2,51 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-04 — v2.8.0: codes, add-ons, free access, payments & refunds, redesigned admin panel
+
+**Money powers for admins** (every one asks for the authenticator code — then a 5-minute confirmed window in that
+session — is audit-logged, and the large ones are emailed to all admins):
+- **Codes** (`Coupon`, `Redemption`): discount codes (% or ₹ off every Pro payment — the server makes a discounted
+  Razorpay plan per code), free-trial codes (N free days, then the normal price — Razorpay `start_at`), gift codes (Pro
+  or an add-on for N days / life, no payment). One code or batches of up to 1 000 single-use codes with a prefix,
+  validity dates, usage limits, turn off a code or a whole batch, CSV export, who used it. Codes avoid look-alike letters.
+- **Add-ons** (`Addon`): admin-defined one-time purchases that unlock fixed, server-enforced abilities — `ad_free`,
+  `ai_boost` (3 × personal AI limits in the AI guard), `premium_mocks` (passages marked premium; answered privately).
+  Starting set from research on what exam-typing users pay for: Exam Mock Pack ₹249/year, AI Coach Boost ₹99/30 days,
+  Ad-free Pass ₹199/90 days. Bought via Razorpay payment links (no CSP change), finished by webhook or direct check.
+- **Free access** (`Grant`): give Pro or an add-on to one member, selected members or a pasted email list, for 7 days …
+  lifetime, with a note; extensions start when the current period ends; revoke; full ledger with filters.
+- **Payments** (`Payment`): ledger of subscription charges (invoices / `subscription.charged`) and add-on purchases —
+  only this site's objects (shared Razorpay account) — with totals per currency and **refunds** (full / partial, reason).
+- **Subscriptions**: cancel at period end or now, sync with Razorpay, subscriber list with filters.
+- Granted Pro / add-ons reach the browser as `user.perks` (ads hidden for `adFree`); checkout refuses a second Pro.
+
+**Admin panel redesign** (admin pages only — the public site is unchanged): grouped sidebar (Overview · People · Money ·
+Content · Inbox & security), page kept in the address, mobile menu, modern cards, KPI tiles with revenue and charts,
+side panels and dialogs. **Every list** now has search, list-specific filters, sortable columns, page size 10/25/50/100,
+first/prev/numbered/next/last pages, jump to page and "x–y of total" (`src/lib/server/listing.ts`, `useList`,
+`DataTable`, `Pager`): members, free access, subscribers, payments, codes, exam calendar, enquiries (status counts),
+passages (premium switch), certificates, institutes, audit log. Members get a full side panel (plan, perks, free access,
+payments, codes, actions) and bulk actions (give access, block, unblock). Nothing was removed: generate passages, current
+affairs, approve/reject/delete, calendar add/hide/delete, certificate revoke/restore, enquiry status, AI status, admins,
+invitations, 2FA and pricing are all still there.
+
+Server: new `perks.ts`, `coupons.ts`, `payments.ts`, `listing.ts`; Razorpay client gains trials, invoices, refunds,
+cancel now, payment links; webhook handles `payment_link.paid` and records `subscription.charged`. Found and fixed before
+it ran: `$expr` in a Mongoose filter must have its *value* marked trusted (`{ $expr: op({...}) }`) — wrapping the outer
+object throws "$expr is not allowed with sanitizeFilter".
+
+Tests: `tests/admin-v28.test.ts` (codes, discount maths, states, **every new filter through Mongoose's real
+sanitizeFilter**, list parameters, add-on rules, ability enforcement, fresh code + audit + notifications on every money
+route, shared-account guard, atomic gift claim). 101 tests pass. Database flows (codes, grants, purchases, refunds) are
+in the staging test list (`FIRST_VPS_DEPLOYMENT.md` step 9).
+
+Pending the owner's go-ahead: the "Have a code?" box and the add-on list on the member page `/user/subscription` (member
+pages are not changed without it). Until then codes can't be typed by members; admins can still give free access.
+
+Docs: 16 (layout, every page, confirmed window), 12 (codes, add-ons, free access, payments, refunds, webhook event), 07,
+05, `FIRST_VPS_DEPLOYMENT.md`.
+
 ## 2026-12-04 — v2.7.0: admin-managed pricing (INR/USD), real Pro benefit, hardened admin panel
 
 **Pricing (Admin → Pricing).**

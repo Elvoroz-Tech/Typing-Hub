@@ -58,6 +58,7 @@ CSP (`default-src 'self'`, no third-party scripts, `object-src 'none'`, `frame-a
 ## Other
 * Open-redirect protection on `?next=` after login.
 * Google OAuth uses PKCE + state cookie and requires a verified Google email.
+* Admin money powers (v2.8.0: free access, codes, add-ons, refunds, cancellations, bulk block) need a fresh authenticator code or the 5-minute confirmed window of that session, are audit-logged, and the large ones are emailed to every admin. Premium passages are answered `private, no-store` so a cache never hands them to others. The payments ledger records only this site's Razorpay objects (shared account). Every new Mongo filter is checked against Mongoose's real `sanitizeFilter` in `tests/admin-v28.test.ts`.
 * Payments: the currency is decided on the server from Cloudflare's `CF-IPCountry` (India → INR, elsewhere → USD), never by the browser; a subscription fetched from Razorpay is applied only to the user named in its `notes.userId`.
 * Payment webhooks verify signatures against the raw body (Razorpay: HMAC-SHA256 with timing-safe compare; Stripe: `constructEvent`) and are idempotent (status is set, not toggled).
 * Errors never leak stack traces in production; unexpected errors are logged server-side.

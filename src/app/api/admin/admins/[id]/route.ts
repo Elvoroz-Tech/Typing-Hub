@@ -18,7 +18,7 @@ export const PATCH = route(async (req: NextRequest, ctx: { params: Promise<{ id:
   if (!Types.ObjectId.isValid(id)) return fail(400, "Invalid id");
   const { active, code } = await readJson(req, z.object({ active: z.boolean(), code: z.string().trim().optional() }));
   if (id === String(me._id)) return fail(400, "You can't deactivate your own account.");
-  await requireFreshCode(req, me._id, code, active ? "admin_reactivate" : "admin_deactivate");
+  await requireFreshCode(req, me, code, active ? "admin_reactivate" : "admin_deactivate");
   await connectDB();
   const target = await Admin().findByIdAndUpdate(id, { $set: { isActive: active, loginAttempts: 0, lockUntil: null } }, { new: true }).lean();
   if (!target) return fail(404, "Admin not found.");

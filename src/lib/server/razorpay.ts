@@ -43,6 +43,8 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 export interface RzpSubscription {
   id: string;
   plan_id?: string;
+  /** unix seconds; in the future for a free-trial subscription (v2.8.0) */
+  start_at?: number | null;
   status: "created" | "authenticated" | "active" | "pending" | "halted" | "cancelled" | "completed" | "expired" | "paused";
   short_url?: string;
   current_end?: number | null;
@@ -61,14 +63,88 @@ export function createPlan(opts: { interval: "monthly" | "yearly"; currency: "IN
   });
 }
 
-/** Billed for up to 10 years unless cancelled (120 monthly or 10 yearly charges). */
-export function createSubscription(planId: string, userId: string, email: string, interval: "monthly" | "yearly" = "monthly") {
+/**
+ * Billed for up to 10 years unless cancelled (120 monthly or 10 yearly charges).
+ * `trialDays` (v2.8.0): the first charge happens after the trial (Razorpay `start_at`); the member only approves the
+ * payment method now. `coupon` is stored in notes so activation can finish the coupon's redemption.
+ */
+export function createSubscription(
+  planId: string,
+  userId: string,
+  email: string,
+  interval: "monthly" | "yearly" = "monthly",
+  extra: { trialDays?: number; coupon?: string } = {},
+) {
+  const notes: Record<string, string> = { userId, email, interval };
+  if (extra.coupon) notes.coupon = extra.coupon;
+  if (extra.trialDays) notes.trialDays = String(extra.trialDays);
   return call<RzpSubscription>("/subscriptions", {
     plan_id: planId,
     total_count: interval === "yearly" ? 10 : 120,
     customer_notify: true,
-    notes: { userId, email, interval },
+    ...(extra.trialDays ? { start_at: Math.floor(Date.now() / 1000) + extra.trialDays * 86400 } : {}),
+    notes,
   });
+}
+
+/** Cancel right away (admin action) — the member loses Pro now. */
+export function cancelSubscriptionNow(id: string) {
+  return call<RzpSubscription>(`/subscriptions/${encodeURIComponent(id)}/cancel`, { cancel_at_cycle_end: 0 });
+}
+
+export interface RzpInvoice {
+  id: string;
+  status: string;
+  payment_id?: string | null;
+  amount_paid?: number;
+  amount?: number;
+  currency?: string;
+  paid_at?: number | null;
+  subscription_id?: string | null;
+}
+/** Invoices (one per charge) of a subscription — how we learn about payments without the webhook. */
+export function fetchInvoices(subscriptionId: string) {
+  return call<{ items: RzpInvoice[] }>(`/invoices?subscription_id=${encodeURIComponent(subscriptionId)}&count=100`);
+}
+
+export interface RzpPayment { id: string; amount: number; currency: string; status: string; method?: string; email?: string; amount_refunded?: number; created_at?: number }
+export function fetchPayment(id: string) {
+  return call<RzpPayment>(`/payments/${encodeURIComponent(id)}`);
+}
+
+export interface RzpRefund { id: string; amount: number; payment_id: string; status: string }
+/** Full refund when `amountMinor` is omitted, partial otherwise. */
+export function refundPayment(paymentId: string, amountMinor?: number, notes: Record<string, string> = {}) {
+  return call<RzpRefund>(`/payments/${encodeURIComponent(paymentId)}/refund`, { ...(amountMinor ? { amount: amountMinor } : {}), speed: "normal", notes });
+}
+
+export interface RzpPaymentLink {
+  id: string;
+  short_url: string;
+  status: "created" | "partially_paid" | "expired" | "cancelled" | "paid";
+  amount: number;
+  currency: string;
+  notes?: Record<string, string>;
+  payments?: { payment_id: string; amount: number; status: string; method?: string; created_at?: number }[] | null;
+}
+/** One-time hosted payment (add-ons). Like subscriptions: no Razorpay script on our pages, so the CSP is unchanged. */
+export function createPaymentLink(opts: { amountMinor: number; currency: "INR" | "USD"; description: string; email: string; name: string; callbackUrl: string; notes: Record<string, string> }) {
+  return call<RzpPaymentLink>("/payment_links", {
+    amount: opts.amountMinor,
+    currency: opts.currency,
+    accept_partial: false,
+    description: opts.description.slice(0, 200),
+    customer: { email: opts.email, name: opts.name.slice(0, 80) },
+    notify: { email: true, sms: false },
+    reminder_enable: false,
+    callback_url: opts.callbackUrl,
+    callback_method: "get",
+    expire_by: Math.floor(Date.now() / 1000) + 2 * 86400,
+    notes: opts.notes,
+  });
+}
+export function fetchPaymentLink(id: string) {
+  return call<RzpPaymentLink>(`/payment_links/${encodeURIComponent(id)}`);
 }
 
 /** Cancel at the end of the current billing cycle (user keeps Pro until then). */
