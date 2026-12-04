@@ -31,7 +31,9 @@ Grouped sidebar — **Overview** · **People** (Members, Free access, Admins) ·
 only when paid plans are on) · **Content** (Exam calendar, Passages, Certificates, AI status, Institutes) · **Inbox &
 security** (Enquiries with a "new" counter, Audit log, Security). The page is in the address (`#users`, `#payments` …),
 so refresh and the back button keep your place. On phones the sidebar opens from a Menu button. Styles live only in
-`src/styles/admin.css` (`.th-admin` / `.ad-*`), so the public site is never affected. Code: shell
+`src/styles/admin.css` (`.th-admin` / `.tya-*`), so the public site is never affected. **Admin class names use the
+`tya-` prefix, never `ad-`**: ad blockers hide elements whose classes start with `ad-` (in v2.8.0/2.8.1 dialogs and whole
+pages were invisible for an owner with an ad blocker; `tests/admin-ui.test.ts` blocks the prefix). Code: shell
 `src/components/admin/AdminDashboard.tsx`, pages `src/components/admin/pages/*`, shared kit `src/components/admin/ui.tsx`.
 
 **Every list works the same way** (`useList` + `DataTable` + `Pager`, server side `src/lib/server/listing.ts`):

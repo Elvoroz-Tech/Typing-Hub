@@ -2,6 +2,21 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-04 — v2.8.2: dialogs and pages hidden by ad blockers; new overview
+
+Report from staging (v2.8.1): "Create codes", "Give free access", "Add event" and other buttons did nothing, no error,
+nothing in the console or server log.
+- **Real cause:** every admin CSS class started with `ad-` (`ad-modal`, `ad-drawer`, `ad-card`…). Ad blockers (uBlock,
+  AdBlock, Brave shields, built-in filters) hide any element whose class starts with `ad-`, so dialogs opened but were
+  invisible; on some setups whole pages and lists were hidden too (the "empty" pages in v2.8.0). Server and code were fine.
+- **Fix:** all admin classes renamed to `tya-` (596 places in `src/styles/admin.css` and `src/components/admin/**`).
+  New guard test `tests/admin-ui.test.ts` fails the build if an `ad-` class or selector comes back.
+- **Overview redesigned:** greeting hero (date, today's activity, quick buttons to Members / Codes / Payments, refresh),
+  colour-coded stat cards; charts always show 30 days (empty days as 0) with capped bar width instead of one huge bar.
+- Checked in headless Chrome with a simulated ad blocker: all 14 pages render; Create codes, Add event, Give free access
+  (both pages), Generate passages, New add-on dialogs and the member panel are visible.
+- Member pages untouched.
+
 ## 2026-12-04 — v2.8.1: admin panel never goes blank; modern look
 
 Report from staging: Subscriptions, Admins and other pages showed nothing, Members 0 entries, "Give free access" did

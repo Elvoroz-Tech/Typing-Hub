@@ -21,11 +21,11 @@ export function CalendarPage() {
     if (r.ok) list.reload();
   };
   const cols: Column<Ev>[] = [
-    { key: "d", label: "Date", sort: "eventDate", render: (e) => <span className="ad-nowrap">{fmtDate(e.eventDate)}</span> },
+    { key: "d", label: "Date", sort: "eventDate", render: (e) => <span className="tya-nowrap">{fmtDate(e.eventDate)}</span> },
     { key: "x", label: "Exam", sort: "examName", render: (e) => <strong>{e.examName}</strong> },
     { key: "t", label: "Type", sort: "eventType", render: (e) => <Badge>{e.eventType}</Badge> },
-    { key: "desc", label: "Description", render: (e) => <span className="ad-small">{e.description}{e.officialLink && <> <a href={e.officialLink} target="_blank" rel="noopener noreferrer" onClick={(x) => x.stopPropagation()}><ExternalLink size={12} /></a></>}</span> },
-    { key: "v", label: "Visible", render: (e) => <button className="ad-chip" aria-pressed={e.isActive} onClick={(x) => { x.stopPropagation(); toggle(e); }}>{e.isActive ? "Shown" : "Hidden"}</button> },
+    { key: "desc", label: "Description", render: (e) => <span className="tya-small">{e.description}{e.officialLink && <> <a href={e.officialLink} target="_blank" rel="noopener noreferrer" onClick={(x) => x.stopPropagation()}><ExternalLink size={12} /></a></>}</span> },
+    { key: "v", label: "Visible", render: (e) => <button className="tya-chip" aria-pressed={e.isActive} onClick={(x) => { x.stopPropagation(); toggle(e); }}>{e.isActive ? "Shown" : "Hidden"}</button> },
     { key: "del", label: "", align: "right", render: (e) => <button className="th-icon-btn" aria-label="Delete" onClick={(x) => { x.stopPropagation(); del(e); }}><Trash2 size={16} /></button> },
   ];
   return (
@@ -51,15 +51,15 @@ function AddEventModal({ onClose, onDone }: { onClose: () => void; onDone: () =>
   };
   return (
     <Modal title="Add an event" onClose={onClose}>
-      <div className="ad-form">
-        <div className="ad-form-row">
-          <label className="ad-field">Exam<select value={f.examId} onChange={(e) => { const x = EXAMS.find((z) => z.id === e.target.value); setF({ ...f, examId: e.target.value, examName: x?.shortName || f.examName }); }}>{EXAMS.map((e) => <option key={e.id} value={e.id}>{e.shortName}</option>)}</select></label>
-          <label className="ad-field">Type<select value={f.eventType} onChange={(e) => setF({ ...f, eventType: e.target.value })}>{EXAM_EVENT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
-          <label className="ad-field">Date<input type="date" value={f.eventDate} onChange={(e) => setF({ ...f, eventDate: e.target.value })} /></label>
+      <div className="tya-form">
+        <div className="tya-form-row">
+          <label className="tya-field">Exam<select value={f.examId} onChange={(e) => { const x = EXAMS.find((z) => z.id === e.target.value); setF({ ...f, examId: e.target.value, examName: x?.shortName || f.examName }); }}>{EXAMS.map((e) => <option key={e.id} value={e.id}>{e.shortName}</option>)}</select></label>
+          <label className="tya-field">Type<select value={f.eventType} onChange={(e) => setF({ ...f, eventType: e.target.value })}>{EXAM_EVENT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
+          <label className="tya-field">Date<input type="date" value={f.eventDate} onChange={(e) => setF({ ...f, eventDate: e.target.value })} /></label>
         </div>
-        <label className="ad-field">Short description<input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={300} /></label>
-        <label className="ad-field">Official link (https://…)<input value={f.officialLink} onChange={(e) => setF({ ...f, officialLink: e.target.value })} /></label>
-        <div className="ad-row" style={{ justifyContent: "flex-end" }}><button className="th-btn" onClick={onClose}>Cancel</button><button className="th-btn th-btn-primary" disabled={!f.eventDate} onClick={add}>Add event</button></div>
+        <label className="tya-field">Short description<input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={300} /></label>
+        <label className="tya-field">Official link (https://…)<input value={f.officialLink} onChange={(e) => setF({ ...f, officialLink: e.target.value })} /></label>
+        <div className="tya-row" style={{ justifyContent: "flex-end" }}><button className="th-btn" onClick={onClose}>Cancel</button><button className="th-btn th-btn-primary" disabled={!f.eventDate} onClick={add}>Add event</button></div>
       </div>
     </Modal>
   );
@@ -78,10 +78,10 @@ export function EnquiriesPage() {
     list.reload();
   };
   const cols: Column<Enq>[] = [
-    { key: "s", label: "Subject", render: (e) => <div><strong>{e.subject}</strong><div className="ad-small ad-muted" style={{ maxWidth: 520, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.message}</div></div> },
-    { key: "f", label: "From", sort: "name", render: (e) => <span className="ad-small">{e.name}<div className="ad-muted">{e.email}</div></span> },
+    { key: "s", label: "Subject", render: (e) => <div><strong>{e.subject}</strong><div className="tya-small tya-muted" style={{ maxWidth: 520, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.message}</div></div> },
+    { key: "f", label: "From", sort: "name", render: (e) => <span className="tya-small">{e.name}<div className="tya-muted">{e.email}</div></span> },
     { key: "st", label: "Status", sort: "status", render: (e) => <StateBadge s={e.status} /> },
-    { key: "d", label: "Received", sort: "createdAt", render: (e) => <span className="ad-small ad-nowrap">{fmtDateTime(e.createdAt)}</span> },
+    { key: "d", label: "Received", sort: "createdAt", render: (e) => <span className="tya-small tya-nowrap">{fmtDateTime(e.createdAt)}</span> },
   ];
   return (
     <>
@@ -97,9 +97,9 @@ export function EnquiriesPage() {
       <DataTable list={list} columns={cols} onRow={(e) => { setOpen(e); if (e.status === "new") mark(e, "read"); }} empty="No enquiries." />
       {open && (
         <Drawer title={open.subject} onClose={() => setOpen(null)}>
-          <p className="ad-small ad-muted">{open.name} · <a href={`mailto:${open.email}`}>{open.email}</a> · {fmtDateTime(open.createdAt)}</p>
-          <section className="ad-card ad-card-flat"><p style={{ whiteSpace: "pre-wrap", margin: 0 }}>{open.message}</p></section>
-          <div className="ad-row">
+          <p className="tya-small tya-muted">{open.name} · <a href={`mailto:${open.email}`}>{open.email}</a> · {fmtDateTime(open.createdAt)}</p>
+          <section className="tya-card tya-card-flat"><p style={{ whiteSpace: "pre-wrap", margin: 0 }}>{open.message}</p></section>
+          <div className="tya-row">
             <a className="th-btn th-btn-primary th-btn-sm" href={`mailto:${open.email}?subject=${encodeURIComponent(`Re: ${open.subject}`)}`} onClick={() => mark(open, "replied")}><Mail size={14} /> Reply by email</a>
             <Chips value={open.status} onChange={(s) => mark(open, s)} options={[["new", "New"], ["read", "Read"], ["replied", "Replied"], ["spam", "Spam"]]} />
           </div>
@@ -128,14 +128,14 @@ export function PassagesPage() {
     list.reload();
   };
   const cols: Column<PassageRow>[] = [
-    { key: "t", label: "Passage", render: (p) => <div><strong>{p.title || `${p.style} passage`}</strong>{p.premium && <> <Badge tone="amber"><Crown size={11} /> premium</Badge></>}<div className={`ad-small ad-muted ${p.language === "hindi" ? "th-hindi" : ""}`} style={{ maxWidth: 560, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.text}</div></div> },
-    { key: "k", label: "Kind", render: (p) => <span className="ad-small">{p.kind}{p.month ? ` · ${p.month}` : ""}</span> },
+    { key: "t", label: "Passage", render: (p) => <div><strong>{p.title || `${p.style} passage`}</strong>{p.premium && <> <Badge tone="amber"><Crown size={11} /> premium</Badge></>}<div className={`tya-small tya-muted ${p.language === "hindi" ? "th-hindi" : ""}`} style={{ maxWidth: 560, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.text}</div></div> },
+    { key: "k", label: "Kind", render: (p) => <span className="tya-small">{p.kind}{p.month ? ` · ${p.month}` : ""}</span> },
     { key: "l", label: "Language", sort: "language", render: (p) => p.language },
-    { key: "s", label: "Style", sort: "style", render: (p) => <span className="ad-small">{p.style}</span> },
-    { key: "src", label: "Source", render: (p) => <span className="ad-small">{p.source}</span> },
+    { key: "s", label: "Style", sort: "style", render: (p) => <span className="tya-small">{p.style}</span> },
+    { key: "src", label: "Source", render: (p) => <span className="tya-small">{p.source}</span> },
     { key: "u", label: "Uses", sort: "uses", align: "right", render: (p) => p.uses ?? 0 },
     { key: "st", label: "Status", render: (p) => <StateBadge s={p.status} /> },
-    { key: "d", label: "Added", sort: "createdAt", render: (p) => <span className="ad-small">{fmtDate(p.createdAt)}</span> },
+    { key: "d", label: "Added", sort: "createdAt", render: (p) => <span className="tya-small">{fmtDate(p.createdAt)}</span> },
   ];
   return (
     <>
@@ -158,9 +158,9 @@ export function PassagesPage() {
       <DataTable list={list} columns={cols} onRow={setOpen} empty="Nothing here." />
       {open && (
         <Drawer title={open.title || `${open.style} passage`} onClose={() => setOpen(null)} wide>
-          <div className="ad-row"><StateBadge s={open.status} /><Badge>{open.kind}</Badge><Badge>{open.language}</Badge><Badge>{open.source}</Badge>{open.premium && <Badge tone="amber">premium</Badge>}</div>
-          <section className="ad-card ad-card-flat"><p className={open.language === "hindi" ? "th-hindi" : undefined} style={{ whiteSpace: "pre-wrap", margin: 0 }}>{open.text}</p></section>
-          <div className="ad-row">
+          <div className="tya-row"><StateBadge s={open.status} /><Badge>{open.kind}</Badge><Badge>{open.language}</Badge><Badge>{open.source}</Badge>{open.premium && <Badge tone="amber">premium</Badge>}</div>
+          <section className="tya-card tya-card-flat"><p className={open.language === "hindi" ? "th-hindi" : undefined} style={{ whiteSpace: "pre-wrap", margin: 0 }}>{open.text}</p></section>
+          <div className="tya-row">
             {open.status !== "approved" && <button className="th-btn th-btn-sm th-btn-primary" onClick={() => patch(open, { status: "approved" })}><Check size={15} /> Approve</button>}
             {open.status !== "rejected" && <button className="th-btn th-btn-sm" onClick={() => patch(open, { status: "rejected" })}><X size={15} /> Reject</button>}
             <button className="th-btn th-btn-sm" onClick={() => patch(open, { premium: !open.premium })}><Crown size={15} /> {open.premium ? "Make free" : "Make premium"}</button>
@@ -186,14 +186,14 @@ function GenerateModal({ onClose, onDone }: { onClose: () => void; onDone: () =>
   };
   return (
     <Modal title={<><Sparkles size={18} /> Generate exam passages</>} onClose={onClose}>
-      <p className="ad-small ad-muted">Uses Claude → OpenAI when a key exists, otherwise the template generator. New passages wait for your approval.</p>
-      <div className="ad-form-row">
-        <label className="ad-field">Style<select value={g.style} onChange={(e) => setG({ ...g, style: e.target.value })}>{["official", "legal", "general", "data", "medical"].map((x) => <option key={x}>{x}</option>)}</select></label>
-        <label className="ad-field">Language<select value={g.language} onChange={(e) => setG({ ...g, language: e.target.value })}><option value="english">english</option><option value="hindi">hindi</option></select></label>
-        <label className="ad-field">How many (1–10)<input type="number" min={1} max={10} value={g.count} onChange={(e) => setG({ ...g, count: Number(e.target.value) })} /></label>
-        <label className="ad-field">Words (80–600)<input type="number" min={80} max={600} value={g.words} onChange={(e) => setG({ ...g, words: Number(e.target.value) })} /></label>
+      <p className="tya-small tya-muted">Uses Claude → OpenAI when a key exists, otherwise the template generator. New passages wait for your approval.</p>
+      <div className="tya-form-row">
+        <label className="tya-field">Style<select value={g.style} onChange={(e) => setG({ ...g, style: e.target.value })}>{["official", "legal", "general", "data", "medical"].map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label className="tya-field">Language<select value={g.language} onChange={(e) => setG({ ...g, language: e.target.value })}><option value="english">english</option><option value="hindi">hindi</option></select></label>
+        <label className="tya-field">How many (1–10)<input type="number" min={1} max={10} value={g.count} onChange={(e) => setG({ ...g, count: Number(e.target.value) })} /></label>
+        <label className="tya-field">Words (80–600)<input type="number" min={80} max={600} value={g.words} onChange={(e) => setG({ ...g, words: Number(e.target.value) })} /></label>
       </div>
-      <div className="ad-row" style={{ justifyContent: "flex-end" }}><button className="th-btn" onClick={onClose}>Cancel</button><button className="th-btn th-btn-primary" disabled={busy} onClick={run}>{busy ? "Generating…" : "Generate"}</button></div>
+      <div className="tya-row" style={{ justifyContent: "flex-end" }}><button className="th-btn" onClick={onClose}>Cancel</button><button className="th-btn th-btn-primary" disabled={busy} onClick={run}>{busy ? "Generating…" : "Generate"}</button></div>
     </Modal>
   );
 }
@@ -208,15 +208,15 @@ function CurrentAffairsModal({ onClose, onDone }: { onClose: () => void; onDone:
   };
   return (
     <Modal title="Add current-affairs passage" onClose={onClose} wide>
-      <div className="ad-form">
-        <label className="ad-field">Title<input value={ca.title} onChange={(e) => setCa({ ...ca, title: e.target.value })} /></label>
-        <label className="ad-field">Passage text (80+ characters)<textarea rows={6} value={ca.text} onChange={(e) => setCa({ ...ca, text: e.target.value })} /></label>
-        <label className="ad-field">Quiz facts, one per line: Question | A | B | C | D | correct (1–4)<textarea rows={3} value={ca.facts} onChange={(e) => setCa({ ...ca, facts: e.target.value })} /></label>
-        <div className="ad-form-row">
-          <label className="ad-field">Language<select value={ca.language} onChange={(e) => setCa({ ...ca, language: e.target.value })}><option value="english">english</option><option value="hindi">hindi</option></select></label>
-          <label className="ad-field">Month<input type="month" value={ca.month} onChange={(e) => setCa({ ...ca, month: e.target.value })} /></label>
+      <div className="tya-form">
+        <label className="tya-field">Title<input value={ca.title} onChange={(e) => setCa({ ...ca, title: e.target.value })} /></label>
+        <label className="tya-field">Passage text (80+ characters)<textarea rows={6} value={ca.text} onChange={(e) => setCa({ ...ca, text: e.target.value })} /></label>
+        <label className="tya-field">Quiz facts, one per line: Question | A | B | C | D | correct (1–4)<textarea rows={3} value={ca.facts} onChange={(e) => setCa({ ...ca, facts: e.target.value })} /></label>
+        <div className="tya-form-row">
+          <label className="tya-field">Language<select value={ca.language} onChange={(e) => setCa({ ...ca, language: e.target.value })}><option value="english">english</option><option value="hindi">hindi</option></select></label>
+          <label className="tya-field">Month<input type="month" value={ca.month} onChange={(e) => setCa({ ...ca, month: e.target.value })} /></label>
         </div>
-        <div className="ad-row" style={{ justifyContent: "flex-end" }}><button className="th-btn" onClick={onClose}>Cancel</button><button className="th-btn th-btn-primary" disabled={ca.text.length < 80} onClick={save}>Save</button></div>
+        <div className="tya-row" style={{ justifyContent: "flex-end" }}><button className="th-btn" onClick={onClose}>Cancel</button><button className="th-btn th-btn-primary" disabled={ca.text.length < 80} onClick={save}>Save</button></div>
       </div>
     </Modal>
   );
@@ -233,12 +233,12 @@ export function CertificatesPage() {
     if (r.ok) list.reload(); else toast(r.data.message || "Failed", "error");
   };
   const cols: Column<CertRow>[] = [
-    { key: "c", label: "Code", sort: "code", render: (c) => <a className="ad-mono" href={`/verify/${c.code}`} target="_blank" rel="noopener">{c.code}</a> },
+    { key: "c", label: "Code", sort: "code", render: (c) => <a className="tya-mono" href={`/verify/${c.code}`} target="_blank" rel="noopener">{c.code}</a> },
     { key: "n", label: "Name", sort: "name", render: (c) => c.name },
-    { key: "k", label: "Test", render: (c) => <span className="ad-small">{c.examName || c.kind}</span> },
+    { key: "k", label: "Test", render: (c) => <span className="tya-small">{c.examName || c.kind}</span> },
     { key: "w", label: "Net WPM", sort: "netWpm", align: "right", render: (c) => c.netWpm },
     { key: "a", label: "Accuracy", sort: "accuracy", align: "right", render: (c) => `${c.accuracy}%` },
-    { key: "i", label: "Issued", sort: "issuedAt", render: (c) => <span className="ad-small">{fmtDate(c.issuedAt)}</span> },
+    { key: "i", label: "Issued", sort: "issuedAt", render: (c) => <span className="tya-small">{fmtDate(c.issuedAt)}</span> },
     { key: "s", label: "State", render: (c) => <StateBadge s={c.revoked ? "revoked" : "active"} /> },
     { key: "x", label: "", align: "right", render: (c) => <button className="th-btn th-btn-sm" onClick={() => toggle(c)}>{c.revoked ? "Restore" : "Revoke"}</button> },
   ];
@@ -248,7 +248,7 @@ export function CertificatesPage() {
       <FilterBar list={list} search="Code, name or exam…">
         <Select label="State" value={list.params.revoked || ""} onChange={(v) => list.set({ revoked: v })} options={[["", "Any"], ["no", "Valid"], ["yes", "Revoked"]]} />
         <Select label="Test" value={list.params.kind || ""} onChange={(v) => list.set({ kind: v })} options={[["", "Any"], ["practice", "Practice"], ["exam", "Exam"], ["drill", "Drill"], ["daily", "Daily"]]} />
-        <label className="ad-field">Min net WPM<input type="number" min={0} style={{ width: 100 }} value={list.params.minWpm || ""} onChange={(e) => list.set({ minWpm: e.target.value })} /></label>
+        <label className="tya-field">Min net WPM<input type="number" min={0} style={{ width: 100 }} value={list.params.minWpm || ""} onChange={(e) => list.set({ minWpm: e.target.value })} /></label>
         <DateRange label="Issued" list={list} name="issued" />
       </FilterBar>
       <DataTable list={list} columns={cols} empty="No certificates." />

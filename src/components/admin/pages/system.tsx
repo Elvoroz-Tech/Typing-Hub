@@ -34,14 +34,14 @@ export function SecurityPage({ me, onChange }: { me: AdminMe; onChange: (mfa: bo
   return (
     <>
       <PageHeader title="Security" sub="Two-factor authentication protects every admin account. It is required to use the panel." />
-      <div className="ad-grid-2">
-        <section className="ad-card ad-stack">
-          <h2 className="ad-card-title"><ShieldCheck size={18} /> Two-factor authentication {me.mfa ? <Badge tone="green">on</Badge> : <Badge tone="red">off</Badge>}</h2>
+      <div className="tya-grid-2">
+        <section className="tya-card tya-stack">
+          <h2 className="tya-card-title"><ShieldCheck size={18} /> Two-factor authentication {me.mfa ? <Badge tone="green">on</Badge> : <Badge tone="red">off</Badge>}</h2>
           {me.mfa ? (
             <>
-              <p className="ad-muted">To move 2FA to a new phone, turn it off (password + current code), then set it up again. Every admin gets an email when 2FA is turned off.</p>
-              <label className="ad-field">Password<input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
-              <label className="ad-field">Current code<input inputMode="numeric" autoComplete="one-time-code" placeholder="123456" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></label>
+              <p className="tya-muted">To move 2FA to a new phone, turn it off (password + current code), then set it up again. Every admin gets an email when 2FA is turned off.</p>
+              <label className="tya-field">Password<input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+              <label className="tya-field">Current code<input inputMode="numeric" autoComplete="one-time-code" placeholder="123456" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></label>
               <button className="th-btn th-btn-danger" disabled={!pw || code.length !== 6} onClick={disable}>Turn off 2FA</button>
             </>
           ) : setup ? (
@@ -53,22 +53,22 @@ export function SecurityPage({ me, onChange }: { me: AdminMe; onChange: (mfa: bo
               )}
               <details>
                 <summary>Can&apos;t scan? Enter the key by hand</summary>
-                <p className="ad-muted ad-small" style={{ marginTop: "0.5rem" }}>
+                <p className="tya-muted tya-small" style={{ marginTop: "0.5rem" }}>
                   Choose “Enter a setup key”, type of key <strong>Time based</strong>. The key uses only A–Z and 2–7: there is <strong>no 0, 1, 8 or 9</strong> — an O is always the letter O, an I the letter I. Spaces don&apos;t matter.
                 </p>
-                <code className="ad-mono" style={{ display: "block", fontSize: "1.1rem", letterSpacing: "0.08em", overflowWrap: "anywhere", margin: "0.5rem 0" }}>{setup.secret.match(/.{1,4}/g)?.join(" ")}</code>
+                <code className="tya-mono" style={{ display: "block", fontSize: "1.1rem", letterSpacing: "0.08em", overflowWrap: "anywhere", margin: "0.5rem 0" }}>{setup.secret.match(/.{1,4}/g)?.join(" ")}</code>
                 <button type="button" className="th-btn th-btn-sm" onClick={copyKey}><Copy size={14} /> Copy key</button>
               </details>
-              <label className="ad-field">Code from the app<input inputMode="numeric" autoComplete="one-time-code" placeholder="123456" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></label>
+              <label className="tya-field">Code from the app<input inputMode="numeric" autoComplete="one-time-code" placeholder="123456" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></label>
               <button className="th-btn th-btn-primary" disabled={code.length !== 6} onClick={enable}>Verify and enable</button>
             </>
           ) : (
             <button className="th-btn th-btn-primary" onClick={start}><KeyRound size={16} /> Set up 2FA</button>
           )}
         </section>
-        <section className="ad-card ad-stack">
-          <h2 className="ad-card-title">How the panel is protected</h2>
-          <ul className="ad-small" style={{ margin: 0, paddingLeft: "1.1rem", display: "grid", gap: "0.35rem" }}>
+        <section className="tya-card tya-stack">
+          <h2 className="tya-card-title">How the panel is protected</h2>
+          <ul className="tya-small" style={{ margin: 0, paddingLeft: "1.1rem", display: "grid", gap: "0.35rem" }}>
             <li>2FA is required before anything works; each code works once.</li>
             <li>Money and access actions (prices, codes, free access, refunds, cancellations, admins) ask for your code — then not again for 5 minutes in this browser.</li>
             <li>5 wrong passwords or codes lock the account for 30 minutes.</li>
@@ -104,42 +104,42 @@ export function AdminsPage() {
     <>
       <PageHeader title="Admins" sub="Every admin has full rights. Each must turn on 2FA before the panel works for them." />
       <ErrorNote error={a.error} retry={a.reload} />
-      <section className="ad-table-card">
-        <div className="ad-table-scroll">
-          <table className="ad-table">
+      <section className="tya-table-card">
+        <div className="tya-table-scroll">
+          <table className="tya-table">
             <thead><tr><th>Name</th><th>Email</th><th>2FA</th><th>Status</th><th>Last sign-in</th><th>Added</th><th /></tr></thead>
             <tbody>{admins.map((x) => (
               <tr key={x.id}>
-                <td>{x.name}{x.self && <span className="ad-muted"> (you)</span>}</td>
+                <td>{x.name}{x.self && <span className="tya-muted"> (you)</span>}</td>
                 <td>{x.email}</td>
                 <td>{x.mfa ? <Badge tone="green">on</Badge> : <Badge tone="red">off</Badge>}</td>
                 <td>{x.active ? (x.locked ? <Badge tone="amber">locked</Badge> : <Badge tone="green">active</Badge>) : <Badge tone="red">deactivated</Badge>}</td>
                 <td>{fmtDateTime(x.lastLogin)}</td>
                 <td>{fmtDate(x.createdAt)}</td>
-                <td className="ad-right">{!x.self && (x.active
+                <td className="tya-right">{!x.self && (x.active
                   ? <button className="th-btn th-btn-sm th-btn-danger" onClick={() => setActive(x, false)}>Deactivate</button>
                   : <button className="th-btn th-btn-sm" onClick={() => setActive(x, true)}>Reactivate</button>)}</td>
               </tr>
             ))}</tbody>
           </table>
           {a.loading && !a.data && <Loading />}
-          {!a.loading && !a.error && admins.length === 0 && <div className="ad-empty">No admins found.</div>}
+          {!a.loading && !a.error && admins.length === 0 && <div className="tya-empty">No admins found.</div>}
         </div>
       </section>
-      <div className="ad-grid-2">
-        <section className="ad-card ad-stack">
-          <h2 className="ad-card-title"><UserPlus size={18} /> Invite an admin</h2>
-          <label className="ad-field">Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" /></label>
+      <div className="tya-grid-2">
+        <section className="tya-card tya-stack">
+          <h2 className="tya-card-title"><UserPlus size={18} /> Invite an admin</h2>
+          <label className="tya-field">Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" /></label>
           <button className="th-btn th-btn-primary" disabled={!email} onClick={invite}>Send invitation</button>
-          {link && <p className="ad-note ad-small" style={{ overflowWrap: "anywhere" }}>One-time link (48 h) — share it only with that person: <code>{link}</code></p>}
+          {link && <p className="tya-note tya-small" style={{ overflowWrap: "anywhere" }}>One-time link (48 h) — share it only with that person: <code>{link}</code></p>}
         </section>
-        <section className="ad-card">
-          <h2 className="ad-card-title">Invitations</h2>
+        <section className="tya-card">
+          <h2 className="tya-card-title">Invitations</h2>
           <ErrorNote error={inv.error} retry={inv.reload} />
-          {invites.length === 0 ? <p className="ad-muted ad-small">No invitations yet.</p> : (
-            <table className="ad-table"><tbody>{invites.map((i) => (
-              <tr key={i.id}><td>{i.email}</td><td><StateBadge s={i.status} /></td><td className="ad-small">{fmtDate(i.createdAt)}</td>
-                <td className="ad-right">{i.status === "pending" && <button className="th-btn th-btn-sm" onClick={async () => { await api(`/api/admin/invitations/${i.id}`, { method: "DELETE" }); load(); }}>Revoke</button>}</td></tr>
+          {invites.length === 0 ? <p className="tya-muted tya-small">No invitations yet.</p> : (
+            <table className="tya-table"><tbody>{invites.map((i) => (
+              <tr key={i.id}><td>{i.email}</td><td><StateBadge s={i.status} /></td><td className="tya-small">{fmtDate(i.createdAt)}</td>
+                <td className="tya-right">{i.status === "pending" && <button className="th-btn th-btn-sm" onClick={async () => { await api(`/api/admin/invitations/${i.id}`, { method: "DELETE" }); load(); }}>Revoke</button>}</td></tr>
             ))}</tbody></table>
           )}
         </section>
@@ -154,11 +154,11 @@ interface AuditRow { _id: string; at: string; action: string; actorKind: string;
 export function AuditPage() {
   const list = useList<AuditRow>("/api/admin/audit", { scope: "admin", sort: "createdAt", dir: "desc" });
   const cols: Column<AuditRow>[] = [
-    { key: "at", label: "When", sort: "createdAt", render: (r) => <span className="ad-nowrap">{fmtDateTime(r.at)}</span> },
-    { key: "action", label: "Action", sort: "action", render: (r) => <code className="ad-mono">{r.action}</code> },
-    { key: "who", label: "Who", render: (r) => <span className="ad-small">{r.actor}</span> },
-    { key: "ip", label: "IP", render: (r) => <span className="ad-mono ad-small">{r.ip || ""}</span> },
-    { key: "meta", label: "Details", render: (r) => <span className="ad-small ad-muted" style={{ display: "block", maxWidth: 420, overflowWrap: "anywhere" }}>{r.meta ? JSON.stringify(r.meta) : ""}</span> },
+    { key: "at", label: "When", sort: "createdAt", render: (r) => <span className="tya-nowrap">{fmtDateTime(r.at)}</span> },
+    { key: "action", label: "Action", sort: "action", render: (r) => <code className="tya-mono">{r.action}</code> },
+    { key: "who", label: "Who", render: (r) => <span className="tya-small">{r.actor}</span> },
+    { key: "ip", label: "IP", render: (r) => <span className="tya-mono tya-small">{r.ip || ""}</span> },
+    { key: "meta", label: "Details", render: (r) => <span className="tya-small tya-muted" style={{ display: "block", maxWidth: 420, overflowWrap: "anywhere" }}>{r.meta ? JSON.stringify(r.meta) : ""}</span> },
   ];
   return (
     <>
@@ -191,7 +191,7 @@ export function InstitutesPage() {
   const cols: Column<BatchRow>[] = [
     { key: "name", label: "Batch", sort: "name", render: (r) => r.name },
     { key: "inst", label: "Institute", sort: "institute", render: (r) => r.institute || "—" },
-    { key: "code", label: "Code", render: (r) => <code className="ad-mono">{r.code}</code> },
+    { key: "code", label: "Code", render: (r) => <code className="tya-mono">{r.code}</code> },
     { key: "m", label: "Students", align: "right", render: (r) => r.members },
     { key: "a", label: "Assignments", align: "right", render: (r) => r.assignments },
     { key: "act", label: "Status", render: (r) => <StateBadge s={r.active ? "active" : "disabled"} /> },

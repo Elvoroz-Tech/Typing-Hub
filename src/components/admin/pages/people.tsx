@@ -44,27 +44,27 @@ export function GrantModal({ userIds = [], label, onClose, onDone }: { userIds?:
   };
   return (
     <Modal title={<><Gift size={18} /> Give free access</>} onClose={onClose}>
-      {label && <p className="ad-note ad-small">{label}</p>}
+      {label && <p className="tya-note tya-small">{label}</p>}
       {kind === "addon" && <ErrorNote error={loadErr} />}
-      <div className="ad-form">
-        <div className="ad-form-row">
-          <label className="ad-field">What<select value={kind} onChange={(e) => setKind(e.target.value as "pro" | "addon")}><option value="pro">Pro (no ads, everything)</option><option value="addon">An add-on</option></select></label>
+      <div className="tya-form">
+        <div className="tya-form-row">
+          <label className="tya-field">What<select value={kind} onChange={(e) => setKind(e.target.value as "pro" | "addon")}><option value="pro">Pro (no ads, everything)</option><option value="addon">An add-on</option></select></label>
           {kind === "addon" && (
-            <label className="ad-field">Add-on<select value={addonKey} onChange={(e) => setAddonKey(e.target.value)}>{addons.map((a) => <option key={a.key} value={a.key}>{a.name}{a.active ? "" : " (not on sale)"}</option>)}</select></label>
+            <label className="tya-field">Add-on<select value={addonKey} onChange={(e) => setAddonKey(e.target.value)}>{addons.map((a) => <option key={a.key} value={a.key}>{a.name}{a.active ? "" : " (not on sale)"}</option>)}</select></label>
           )}
         </div>
-        <div className="ad-form-row">
-          <label className="ad-field">For how long<select value={days} onChange={(e) => setDays(e.target.value)}>
+        <div className="tya-form-row">
+          <label className="tya-field">For how long<select value={days} onChange={(e) => setDays(e.target.value)}>
             <option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="180">6 months</option><option value="365">1 year</option><option value="0">Lifetime</option><option value="custom">Custom…</option>
           </select></label>
-          {days === "custom" && <label className="ad-field">Days<input type="number" min={1} max={3650} value={custom} onChange={(e) => setCustom(e.target.value)} /></label>}
+          {days === "custom" && <label className="tya-field">Days<input type="number" min={1} max={3650} value={custom} onChange={(e) => setCustom(e.target.value)} /></label>}
         </div>
         {userIds.length === 0 && (
-          <label className="ad-field">Member emails (one per line, or separated by commas)<textarea value={emails} onChange={(e) => setEmails(e.target.value)} placeholder={"ram@example.com\nsita@example.com"} /></label>
+          <label className="tya-field">Member emails (one per line, or separated by commas)<textarea value={emails} onChange={(e) => setEmails(e.target.value)} placeholder={"ram@example.com\nsita@example.com"} /></label>
         )}
-        <label className="ad-field">Note (why — shown in the ledger)<input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="e.g. Contest winner, institute partner, apology for downtime" /></label>
-        <p className="ad-small ad-muted">If the member already has the same thing, the new period starts when the current one ends. All admins get an email.</p>
-        <div className="ad-row" style={{ justifyContent: "flex-end" }}>
+        <label className="tya-field">Note (why — shown in the ledger)<input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="e.g. Contest winner, institute partner, apology for downtime" /></label>
+        <p className="tya-small tya-muted">If the member already has the same thing, the new period starts when the current one ends. All admins get an email.</p>
+        <div className="tya-row" style={{ justifyContent: "flex-end" }}>
           <button className="th-btn" onClick={onClose}>Cancel</button>
           <button className="th-btn th-btn-primary" disabled={busy || count === 0 || (kind === "addon" && !addonKey) || (days === "custom" && !nDays)} onClick={submit}>
             {busy ? "Giving…" : `Give to ${count} member${count === 1 ? "" : "s"}`}
@@ -93,13 +93,13 @@ export function UsersPage() {
   };
   const cols: Column<UserRow>[] = [
     { key: "name", label: "Member", sort: "name", render: (u) => <Person name={u.name} sub={u.email} /> },
-    { key: "plan", label: "Plan", render: (u) => (u.subscription?.plan === "pro" && ["active", "trialing", "past_due"].includes(u.subscription.status || "") ? <Badge tone="blue">Pro {u.subscription.interval || ""}</Badge> : <span className="ad-muted ad-small">Free</span>) },
+    { key: "plan", label: "Plan", render: (u) => (u.subscription?.plan === "pro" && ["active", "trialing", "past_due"].includes(u.subscription.status || "") ? <Badge tone="blue">Pro {u.subscription.interval || ""}</Badge> : <span className="tya-muted tya-small">Free</span>) },
     { key: "status", label: "Status", render: (u) => (u.isBlocked ? <Badge tone="red">blocked</Badge> : u.emailVerified ? <Badge tone="green">verified</Badge> : <Badge tone="amber">unverified</Badge>) },
     { key: "level", label: "Level", sort: "level", align: "right", render: (u) => u.level },
     { key: "wpm", label: "Best WPM", sort: "bestWPM", align: "right", render: (u) => u.bestWPM },
     { key: "tests", label: "Tests", sort: "totalTests", align: "right", render: (u) => fmtNum(u.totalTests) },
-    { key: "last", label: "Last sign-in", sort: "lastLogin", render: (u) => <span className="ad-small">{fmtDate(u.lastLogin)}</span> },
-    { key: "joined", label: "Joined", sort: "createdAt", render: (u) => <span className="ad-small">{fmtDate(u.createdAt)}</span> },
+    { key: "last", label: "Last sign-in", sort: "lastLogin", render: (u) => <span className="tya-small">{fmtDate(u.lastLogin)}</span> },
+    { key: "joined", label: "Joined", sort: "createdAt", render: (u) => <span className="tya-small">{fmtDate(u.createdAt)}</span> },
   ];
   return (
     <>
@@ -107,7 +107,7 @@ export function UsersPage() {
       <FilterBar list={list} search="Name or email…">
         <Select label="Status" value={list.params.status || ""} onChange={(v) => list.set({ status: v })} options={[["", "All"], ["active", "Not blocked"], ["blocked", "Blocked"], ["unverified", "Email not verified"]]} />
         <Select label="Plan" value={list.params.plan || ""} onChange={(v) => list.set({ plan: v })} options={[["", "Any"], ["any_paid", "Pro (any)"], ["pro_sub", "Pro subscription"], ["granted", "Pro given free"], ["free", "Free"]]} />
-        <label className="ad-field">Min WPM<input type="number" min={0} style={{ width: 90 }} value={list.params.minWpm || ""} onChange={(e) => list.set({ minWpm: e.target.value })} /></label>
+        <label className="tya-field">Min WPM<input type="number" min={0} style={{ width: 90 }} value={list.params.minWpm || ""} onChange={(e) => list.set({ minWpm: e.target.value })} /></label>
         <DateRange label="Joined" list={list} name="joined" />
         <DateRange label="Last sign-in" list={list} name="lastLogin" />
       </FilterBar>
@@ -164,7 +164,7 @@ export function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: ()
   };
   return (
     <Drawer title={u.name} onClose={onClose} wide>
-      <div className="ad-row">
+      <div className="tya-row">
         {u.isBlocked ? <Badge tone="red">blocked</Badge> : <Badge tone="green">active</Badge>}
         {u.emailVerified ? <Badge tone="green">email verified</Badge> : <Badge tone="amber">email not verified</Badge>}
         {u.google && <Badge>Google sign-in</Badge>}
@@ -173,13 +173,13 @@ export function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: ()
         {d.perks.premiumMocks && <Badge tone="blue">Mock pack</Badge>}
         {d.perks.adFree && !d.perks.pro && <Badge tone="blue">Ad-free</Badge>}
       </div>
-      <div className="ad-row">
+      <div className="tya-row">
         <button className="th-btn th-btn-sm th-btn-primary" onClick={() => setGrant(true)}><Gift size={14} /> Give free access</button>
         <button className={`th-btn th-btn-sm ${u.isBlocked ? "" : "th-btn-danger"}`} onClick={block}>{u.isBlocked ? <><CheckCircle2 size={14} /> Unblock</> : <><Ban size={14} /> Block</>}</button>
         <a className="th-btn th-btn-sm th-btn-ghost" href={`mailto:${u.email}`}>Email</a>
       </div>
-      <section className="ad-card ad-card-flat">
-        <dl className="ad-dl">
+      <section className="tya-card tya-card-flat">
+        <dl className="tya-dl">
           <dt>Email</dt><dd>{u.email}</dd>
           <dt>Joined</dt><dd>{fmtDateTime(u.createdAt)}</dd>
           <dt>Last sign-in</dt><dd>{fmtDateTime(u.lastLogin)}</dd>
@@ -188,60 +188,60 @@ export function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: ()
           <dt>Tests</dt><dd>{fmtNum(u.totalTests)} total · {d.tests30} in 30 days</dd>
         </dl>
       </section>
-      <section className="ad-card ad-card-flat ad-stack">
-        <h3 className="ad-card-title">Subscription</h3>
+      <section className="tya-card tya-card-flat tya-stack">
+        <h3 className="tya-card-title">Subscription</h3>
         {sub.provider ? (
           <>
-            <dl className="ad-dl">
+            <dl className="tya-dl">
               <dt>Status</dt><dd><StateBadge s={String(sub.status || "none")} />{sub.cancelAtPeriodEnd ? <> <Badge tone="amber">cancels at period end</Badge></> : null}</dd>
               <dt>Plan</dt><dd>{String(sub.plan)} {sub.interval ? `(${sub.interval})` : ""} {sub.currency ? String(sub.currency).toUpperCase() : ""}</dd>
               <dt>Paid until</dt><dd>{fmtDate(sub.currentPeriodEnd as string)}</dd>
-              <dt>Razorpay id</dt><dd className="ad-mono">{String(sub.razorpaySubscriptionId || "—")}</dd>
+              <dt>Razorpay id</dt><dd className="tya-mono">{String(sub.razorpaySubscriptionId || "—")}</dd>
             </dl>
             {sub.provider === "razorpay" && sub.razorpaySubscriptionId && (
-              <div className="ad-row">
+              <div className="tya-row">
                 <button className="th-btn th-btn-sm" onClick={() => subAction("sync")}><RefreshCw size={14} /> Sync with Razorpay</button>
                 {!sub.cancelAtPeriodEnd && ["active", "trialing", "past_due"].includes(String(sub.status)) && <button className="th-btn th-btn-sm" onClick={() => subAction("cancel_end")}>Cancel at period end</button>}
                 {["active", "trialing", "past_due", "incomplete"].includes(String(sub.status)) && <button className="th-btn th-btn-sm th-btn-danger" onClick={() => subAction("cancel_now")}><XCircle size={14} /> Cancel now</button>}
               </div>
             )}
           </>
-        ) : <p className="ad-muted ad-small">Never subscribed.</p>}
+        ) : <p className="tya-muted tya-small">Never subscribed.</p>}
       </section>
-      <section className="ad-card ad-card-flat">
-        <h3 className="ad-card-title">Free access ({d.grants.length})</h3>
-        {d.grants.length === 0 ? <p className="ad-muted ad-small">None.</p> : (
-          <table className="ad-table"><tbody>{d.grants.map((g) => {
+      <section className="tya-card tya-card-flat">
+        <h3 className="tya-card-title">Free access ({d.grants.length})</h3>
+        {d.grants.length === 0 ? <p className="tya-muted tya-small">None.</p> : (
+          <table className="tya-table"><tbody>{d.grants.map((g) => {
             const st = g.revokedAt ? "revoked" : new Date(g.startsAt) > new Date() ? "scheduled" : g.endsAt && new Date(g.endsAt) <= new Date() ? "expired" : "active";
             return (
               <tr key={g._id}>
-                <td>{g.kind === "pro" ? "Pro" : g.addonKey}<div className="ad-small ad-muted">{g.source}{g.note ? ` · ${g.note}` : ""}</div></td>
-                <td className="ad-small">{fmtDate(g.startsAt)} → {g.endsAt ? fmtDate(g.endsAt) : "lifetime"}</td>
+                <td>{g.kind === "pro" ? "Pro" : g.addonKey}<div className="tya-small tya-muted">{g.source}{g.note ? ` · ${g.note}` : ""}</div></td>
+                <td className="tya-small">{fmtDate(g.startsAt)} → {g.endsAt ? fmtDate(g.endsAt) : "lifetime"}</td>
                 <td><StateBadge s={st} /></td>
-                <td className="ad-right">{(st === "active" || st === "scheduled") && <button className="th-btn th-btn-sm" onClick={() => revoke(g._id)}>Revoke</button>}</td>
+                <td className="tya-right">{(st === "active" || st === "scheduled") && <button className="th-btn th-btn-sm" onClick={() => revoke(g._id)}>Revoke</button>}</td>
               </tr>
             );
           })}</tbody></table>
         )}
       </section>
-      <section className="ad-card ad-card-flat">
-        <h3 className="ad-card-title">Payments ({d.payments.length})</h3>
-        {d.payments.length === 0 ? <p className="ad-muted ad-small">None.</p> : (
-          <table className="ad-table"><tbody>{d.payments.map((p) => (
+      <section className="tya-card tya-card-flat">
+        <h3 className="tya-card-title">Payments ({d.payments.length})</h3>
+        {d.payments.length === 0 ? <p className="tya-muted tya-small">None.</p> : (
+          <table className="tya-table"><tbody>{d.payments.map((p) => (
             <tr key={p._id}>
               <td>{p.type === "addon" ? `Add-on: ${p.addonKey}` : "Subscription"}</td>
-              <td className="ad-right">{fmtMoney(p.amount, p.currency)}{p.amountRefunded ? <div className="ad-small ad-muted">refunded {fmtMoney(p.amountRefunded, p.currency)}</div> : null}</td>
+              <td className="tya-right">{fmtMoney(p.amount, p.currency)}{p.amountRefunded ? <div className="tya-small tya-muted">refunded {fmtMoney(p.amountRefunded, p.currency)}</div> : null}</td>
               <td><StateBadge s={p.status} /></td>
-              <td className="ad-small ad-right">{fmtDate(p.paidAt || p.createdAt)}</td>
+              <td className="tya-small tya-right">{fmtDate(p.paidAt || p.createdAt)}</td>
             </tr>
           ))}</tbody></table>
         )}
-        <p className="ad-small ad-muted">Refunds: Payments page → click the payment.</p>
+        <p className="tya-small tya-muted">Refunds: Payments page → click the payment.</p>
       </section>
-      <section className="ad-card ad-card-flat">
-        <h3 className="ad-card-title">Codes used ({d.codes.length})</h3>
-        {d.codes.length === 0 ? <p className="ad-muted ad-small">None.</p> : (
-          <table className="ad-table"><tbody>{d.codes.map((c) => <tr key={c._id}><td className="ad-mono">{c.code}</td><td>{c.kind}</td><td><StateBadge s={c.status} /></td><td className="ad-small ad-right">{fmtDate(c.createdAt)}</td></tr>)}</tbody></table>
+      <section className="tya-card tya-card-flat">
+        <h3 className="tya-card-title">Codes used ({d.codes.length})</h3>
+        {d.codes.length === 0 ? <p className="tya-muted tya-small">None.</p> : (
+          <table className="tya-table"><tbody>{d.codes.map((c) => <tr key={c._id}><td className="tya-mono">{c.code}</td><td>{c.kind}</td><td><StateBadge s={c.status} /></td><td className="tya-small tya-right">{fmtDate(c.createdAt)}</td></tr>)}</tbody></table>
         )}
       </section>
       {grant && <GrantModal userIds={[id]} label={`${u.name} <${u.email}>`} onClose={() => setGrant(false)} onDone={changed} />}
@@ -264,11 +264,11 @@ export function GrantsPage() {
     if (r.ok) { toast("Revoked"); list.reload(); } else if (r.data.message) toast(r.data.message, "error");
   };
   const cols: Column<GrantRow>[] = [
-    { key: "user", label: "Member", render: (g) => <button className="th-btn-link" onClick={(e) => { e.stopPropagation(); setOpen(g.user); }} style={{ background: "none", border: 0, padding: 0, color: "var(--th-indigo)", cursor: "pointer", textAlign: "left" }}><strong>{g.userName || "—"}</strong><div className="ad-small">{g.userEmail}</div></button> },
+    { key: "user", label: "Member", render: (g) => <button className="th-btn-link" onClick={(e) => { e.stopPropagation(); setOpen(g.user); }} style={{ background: "none", border: 0, padding: 0, color: "var(--th-indigo)", cursor: "pointer", textAlign: "left" }}><strong>{g.userName || "—"}</strong><div className="tya-small">{g.userEmail}</div></button> },
     { key: "what", label: "What", render: (g) => (g.kind === "pro" ? <Badge tone="blue">Pro</Badge> : <Badge>{addons.find((a) => a.key === g.addonKey)?.name || g.addonKey}</Badge>) },
-    { key: "src", label: "How", render: (g) => <span className="ad-small">{g.source}{g.note ? <div className="ad-muted">{g.note}</div> : null}</span> },
-    { key: "start", label: "From", sort: "startsAt", render: (g) => <span className="ad-small">{fmtDate(g.startsAt)}</span> },
-    { key: "end", label: "Until", sort: "endsAt", render: (g) => <span className="ad-small">{g.endsAt ? fmtDate(g.endsAt) : "lifetime"}</span> },
+    { key: "src", label: "How", render: (g) => <span className="tya-small">{g.source}{g.note ? <div className="tya-muted">{g.note}</div> : null}</span> },
+    { key: "start", label: "From", sort: "startsAt", render: (g) => <span className="tya-small">{fmtDate(g.startsAt)}</span> },
+    { key: "end", label: "Until", sort: "endsAt", render: (g) => <span className="tya-small">{g.endsAt ? fmtDate(g.endsAt) : "lifetime"}</span> },
     { key: "state", label: "State", render: (g) => <StateBadge s={g.state} /> },
     { key: "act", label: "", align: "right", render: (g) => (g.state === "active" || g.state === "scheduled" ? <button className="th-btn th-btn-sm" onClick={(e) => { e.stopPropagation(); revoke(g); }}>Revoke</button> : null) },
   ];

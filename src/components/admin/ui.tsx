@@ -64,7 +64,7 @@ export function useLoad<T>(url: string | null, deps: unknown[] = []) {
 export function ErrorNote({ error, retry }: { error: string; retry?: () => void }) {
   if (!error) return null;
   return (
-    <div className="ad-note ad-danger ad-row" role="alert" style={{ justifyContent: "space-between" }}>
+    <div className="tya-note tya-danger tya-row" role="alert" style={{ justifyContent: "space-between" }}>
       <span><strong>Couldn&apos;t load this.</strong> {error}</span>
       {retry && <button className="th-btn th-btn-sm" onClick={retry}>Try again</button>}
     </div>
@@ -72,7 +72,7 @@ export function ErrorNote({ error, retry }: { error: string; retry?: () => void 
 }
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
-  return <div className="ad-empty" role="status"><div className="th-spinner" /><div className="ad-small" style={{ marginTop: "0.5rem" }}>{label}</div></div>;
+  return <div className="tya-empty" role="status"><div className="th-spinner" /><div className="tya-small" style={{ marginTop: "0.5rem" }}>{label}</div></div>;
 }
 
 // ── list state: filters, sort and page for one admin table ──────────────────────────────────────────────
@@ -163,32 +163,32 @@ export function DataTable<T extends { _id: string }>({
     onSelect?.(s);
   };
   return (
-    <div className="ad-table-card">
+    <div className="tya-table-card">
       {toolbar}
       {selectable && selected && selected.size > 0 && (
-        <div className="ad-bulkbar">
+        <div className="tya-bulkbar">
           <span>{selected.size} selected</span>
           {bulk}
           <button className="th-btn th-btn-sm th-btn-ghost" onClick={() => onSelect?.(new Set())}>Clear</button>
         </div>
       )}
-      <div className={`ad-table-scroll ${list.loading ? "ad-loading" : ""}`}>
-        <table className="ad-table">
+      <div className={`tya-table-scroll ${list.loading ? "tya-loading" : ""}`}>
+        <table className="tya-table">
           <thead>
             <tr>
-              {selectable && <th className="ad-check"><input type="checkbox" aria-label="Select all on this page" checked={!!allOn} onChange={toggleAll} /></th>}
+              {selectable && <th className="tya-check"><input type="checkbox" aria-label="Select all on this page" checked={!!allOn} onChange={toggleAll} /></th>}
               {columns.map((c) => {
                 const on = c.sort && list.params.sort === c.sort;
                 return (
                   <th
                     key={c.key}
-                    className={`${c.sort ? "ad-sortable" : ""} ${on ? "ad-sort-on" : ""} ${c.align === "right" ? "ad-right" : ""}`}
+                    className={`${c.sort ? "tya-sortable" : ""} ${on ? "tya-sort-on" : ""} ${c.align === "right" ? "tya-right" : ""}`}
                     onClick={c.sort ? () => list.sortBy(c.sort!) : undefined}
                     aria-sort={on ? (list.params.dir === "asc" ? "ascending" : "descending") : undefined}
                     scope="col"
                   >
                     {c.label}
-                    {c.sort && <span className="ad-sort-ind" aria-hidden="true">{on ? (list.params.dir === "asc" ? "▲" : "▼") : "↕"}</span>}
+                    {c.sort && <span className="tya-sort-ind" aria-hidden="true">{on ? (list.params.dir === "asc" ? "▲" : "▼") : "↕"}</span>}
                   </th>
                 );
               })}
@@ -196,20 +196,20 @@ export function DataTable<T extends { _id: string }>({
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r._id} aria-selected={selected?.has(r._id) || undefined} className={onRow ? "ad-row-click" : undefined} onClick={onRow ? () => onRow(r) : undefined}>
+              <tr key={r._id} aria-selected={selected?.has(r._id) || undefined} className={onRow ? "tya-row-click" : undefined} onClick={onRow ? () => onRow(r) : undefined}>
                 {selectable && (
-                  <td className="ad-check" onClick={(e) => e.stopPropagation()}>
+                  <td className="tya-check" onClick={(e) => e.stopPropagation()}>
                     <input type="checkbox" aria-label="Select row" checked={!!selected?.has(r._id)} onChange={() => toggle(r._id)} />
                   </td>
                 )}
-                {columns.map((c) => <td key={c.key} className={c.align === "right" ? "ad-right" : undefined}>{c.render(r)}</td>)}
+                {columns.map((c) => <td key={c.key} className={c.align === "right" ? "tya-right" : undefined}>{c.render(r)}</td>)}
               </tr>
             ))}
           </tbody>
         </table>
         {list.error && <div style={{ padding: "0.75rem" }}><ErrorNote error={list.error} retry={list.reload} /></div>}
-        {!list.loading && !list.error && rows.length === 0 && <div className="ad-empty">{empty}</div>}
-        {list.loading && !list.data && <div className="ad-empty"><div className="th-spinner" /></div>}
+        {!list.loading && !list.error && rows.length === 0 && <div className="tya-empty">{empty}</div>}
+        {list.loading && !list.data && <div className="tya-empty"><div className="th-spinner" /></div>}
       </div>
       <Pager list={list} />
     </div>
@@ -233,23 +233,23 @@ export function Pager({ list }: { list: { data: ListResult<unknown> | null; set:
   add(pages);
   const go = (n: number) => list.set({ page: String(Math.min(Math.max(1, n), pages)) });
   return (
-    <div className="ad-pager">
+    <div className="tya-pager">
       <span>Showing <strong>{fmtNum(from)}–{fmtNum(to)}</strong> of <strong>{fmtNum(total)}</strong></span>
-      <nav className="ad-pager-pages" aria-label="Pages">
-        <button className="ad-pg" onClick={() => go(1)} disabled={page <= 1} aria-label="First page"><ChevronsLeft size={15} /></button>
-        <button className="ad-pg" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page"><ChevronLeft size={15} /></button>
-        {nums.map((n, i) => n === "…" ? <span key={`g${i}`} className="ad-muted">…</span> : (
-          <button key={n} className="ad-pg" aria-current={n === page ? "page" : undefined} onClick={() => go(n)}>{n}</button>
+      <nav className="tya-pager-pages" aria-label="Pages">
+        <button className="tya-pg" onClick={() => go(1)} disabled={page <= 1} aria-label="First page"><ChevronsLeft size={15} /></button>
+        <button className="tya-pg" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page"><ChevronLeft size={15} /></button>
+        {nums.map((n, i) => n === "…" ? <span key={`g${i}`} className="tya-muted">…</span> : (
+          <button key={n} className="tya-pg" aria-current={n === page ? "page" : undefined} onClick={() => go(n)}>{n}</button>
         ))}
-        <button className="ad-pg" onClick={() => go(page + 1)} disabled={page >= pages} aria-label="Next page"><ChevronRight size={15} /></button>
-        <button className="ad-pg" onClick={() => go(pages)} disabled={page >= pages} aria-label="Last page"><ChevronsRight size={15} /></button>
+        <button className="tya-pg" onClick={() => go(page + 1)} disabled={page >= pages} aria-label="Next page"><ChevronRight size={15} /></button>
+        <button className="tya-pg" onClick={() => go(pages)} disabled={page >= pages} aria-label="Last page"><ChevronsRight size={15} /></button>
       </nav>
-      <div className="ad-pager-tools">
-        <form onSubmit={(e) => { e.preventDefault(); const n = Number(jump); if (n) go(n); setJump(""); }} className="ad-row">
-          <label className="ad-small" htmlFor="ad-jump">Go to</label>
-          <input id="ad-jump" type="number" min={1} max={pages} value={jump} placeholder={`${page}/${pages}`} onChange={(e) => setJump(e.target.value)} />
+      <div className="tya-pager-tools">
+        <form onSubmit={(e) => { e.preventDefault(); const n = Number(jump); if (n) go(n); setJump(""); }} className="tya-row">
+          <label className="tya-small" htmlFor="tya-jump">Go to</label>
+          <input id="tya-jump" type="number" min={1} max={pages} value={jump} placeholder={`${page}/${pages}`} onChange={(e) => setJump(e.target.value)} />
         </form>
-        <label className="ad-row ad-small">
+        <label className="tya-row tya-small">
           Per page
           <select value={limit} onChange={(e) => list.set({ limit: e.target.value })}>{[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}</select>
         </label>
@@ -269,23 +269,23 @@ export function FilterBar({ list, children, search = "Search…", exportHref }: 
   const [open, setOpen] = useState(filtersOn > 0);
   const show = open || filtersOn > 0;
   return (
-    <div className="ad-filters" role="search">
-      <div className="ad-filters-top">
+    <div className="tya-filters" role="search">
+      <div className="tya-filters-top">
         {search !== false && (
-          <label className="ad-searchbox">
+          <label className="tya-searchbox">
             <Search size={16} aria-hidden="true" />
             <input type="search" aria-label="Search" placeholder={search} value={list.params.q || ""} onChange={(e) => list.set({ q: e.target.value })} />
           </label>
         )}
         {children && (
-          <button className="th-btn th-btn-sm ad-filter-toggle" aria-expanded={show} onClick={() => setOpen(!show)}>
-            <SlidersHorizontal size={14} /> Filters{filtersOn > 0 && <span className="ad-filter-count">{filtersOn}</span>}
+          <button className="th-btn th-btn-sm tya-filter-toggle" aria-expanded={show} onClick={() => setOpen(!show)}>
+            <SlidersHorizontal size={14} /> Filters{filtersOn > 0 && <span className="tya-filter-count">{filtersOn}</span>}
           </button>
         )}
         {list.activeFilters > 0 && <button className="th-btn th-btn-sm th-btn-ghost" onClick={() => { list.reset(); setOpen(false); }}><RotateCcw size={14} /> Reset</button>}
         {exportHref && <a className="th-btn th-btn-sm" href={exportHref}><Download size={14} /> CSV</a>}
       </div>
-      {children && show && <div className="ad-filters-more">{children}</div>}
+      {children && show && <div className="tya-filters-more">{children}</div>}
     </div>
   );
 }
@@ -293,16 +293,16 @@ export function FilterBar({ list, children, search = "Search…", exportHref }: 
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
 export function Person({ name, sub }: { name: string; sub?: string }) {
   return (
-    <span className="ad-person">
-      <span className="ad-avatar" aria-hidden="true">{initials(name)}</span>
-      <span><strong>{name}</strong>{sub && <div className="ad-small ad-muted" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</div>}</span>
+    <span className="tya-person">
+      <span className="tya-avatar" aria-hidden="true">{initials(name)}</span>
+      <span><strong>{name}</strong>{sub && <div className="tya-small tya-muted" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</div>}</span>
     </span>
   );
 }
 
 export function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
-    <label className="ad-field">
+    <label className="tya-field">
       {label}
       <select value={value} onChange={(e) => onChange(e.target.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
     </label>
@@ -312,8 +312,8 @@ export function Select({ label, value, onChange, options }: { label: string; val
 export function DateRange({ label, list, name }: { label: string; list: { params: Record<string, string>; set: (p: Record<string, string>) => void }; name: string }) {
   return (
     <>
-      <label className="ad-field">{label} from<input type="date" value={list.params[`${name}From`] || ""} onChange={(e) => list.set({ [`${name}From`]: e.target.value })} /></label>
-      <label className="ad-field">to<input type="date" value={list.params[`${name}To`] || ""} onChange={(e) => list.set({ [`${name}To`]: e.target.value })} /></label>
+      <label className="tya-field">{label} from<input type="date" value={list.params[`${name}From`] || ""} onChange={(e) => list.set({ [`${name}From`]: e.target.value })} /></label>
+      <label className="tya-field">to<input type="date" value={list.params[`${name}To`] || ""} onChange={(e) => list.set({ [`${name}To`]: e.target.value })} /></label>
     </>
   );
 }
@@ -321,25 +321,25 @@ export function DateRange({ label, list, name }: { label: string; list: { params
 // ── layout bits ───────────────────────────────────────────────────────────────────────────────────────
 export function PageHeader({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {
   return (
-    <header className="ad-topbar">
+    <header className="tya-topbar">
       <div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>
-      {actions && <div className="ad-actions">{actions}</div>}
+      {actions && <div className="tya-actions">{actions}</div>}
     </header>
   );
 }
 
 export function Kpi({ label, value, sub, icon, tone }: { label: string; value: ReactNode; sub?: ReactNode; icon?: ReactNode; tone?: "green" | "amber" | "red" }) {
   return (
-    <div className={`ad-kpi ${tone ? `ad-tone-${tone}` : ""}`}>
-      <div className="ad-kpi-top"><span>{label}</span>{icon && <span className="ad-kpi-icon" aria-hidden="true">{icon}</span>}</div>
-      <div className="ad-kpi-val">{value}</div>
-      {sub && <div className="ad-kpi-sub">{sub}</div>}
+    <div className={`tya-kpi ${tone ? `tya-tone-${tone}` : ""}`}>
+      <div className="tya-kpi-top"><span>{label}</span>{icon && <span className="tya-kpi-icon" aria-hidden="true">{icon}</span>}</div>
+      <div className="tya-kpi-val">{value}</div>
+      {sub && <div className="tya-kpi-sub">{sub}</div>}
     </div>
   );
 }
 
 export function Badge({ tone, children }: { tone?: "green" | "red" | "amber" | "blue"; children: ReactNode }) {
-  return <span className={`ad-badge ${tone ? `ad-badge-${tone}` : ""}`}>{children}</span>;
+  return <span className={`tya-badge ${tone ? `tya-badge-${tone}` : ""}`}>{children}</span>;
 }
 
 export const STATE_TONE: Record<string, "green" | "red" | "amber" | "blue" | undefined> = {
@@ -357,9 +357,9 @@ export function Drawer({ title, onClose, children, wide }: { title: ReactNode; o
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   return (
-    <div className="ad-overlay" onClick={onClose} role="presentation">
-      <aside className="ad-drawer" style={wide ? { width: "min(820px, 100%)" } : undefined} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <div className="ad-panel-head"><h2>{title}</h2><button className="th-icon-btn" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
+    <div className="tya-overlay" onClick={onClose} role="presentation">
+      <aside className="tya-drawer" style={wide ? { width: "min(820px, 100%)" } : undefined} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <div className="tya-panel-head"><h2>{title}</h2><button className="th-icon-btn" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
         {children}
       </aside>
     </div>
@@ -373,9 +373,9 @@ export function Modal({ title, onClose, children, wide }: { title: ReactNode; on
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   return (
-    <div className="ad-overlay ad-overlay-center" onClick={onClose} role="presentation">
-      <div className={`ad-modal ${wide ? "ad-modal-wide" : ""}`} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <div className="ad-panel-head"><h2>{title}</h2><button className="th-icon-btn" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
+    <div className="tya-overlay tya-overlay-center" onClick={onClose} role="presentation">
+      <div className={`tya-modal ${wide ? "tya-modal-wide" : ""}`} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <div className="tya-panel-head"><h2>{title}</h2><button className="th-icon-btn" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
         {children}
       </div>
     </div>
@@ -385,10 +385,10 @@ export function Modal({ title, onClose, children, wide }: { title: ReactNode; on
 /** Chip row that doubles as a filter (e.g. status with counts). */
 export function Chips({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: [string, string, number?][] }) {
   return (
-    <div className="ad-filter-chips" role="group">
+    <div className="tya-filter-chips" role="group">
       {options.map(([v, l, n]) => (
-        <button key={v || "all"} className="ad-chip" aria-pressed={value === v} onClick={() => onChange(v)}>
-          {l}{n !== undefined && <span className="ad-chip-n">{n}</span>}
+        <button key={v || "all"} className="tya-chip" aria-pressed={value === v} onClick={() => onChange(v)}>
+          {l}{n !== undefined && <span className="tya-chip-n">{n}</span>}
         </button>
       ))}
     </div>
@@ -398,13 +398,13 @@ export function Chips({ value, onChange, options }: { value: string; onChange: (
 /** Small bar chart (no library). */
 export function Bars({ points, format }: { points: { label: string; value: number }[]; format?: (v: number) => string }) {
   const max = Math.max(1, ...points.map((p) => p.value));
-  if (!points.length) return <p className="ad-muted ad-small">No data yet.</p>;
+  if (!points.length || points.every((p) => !p.value)) return <p className="tya-muted tya-small">No data yet.</p>;
   return (
     <>
-      <div className="ad-bars" role="img" aria-label="Bar chart">
-        {points.map((p) => <div key={p.label} className="ad-bar" style={{ height: `${Math.max(3, (p.value / max) * 100)}%` }} title={`${p.label}: ${format ? format(p.value) : p.value}`} />)}
+      <div className="tya-bars" role="img" aria-label="Bar chart">
+        {points.map((p) => <div key={p.label} className="tya-bar" style={{ height: `${Math.max(3, (p.value / max) * 100)}%` }} title={`${p.label}: ${format ? format(p.value) : p.value}`} />)}
       </div>
-      <div className="ad-bars-axis"><span>{points[0]?.label}</span><span>{points[points.length - 1]?.label}</span></div>
+      <div className="tya-bars-axis"><span>{points[0]?.label}</span><span>{points[points.length - 1]?.label}</span></div>
     </>
   );
 }

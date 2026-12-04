@@ -108,40 +108,40 @@ export function AdminDashboard() {
   return (
     <div className="th-admin">
       <aside className="th-admin-side" data-open={menu} aria-label="Admin navigation">
-        <div className="th-admin-brand"><span className="ad-logo" aria-hidden="true">{siteConfig.name[0]}</span><span>{siteConfig.name}<small>Admin panel</small></span></div>
+        <div className="th-admin-brand"><span className="tya-logo" aria-hidden="true">{siteConfig.name[0]}</span><span>{siteConfig.name}<small>Admin panel</small></span></div>
         {groups.map((g) => {
           const items = me.mfa ? g.items : g.items.filter((i) => i.id === "security");
           if (!items.length) return null;
           return (
-            <nav key={g.label || "main"} className="ad-nav-group" aria-label={g.label || "Main"}>
-              {g.label && <div className="ad-nav-label">{g.label}</div>}
+            <nav key={g.label || "main"} className="tya-nav-group" aria-label={g.label || "Main"}>
+              {g.label && <div className="tya-nav-label">{g.label}</div>}
               {items.map((i) => (
                 <button key={i.id} className="th-admin-link" aria-current={current === i.id ? "page" : undefined} onClick={() => go(i.id)}>
                   <i.icon size={17} /> <span>{i.label}</span>
-                  {i.id === "enquiries" && newEnquiries > 0 && <span className="ad-count">{newEnquiries}</span>}
+                  {i.id === "enquiries" && newEnquiries > 0 && <span className="tya-count">{newEnquiries}</span>}
                 </button>
               ))}
             </nav>
           );
         })}
         <div className="th-admin-me">
-          <span className="ad-avatar" aria-hidden="true">{initials}</span>
-          <span className="ad-me-text"><strong>{me.name}</strong><br /><span className="ad-muted">{me.email}</span></span>
+          <span className="tya-avatar" aria-hidden="true">{initials}</span>
+          <span className="tya-me-text"><strong>{me.name}</strong><br /><span className="tya-muted">{me.email}</span></span>
           <button className="th-icon-btn" aria-label="Sign out" title="Sign out" onClick={async () => { await api("/api/admin/auth/logout", { method: "POST" }); router.push("/admin/login"); }}><LogOut size={17} /></button>
         </div>
       </aside>
-      {menu && <div className="ad-overlay" style={{ zIndex: 65 }} onClick={() => setMenu(false)} role="presentation" />}
+      {menu && <div className="tya-overlay" style={{ zIndex: 65 }} onClick={() => setMenu(false)} role="presentation" />}
       <main className="th-admin-main">
-        <div className="ad-appbar">
-          <button className="th-btn th-btn-sm ad-menu-btn" onClick={() => setMenu(true)} aria-label="Open menu"><Menu size={16} /></button>
-          <div className="ad-crumbs">{crumb.group && <><span>{crumb.group}</span><span aria-hidden="true">/</span></>}<strong>{crumb.label}</strong></div>
-          <div className="ad-appbar-right">
-            <span className="ad-row ad-small ad-muted" title={host}><span className="ad-status-dot" aria-hidden="true" />{host.startsWith("staging.") ? "Staging" : host.includes("localhost") ? "Local" : "Live site"}</span>
+        <div className="tya-appbar">
+          <button className="th-btn th-btn-sm tya-menu-btn" onClick={() => setMenu(true)} aria-label="Open menu"><Menu size={16} /></button>
+          <div className="tya-crumbs">{crumb.group && <><span>{crumb.group}</span><span aria-hidden="true">/</span></>}<strong>{crumb.label}</strong></div>
+          <div className="tya-appbar-right">
+            <span className="tya-row tya-small tya-muted" title={host}><span className="tya-status-dot" aria-hidden="true" />{host.startsWith("staging.") ? "Staging" : host.includes("localhost") ? "Local" : "Live site"}</span>
             <a className="th-btn th-btn-sm th-btn-ghost" href="/" target="_blank" rel="noopener">Open site</a>
           </div>
         </div>
-        {!me.mfa && <div className="ad-note ad-danger">Two-factor authentication is required. Set it up below — the rest of the panel unlocks as soon as it is on.</div>}
-        {current === "overview" && <OverviewPage go={go} />}
+        {!me.mfa && <div className="tya-note tya-danger">Two-factor authentication is required. Set it up below — the rest of the panel unlocks as soon as it is on.</div>}
+        {current === "overview" && <OverviewPage go={go} name={me.name} />}
         {current === "users" && <UsersPage />}
         {current === "grants" && <GrantsPage />}
         {current === "admins" && <AdminsPage />}

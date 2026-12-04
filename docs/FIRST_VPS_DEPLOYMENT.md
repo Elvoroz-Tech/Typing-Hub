@@ -176,7 +176,11 @@ partly masked. Variable *names*, IP addresses, file names and command output wit
 - Owner: Subscriptions, Admins and other pages empty; Members 0 entries; "Give free access" did nothing visible. The
   panel hid failed requests (blank / endless spinner). v2.8.1 shows every error on screen; cause on the server to be read
   from those messages and `app typingyatra logs app`.
-- Result: _v2.8.1 pending._
+- v2.8.1 applied → `deployed d3f3243 v2.8.1`, healthy. Owner: buttons that open dialogs (Create codes, Give free
+  access, Add event…) still did nothing; no browser or server errors; overview looked old.
+- **Cause:** ad blockers hide elements with classes starting `ad-`, which every admin class used. Not a server problem.
+  v2.8.2 renames them to `tya-` (guard test added) and redesigns the overview. Rule recorded in doc 16.
+- Result: _v2.8.2 pending._
 
 ### Step 9 — Staging tests (the list; tick and note results)
 Admin panel
