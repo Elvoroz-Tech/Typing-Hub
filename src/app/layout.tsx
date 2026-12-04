@@ -22,11 +22,14 @@ import "@/styles/hands.css";
 import "@/styles/ads.css";
 import "@/styles/pages.css";
 import "@/styles/games.css";
+import "@/styles/viz.css"; // v2.9.3: charts, results dashboard, certificates, game summary (was never loaded)
+import "@/styles/focus.css"; // v2.9.3: full-screen (OTG) mode, typing focus (was never loaded)
 import "@/styles/admin.css";
 import "@/styles/plans.css";
 import "@/styles/a11y.css";
 import "@/styles/features.css";
 import "@/styles/brand.css";
+import "@/styles/responsive.css"; // v2.9.3: responsive safety layer — must stay LAST (was never loaded)
 import { siteConfig, absoluteUrl } from "@/config/site";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { themeScript } from "@/lib/client/theme";

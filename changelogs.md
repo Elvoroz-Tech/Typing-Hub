@@ -2,6 +2,19 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-04 — v2.9.3: three stylesheets were never loaded (member pages lost their styles)
+
+Owner: the homepage Full screen / Exit / + / − buttons and many other buttons on member pages have no styles.
+- **Cause:** `src/styles/focus.css`, `viz.css` and `responsive.css` exist but were **never imported** by
+  `src/app/layout.tsx` — not in the code received at the start of this deployment either (base copy, v2.6.2 and every
+  later version checked). So these had no styles at all: full-screen (OTG) mode and its buttons, typing focus mode,
+  every chart and the results / analytics dashboards, certificate view and My certificates, game summary, the modern
+  switch, and the phone/tablet safety layer (doc 17 says it is "loaded last").
+- **Fix:** all three imported (viz and focus after games.css, responsive.css last).
+- **Guard:** `tests/styles-loaded.test.ts` fails if any file in `src/styles` is not imported, or responsive.css is not last.
+- Checked in headless Chrome: full-screen button and the OTG bar (−, size, +, Exit) styled; no element wider than the
+  screen on 9 main pages at 390 px and 1366 px (only the exam filter chips, which scroll sideways by design).
+
 ## 2026-12-04 — v2.9.2: admin Subscriptions page redesigned
 
 Owner meant the ADMIN Subscriptions page ("make that page too good in looking"); the member Plans page redesign

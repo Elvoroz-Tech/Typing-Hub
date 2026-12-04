@@ -195,7 +195,10 @@ partly masked. Variable *names*, IP addresses, file names and command output wit
   codes created paused. "Ready to sell in India: yes"; only the webhook secret left (R7).
 - Owner: the Plans page looked broken / old → v2.9.1 redesign of `/user/subscription` (owner asked for it).
 - v2.9.1 applied (owner). Owner meant the ADMIN Subscriptions page → v2.9.2 redesign of it (member redesign kept).
-- Result: v2.9.0 and v2.9.1 done; _v2.9.2 pending._
+- Result: v2.9.0 and v2.9.1 done; v2.9.2 delivered.
+- Owner: member-page buttons (homepage Full screen, Exit, + / −, …) had no styles. Cause: focus.css, viz.css and
+  responsive.css were never imported (already so in the original code). v2.9.3 imports them + guard test.
+- Result: _v2.9.3 pending._
 
 ### Step 9 — Staging tests (the list; tick and note results)
 Admin panel
