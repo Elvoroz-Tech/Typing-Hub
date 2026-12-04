@@ -2,6 +2,61 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-04 — v2.6.2: VPS fixes found in the pre-deployment review
+
+Review of v2.6.1 against the owner's Vercel settings before the first VPS start. Deployment and security only; no
+feature changes.
+- **Fix: Google Analytics was blocked by the Content-Security-Policy.** Doc 33 said the CSP allowed Google's hosts, but
+  `next.config.ts` did not list them, so browsers refused gtag.js (very likely on the live Vercel site too). The CSP
+  now adds `www.googletagmanager.com` (script) and `*.google-analytics.com`, `*.analytics.google.com`,
+  `*.googletagmanager.com` (connect, img) — only when `NEXT_PUBLIC_GOOGLE_TAG_ID` is a valid `G-/GT-/AW-/DC-` ID.
+- **Fix: AI would have been hidden on the VPS.** The browser's AI switch was decided at build time from the API key,
+  which a Docker build never sees (secrets are runtime-only). New `NEXT_PUBLIC_AI_AVAILABLE` (`1`/`0`) in `.env` decides
+  on Docker; Vercel still detects it from the key. `AI_MODE` and `PAYMENT_PROVIDER` are now Docker build args too
+  (`next.config.ts` reads them).
+- **Fix: three `NEXT_PUBLIC_*` values never reached the Docker build** (`NEXT_PUBLIC_APP_DESCRIPTION`,
+  `NEXT_PUBLIC_APP_TAGLINE`, `NEXT_PUBLIC_AI_AVAILABLE`): added to `Dockerfile` ARGs and `docker-compose.yml` build args.
+- **`.env.example` rewritten to match the code:** added `CERT_SIGNING_SECRET`, `INDEXNOW_KEY`, `ROBOTS_BLOCK_AI_TRAINING`,
+  `TWILIO_EMAIL_API_KEY/SECRET`, `EMAIL_FROM_NAME`, `CONTACT_EMAIL`, `NEXT_PUBLIC_GOOGLE_TAG_ID`, the description/tagline,
+  every `AI_*` abuse-guard limit; removed SendGrid/SMTP (the code only supports `twilio` and `console`); default name
+  "Typing Yatra"; markers `[auto]` / `[GO-LIVE]` / `[build]` say what to generate, what to copy from Vercel and what
+  needs a rebuild.
+- **Hardening:** `app` and `scheduler` containers drop every Linux capability (`cap_drop: ALL`). The scheduler no longer
+  runs `apk add curl` at every start (BusyBox `wget`, logs "cleanup call OK"/"failed", warns when `CRON_SECRET` is
+  empty). `backup-once.sh` and `restore.sh` pass the database link through a private config file instead of `--uri=`
+  (visible in `ps` on the host) — same method as Proofrix. The first-admin and restore instructions use hidden
+  `read -s` prompts so keys and passwords never land in the shell history.
+- **New `tests/deploy-config.test.ts`** (6 tests): every `NEXT_PUBLIC_*` the code reads is a Dockerfile ARG, a compose
+  build arg and in `.env.example`; every `env.ts` variable is documented; no secret is a build arg; capabilities
+  dropped; no `--uri=` in backup scripts; CSP/AI switch behaviour. All six fail on v2.6.1.
+- Docs: 15 (rewritten for the decisions: staging database `TypingYatra_staging`, Cloudflare zone steps, build-time
+  values, SEO checklist, Proofrix lessons, go-live secrets incl. `CERT_SIGNING_SECRET`, rollback, safe restore), new
+  `FIRST_VPS_DEPLOYMENT.md` (deployment log with decisions and the **open reminders after go-live**: remove Atlas
+  `0.0.0.0/0`, move to a separate MongoDB account, private repo, retire Vercel), `SHARED_SERVER.md` (current copy from
+  Proofrix), 03 (first admin), 04, 05, 21, `FILE_DELIVERY.md` (VPS update commands), docs index, CLAUDE.md/AGENTS.md.
+
+## 2026-12-03 — v2.6.1: ready for the shared OVH VPS (no port clashes)
+
+Typing Yatra moves from Vercel to the OVH VPS it shares with Proofrix, Caldoria and Market AI Pro, so ads and paid
+plans can be switched on. Deployment only; no app code changed.
+- **Fixed Compose project name** `typingyatra` (`docker-compose.yml`): containers, networks and volumes never collide with
+  the other projects, whatever the folder is called.
+- **No port clashes:** the Docker stack on a PC now uses host port **3200** (`WEB_PORT`, still 127.0.0.1 only) instead of
+  3000, which Caldoria and Market AI Pro use. `npm run dev` is unchanged (3000).
+- **New `docker-compose.vps.yml`** for the shared server: no host ports at all, the app joins the shared `edge` network as
+  `typingyatra-web` (Proofrix's Caddy is the only front door), and this project's own Caddy can never start there.
+- **New scripts:** `stack:vps:up` (creates `edge` if missing), `stack:vps:pull`, `stack:vps:down`, `stack:vps:ps`,
+  `stack:vps:logs`, `stack:vps:config`, `stack:vps:backup-now`.
+- Every service now has a memory limit (`TY_APP_MEM`, `TY_BACKUP_MEM`), a process limit, log rotation (20 MB × 5) and
+  `no-new-privileges`; the app gets a writable tmpfs for `.next/cache` (read-only image).
+- **Fix:** `NEXT_PUBLIC_CF_BEACON_TOKEN` was not passed to the Docker build (`docker-compose.yml` + `Dockerfile` build
+  arg), so Cloudflare Web Analytics would have been missing on the VPS.
+- `.env.example`: `WEB_PORT`, `TRUSTED_PROXY_HOPS`, `TRUST_CLOUDFLARE` (both were read by the code but undocumented),
+  `TY_APP_MEM`, `TY_BACKUP_MEM`.
+- Docs: 15 (rewritten: shared VPS, staging on `staging.typingyatra.online` → moving the live domain from Vercel, which
+  secrets must be copied from Vercel), new `SHARED_SERVER.md` (same file in all four projects), 04, docs index, README,
+  CLAUDE.md/AGENTS.md rule 5.
+
 ## 2026-12-01 — v2.3.2: Cloudflare Web Analytics restored
 
 - Cloudflare Web Analytics showed 0 visits: the domain isn't proxied through Cloudflare (grey cloud), so Cloudflare can't inject its beacon, and the Next.js code had no snippet. Added `CloudflareAnalytics` (`src/components/analytics/`) loading the beacon with `NEXT_PUBLIC_CF_BEACON_TOKEN` (`spa: true` so client-side navigations count).

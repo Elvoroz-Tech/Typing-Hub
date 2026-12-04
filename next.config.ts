@@ -16,15 +16,26 @@ const paidPlans =
  *   frame-ancestors 'none', form-action 'self', and React's escaping.
  * - Stripe hosts are only allowed when paid plans are enabled AND PAYMENT_PROVIDER=stripe.
  * - Cloudflare Web Analytics hosts are only allowed when NEXT_PUBLIC_CF_BEACON_TOKEN is set.
+ * - Google tag hosts are only allowed when NEXT_PUBLIC_GOOGLE_TAG_ID is a valid G-/GT-/AW-/DC- ID.
  */
 const cfAnalytics = Boolean(process.env.NEXT_PUBLIC_CF_BEACON_TOKEN?.trim());
+/**
+ * Google tag (GA4, doc 33): its hosts are allowed only when NEXT_PUBLIC_GOOGLE_TAG_ID is a valid ID — the same
+ * test as src/lib/client/analytics.ts, so the CSP and the script loader always agree.
+ */
+const googleTag = /^(G|GT|AW|DC)-[A-Z0-9-]{4,}$/i.test((process.env.NEXT_PUBLIC_GOOGLE_TAG_ID || "").trim());
+const gaScript = googleTag ? " https://www.googletagmanager.com" : "";
+const gaConnect = googleTag
+  ? " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com"
+  : "";
+const gaImg = googleTag ? " https://*.google-analytics.com https://*.googletagmanager.com" : "";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${paidPlans ? " https://js.stripe.com" : ""}${cfAnalytics ? " https://static.cloudflareinsights.com" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${paidPlans ? " https://js.stripe.com" : ""}${cfAnalytics ? " https://static.cloudflareinsights.com" : ""}${gaScript}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com",
+  `img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com${gaImg}`,
   "font-src 'self' data:",
-  `connect-src 'self'${isDev ? " ws: wss:" : ""}${paidPlans ? " https://api.stripe.com" : ""}${cfAnalytics ? " https://cloudflareinsights.com" : ""}`,
+  `connect-src 'self'${isDev ? " ws: wss:" : ""}${paidPlans ? " https://api.stripe.com" : ""}${cfAnalytics ? " https://cloudflareinsights.com" : ""}${gaConnect}`,
   `frame-src 'self'${paidPlans ? " https://js.stripe.com https://checkout.stripe.com" : ""}`,
   "media-src 'self' blob: data:",
   "worker-src 'self' blob:",
@@ -59,9 +70,14 @@ const securityHeaders = [
  * process in src/lib/server/ai/config.ts. Adding a key = redeploy.
  */
 const hasKey = (v?: string) => !!v && v.trim() !== "";
+// Docker builds (VPS) never see the API keys — they are runtime-only, because a build arg is stored in the image
+// history. There NEXT_PUBLIC_AI_AVAILABLE=1/0 in .env decides; on Vercel (keys visible at build) it is detected.
+const aiForced = (process.env.NEXT_PUBLIC_AI_AVAILABLE || "").trim();
 const aiAvailable =
   (process.env.AI_MODE || "auto").toLowerCase() !== "off" &&
-  (hasKey(process.env.ANTHROPIC_API_KEY) || hasKey(process.env.CLAUDE_API_KEY) || hasKey(process.env.OPENAI_API_KEY));
+  (aiForced === "1" ||
+    (aiForced !== "0" &&
+      (hasKey(process.env.ANTHROPIC_API_KEY) || hasKey(process.env.CLAUDE_API_KEY) || hasKey(process.env.OPENAI_API_KEY))));
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,

@@ -12,8 +12,16 @@ mkdir -p "$BACKUP_DIR"
 tmp="$BACKUP_DIR/.in-progress-$stamp.archive.gz"
 final="$BACKUP_DIR/typingyatra-$stamp.archive.gz"
 
+# The connection string goes into a private config file, never onto the command line
+# (`ps` on the host shows every process's arguments to all users). Same method as Proofrix deploy/vps/backup.sh.
+cfg="$(mktemp /tmp/dump.XXXXXX.yml)"
+trap 'rm -f "$cfg"' EXIT
+chmod 600 "$cfg"
+printf 'uri: "%s"\n' "$MONGODB_URI" > "$cfg"
+
 echo "[backup] $(date -Is) starting dump"
-mongodump --uri="$MONGODB_URI" --archive="$tmp" --gzip --readPreference=secondaryPreferred --quiet
+mongodump --config="$cfg" --archive="$tmp" --gzip --readPreference=secondaryPreferred --quiet
+rm -f "$cfg"
 mv "$tmp" "$final"
 sha256sum "$final" > "$final.sha256"
 echo "[backup] wrote $final ($(du -h "$final" | cut -f1))"

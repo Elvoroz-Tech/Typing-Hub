@@ -1,0 +1,31 @@
+# ── Shared OVH VPS overlay (docs/SHARED_SERVER.md) ──────────────────────────
+# Used ONLY on the server that also runs Proofrix, Caldoria and Market AI Pro:
+#   npm run stack:vps:up   (= docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --build)
+#
+# What it changes:
+#  * No host ports at all (`ports: !reset []`). Proofrix's Caddy is the only container on the server with
+#    ports (80/443); it reaches this site on the shared `edge` network by the unique alias `typingyatra-web`
+#    (Proofrix deploy/sites/typingyatra.caddy). Docker-published ports skip the UFW firewall, so a stray
+#    port here would bypass it.
+#  * Only `app` joins `edge`. backup and scheduler stay on this project's own network (scheduler still
+#    reaches the app as http://app:3000 there).
+#  * The optional Caddy service can never start here (Proofrix's Caddy already owns 80/443).
+# Needs Docker Compose 2.24 or newer (for !reset / !override). Create the network once: docker network create edge
+# (Proofrix's harden.sh does it; `npm run stack:vps:up` also creates it if it is missing).
+
+services:
+  app:
+    ports: !reset []
+    networks:
+      default: {}
+      edge:
+        aliases: [typingyatra-web]
+
+  caddy:
+    profiles: !override ["never-on-shared-vps"]
+    ports: !reset []
+
+networks:
+  edge:
+    external: true
+    name: edge

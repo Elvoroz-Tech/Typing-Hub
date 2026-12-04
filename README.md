@@ -37,10 +37,11 @@ npm run dev         # http://localhost:3000  (set NEXT_PUBLIC_SITE_URL=http://lo
 | `npm run env:setup` | Create `.env` from `.env.example`, or append only the missing keys (with their comments) to an existing `.env`. Works for every `.env.example` in the repo. Never overwrites your values; generates empty JWT/cron/bootstrap secrets. |
 | `npm run env:check` | List missing keys (exit code 1 if any) — changes nothing |
 | `npm run env:secret` | Print a fresh random secret |
-| `npm run docker:up` | Start the **whole stack** (site + API in one app, nightly backups, clean-up scheduler) — runs env:setup first |
+| `npm run docker:up` | Start the **whole stack** (site + API in one app, nightly backups, clean-up scheduler) on `127.0.0.1:3200` — runs env:setup first |
 | `npm run docker:up:proxy` | Same, plus Caddy HTTPS for `SITE_DOMAIN` |
 | `npm run docker:down` | Stop and remove everything started above |
 | `npm run docker:restart` / `docker:logs` / `docker:ps` | Restart / follow logs / status |
+| `npm run stack:vps:up` | **Shared VPS only:** same stack with no host ports, behind the shared front proxy (`docker-compose.vps.yml`) |
 | `npm run check` | Typecheck + lint + unit tests |
 | `npm run clean` | Delete the `.next` build cache |
 

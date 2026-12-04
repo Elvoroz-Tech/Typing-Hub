@@ -60,10 +60,11 @@ CSP (`default-src 'self'`, no third-party scripts, `object-src 'none'`, `frame-a
 * Google OAuth uses PKCE + state cookie and requires a verified Google email.
 * Payment webhooks verify signatures against the raw body (Razorpay: HMAC-SHA256 with timing-safe compare; Stripe: `constructEvent`) and are idempotent (status is set, not toggled).
 * Errors never leak stack traces in production; unexpected errors are logged server-side.
-* Docker: non-root user, read-only filesystem, `no-new-privileges`, app port bound to localhost only.
+* Docker: non-root user, read-only filesystem, `no-new-privileges`, **every Linux capability dropped** (`cap_drop: ALL`) for `app` and `scheduler`, memory/process limits; on the shared VPS no host ports at all (Proofrix's Caddy reaches the app on the `edge` network), on a PC the port is bound to 127.0.0.1. API keys and secrets are runtime-only, never Docker build args (build args are stored in the image history). The nightly backup passes the database link through a private config file, never on a command line.
 
 ## Third-party scripts in the CSP
 The CSP (`next.config.ts`) allows no outside script hosts by default. Exceptions are added only when their feature is configured:
 * Stripe (`js.stripe.com`, `api.stripe.com`, `checkout.stripe.com`) — paid plans on with `PAYMENT_PROVIDER=stripe`.
 * Cloudflare Web Analytics (`static.cloudflareinsights.com` script, `cloudflareinsights.com` connect) — `NEXT_PUBLIC_CF_BEACON_TOKEN` set.
+* Google tag / GA4 (`www.googletagmanager.com` script; `*.google-analytics.com`, `*.analytics.google.com`, `*.googletagmanager.com` connect and img) — `NEXT_PUBLIC_GOOGLE_TAG_ID` is a valid `G-`/`GT-`/`AW-`/`DC-` ID (same test as `src/lib/client/analytics.ts`). `tests/deploy-config.test.ts` checks this.
 Any other analytics/ads host must be added here too, or the browser blocks it silently (no request, often no visible error).

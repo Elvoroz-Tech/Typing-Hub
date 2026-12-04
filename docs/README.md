@@ -20,7 +20,9 @@ Start here. Every file describes the code **as it is now**. Keep it that way —
 | 12 | [12-ads-and-paid-plans.md](12-ads-and-paid-plans.md) | Reforix ads, natural links, Stripe Pro — and how to switch them on |
 | 13 | [13-seo.md](13-seo.md) | Metadata, sitemap, structured data, page strategy |
 | 14 | [14-deploy-vercel.md](14-deploy-vercel.md) | Deploying the testing build on Vercel |
-| 15 | [15-deploy-vps-docker-and-backups.md](15-deploy-vps-docker-and-backups.md) | Docker on the VPS, HTTPS, nightly backups, restore |
+| 15 | [15-deploy-vps-docker-and-backups.md](15-deploy-vps-docker-and-backups.md) | Docker on the shared VPS (staging → go-live), PC mode, nightly backups, restore |
+| — | [FIRST_VPS_DEPLOYMENT.md](FIRST_VPS_DEPLOYMENT.md) | Step-by-step log of the move from Vercel to the shared VPS, decisions, **open reminders after go-live** |
+| — | [SHARED_SERVER.md](SHARED_SERVER.md) | The one VPS shared with Proofrix, Caldoria and Market AI Pro: ports, names, memory, rules (same file in all four projects) |
 | 16 | [16-admin-panel.md](16-admin-panel.md) | Admin roles, 2FA, invitations, dashboard |
 | 17 | [17-ui-and-design-system.md](17-ui-and-design-system.md) | Tokens, type, layout, responsive rules, components |
 | 18 | [18-testing-and-qa.md](18-testing-and-qa.md) | What was verified and how to test |

@@ -37,4 +37,15 @@ git commit -m "<short description of the change>"
 git push
 ```
 
-Vercel deploys automatically after the push. If the delivery added a `NEXT_PUBLIC_*` variable, add it in Vercel → Settings → Environment Variables and **Redeploy** (these are read at build time).
+**Until the domain moves:** Vercel deploys automatically after the push. If the delivery added a `NEXT_PUBLIC_*`
+variable, add it in Vercel → Settings → Environment Variables and **Redeploy** (these are read at build time).
+
+**On the VPS** (staging now, the live site after the move; `ssh proofrix-vps`, as `ubuntu`):
+```bash
+app typingyatra update          # git pull --ff-only → rebuild → health check → "[typingyatra] deployed <commit>"
+```
+If the delivery added a variable: `app typingyatra shell` → `npm run env:setup` (appends the new keys, never changes
+yours) → `nano .env` → `npm run env:check` → `exit`, then `app typingyatra update`. Script/doc-only changes:
+`app typingyatra git pull --ff-only` is enough. Something wrong after an update: `app typingyatra rollback`.
+
+**Deployment log:** while the move is in progress, every step goes into `docs/FIRST_VPS_DEPLOYMENT.md` (never secrets).

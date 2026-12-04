@@ -1,19 +1,33 @@
-# ── VPS deployment ─────────────────────────────────────────────────────────
+# ── Docker deployment ──────────────────────────────────────────────────────
 # The database stays ONLINE (MongoDB Atlas) exactly as on Vercel — nothing
 # heavy runs on the VPS disk. The VPS only keeps compressed nightly backups.
 #
-#   npm run env:setup      # creates .env from .env.example, or appends missing keys
-#   npm run docker:up      # starts EVERYTHING: site + API (one Next.js app),
-#                          # nightly backups and the clean-up scheduler
-#   npm run docker:up:proxy  # same, plus Caddy HTTPS for SITE_DOMAIN
-#   npm run docker:down    # stops and removes all of the above
-#   npm run docker:logs    # follow logs
+# Two ways to run it:
+#
+# A) The shared OVH VPS (Proofrix + Typing Yatra + Caldoria + Market AI Pro on
+#    one server, docs/SHARED_SERVER.md). Proofrix's Caddy is the only front
+#    door; this stack publishes NO ports and joins the shared `edge` network:
+#      npm run stack:vps:up     (= this file + docker-compose.vps.yml)
+#    On that server NEVER run docker:up / docker:up:proxy (they publish ports).
+#
+# B) A PC, or a server of its own:
+#      npm run docker:up        site + API + backups + scheduler on 127.0.0.1:${WEB_PORT:-3200}
+#      npm run docker:up:proxy  same, plus this project's own Caddy on 80/443
 #
 # Services:
-#   app        Next.js (site + API)                      → 127.0.0.1:3000
+#   app        Next.js (site + API, one app)              inside :3000
 #   backup     nightly mongodump of Atlas → ./backups     (02:30 IST by default)
 #   scheduler  daily account clean-up (calls /api/cron/cleanup)
-#   caddy      HTTPS reverse proxy with automatic certificates (optional profile)
+#   caddy      HTTPS reverse proxy (profile "proxy" — own server only, never the shared VPS)
+#
+# Fixed project name: containers, networks and volumes are always typingyatra_*,
+# whatever the folder is called (docs/SHARED_SERVER.md rule 8).
+name: typingyatra
+
+x-logs: &logs
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
 
 services:
   app:
@@ -22,6 +36,8 @@ services:
       args:
         NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Typing Yatra}
         NEXT_PUBLIC_APP_SHORT_NAME: ${NEXT_PUBLIC_APP_SHORT_NAME:-}
+        NEXT_PUBLIC_APP_DESCRIPTION: ${NEXT_PUBLIC_APP_DESCRIPTION:-}
+        NEXT_PUBLIC_APP_TAGLINE: ${NEXT_PUBLIC_APP_TAGLINE:-}
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://typingyatra.online}
         NEXT_PUBLIC_SUPPORT_EMAIL: ${NEXT_PUBLIC_SUPPORT_EMAIL:-}
         NEXT_PUBLIC_PUBLISHER_NAME: ${NEXT_PUBLIC_PUBLISHER_NAME:-}
@@ -36,24 +52,35 @@ services:
         NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION:-}
         NEXT_PUBLIC_BING_SITE_VERIFICATION: ${NEXT_PUBLIC_BING_SITE_VERIFICATION:-}
         NEXT_PUBLIC_GOOGLE_TAG_ID: ${NEXT_PUBLIC_GOOGLE_TAG_ID:-}
+        NEXT_PUBLIC_CF_BEACON_TOKEN: ${NEXT_PUBLIC_CF_BEACON_TOKEN:-}
+        NEXT_PUBLIC_AI_AVAILABLE: ${NEXT_PUBLIC_AI_AVAILABLE:-}
+        AI_MODE: ${AI_MODE:-auto}
+        PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-razorpay}
+    image: typingyatra-app
+    <<: *logs
     env_file: .env
     environment:
       TRUST_PROXY_HEADERS: "true"
+    # PC / own server only. 3200 (not 3000) so it never clashes with Caldoria or
+    # Market AI Pro on the same PC. The shared-VPS overlay removes this entirely.
     ports:
-      - "127.0.0.1:3000:3000"   # only reachable through the reverse proxy
+      - "127.0.0.1:${WEB_PORT:-3200}:3000"
     restart: unless-stopped
     read_only: true
     tmpfs:
       - /tmp
+      - /app/.next/cache:mode=1777,size=128m
+    # Node runs as a non-root user on port 3000: it needs no Linux capabilities at all.
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
-    deploy:
-      resources:
-        limits:
-          memory: 768m
+    mem_limit: ${TY_APP_MEM:-768m}
+    pids_limit: 256
 
   backup:
     image: mongo:7
+    <<: *logs
     env_file: .env
     environment:
       BACKUP_DIR: /backups
@@ -64,9 +91,12 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
+    mem_limit: ${TY_BACKUP_MEM:-384m}
+    pids_limit: 64
 
   scheduler:
     image: alpine:3.20
+    <<: *logs
     env_file: .env
     command: ["/bin/sh", "/scripts/cleanup-loop.sh"]
     volumes:
@@ -74,10 +104,18 @@ services:
     depends_on:
       - app
     restart: unless-stopped
+    # only sleeps and calls the app over HTTP
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    pids_limit: 32
 
   caddy:
     profiles: ["proxy"]
     image: caddy:2-alpine
+    <<: *logs
     ports:
       - "80:80"
       - "443:443"
@@ -89,6 +127,7 @@ services:
     depends_on:
       - app
     restart: unless-stopped
+    mem_limit: 128m
 
 volumes:
   caddy_data:

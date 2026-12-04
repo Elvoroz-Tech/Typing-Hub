@@ -35,13 +35,22 @@ With `EMAIL_PROVIDER=console` (or `twilio` without keys, in dev), OTP emails are
 | `npm run docker:backup-now` | Run one backup immediately |
 
 ## Create the first admin
-1. Set `ADMIN_BOOTSTRAP_KEY` (24+ random characters) in your env and deploy/restart.
-2. Call once:
+1. Set `ADMIN_BOOTSTRAP_KEY` (24+ random characters; `npm run env:setup` generates one) in your env and deploy/restart.
+2. Call once from your PC. The key and the password are typed into hidden prompts, so they never appear on screen,
+   in the command line or in the shell history (`~/.bash_history`):
 ```bash
-curl -X POST https://<site>/api/admin/auth/bootstrap -H "Content-Type: application/json" \
-  -d '{"key":"<ADMIN_BOOTSTRAP_KEY>","name":"Your Name","email":"you@example.com","password":"<12+ chars>"}'
+read -rs -p "bootstrap key: " K; echo; read -rs -p "admin password (12+): " P; echo
+curl -sS -X POST https://<site>/api/admin/auth/bootstrap -H "Content-Type: application/json" \
+  --data-binary @- <<EOF
+{"key":"$K","name":"Your Name","email":"you@example.com","password":"$P"}
+EOF
+unset K P
 ```
-3. Remove `ADMIN_BOOTSTRAP_KEY`, sign in at `/admin/login`, and turn on 2FA under **Security**.
+   Use a password without `"` or `\` so the JSON stays valid. The reply says the admin was created.
+   (On the VPS the key is in `.env`: open it with `nano .env` and copy it by hand; never `cat` or `grep` it.)
+3. Remove the `ADMIN_BOOTSTRAP_KEY` value. On the VPS: `app typingyatra shell` → `nano .env` → empty it → `exit` →
+   `app typingyatra compose up -d app` (a server-only value: recreate, no rebuild; `restart` would keep the old value).
+4. Sign in at `/admin/login` and turn on 2FA under **Security**.
 
 ## Conventions
 * TypeScript strict; path alias `@/` → `src/`.

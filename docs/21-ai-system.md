@@ -4,7 +4,7 @@ AI is **optional**. With no key the site is complete: every AI feature has a det
 
 ## How the key check works (fast)
 * **Server:** `src/lib/server/ai/config.ts` reads `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` **once at process start** and freezes `aiConfig`. Env vars only change with a redeploy, so this is always correct and costs nothing per request. No key → `mode: "fallback"` → `runAI()` returns the fallback immediately (no DB, no network).
-* **Browser:** `next.config.ts` sets `NEXT_PUBLIC_AI_AVAILABLE=0|1` at **build time**. When `0`, `withAI()` (`src/lib/client/ai.ts`) runs the fallback locally and never calls the API.
+* **Browser:** `next.config.ts` sets `NEXT_PUBLIC_AI_AVAILABLE=0|1` at **build time**. When `0`, `withAI()` (`src/lib/client/ai.ts`) runs the fallback locally and never calls the API. On Vercel it is detected from the keys. A **Docker build (VPS) never sees the keys** (runtime-only, so they are not stored in the image): there `.env` must say `NEXT_PUBLIC_AI_AVAILABLE=1` when a key is set (an explicit `1`/`0` always wins; `AI_MODE=off` always means `0`; both are Docker build args).
 * **Key exists but fails** (invalid, out of credit, rate limited, timeouts): a **circuit breaker** (`breaker.ts`) pauses that provider (auth 24 h, quota 6 h doubling, others minutes), mirrored to Mongo (`ai_state`) so all instances skip it. The browser also stops asking for the rest of the tab session when the server reports it had to fall back.
 
 ## Order and safety rails — `runAI()` in `src/lib/server/ai/index.ts`
