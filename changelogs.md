@@ -2,6 +2,15 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-04 — v2.9.4: go-live fixes (backup command, 2FA secret warning)
+
+typingyatra.online moved from Vercel to the VPS on 4 Dec 2026 (log: docs/FIRST_VPS_DEPLOYMENT.md steps 11–12).
+- `npm run stack:vps:backup-now` / `docker:backup-now` hung forever: the backup service's entrypoint is the nightly
+  timer and ignored the command. Now run with `--entrypoint bash`; restore commands in `restore.sh` and doc 15 fixed too.
+- `JWT_ADMIN_SECRET` also encrypts admins' 2FA keys — changing it made every code fail at go-live. Warning in
+  `.env.example` and doc 15 (Stage 2), plus "check what the live database holds before switching".
+- Test: backup/restore commands always pass `--entrypoint bash`.
+
 ## 2026-12-04 — v2.9.3: three stylesheets were never loaded (member pages lost their styles)
 
 Owner: the homepage Full screen / Exit / + / − buttons and many other buttons on member pages have no styles.

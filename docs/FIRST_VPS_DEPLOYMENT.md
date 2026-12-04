@@ -198,7 +198,8 @@ partly masked. Variable *names*, IP addresses, file names and command output wit
 - Result: v2.9.0 and v2.9.1 done; v2.9.2 delivered.
 - Owner: member-page buttons (homepage Full screen, Exit, + / −, …) had no styles. Cause: focus.css, viz.css and
   responsive.css were never imported (already so in the original code). v2.9.3 imports them + guard test.
-- Result: _v2.9.3 pending._
+- v2.9.3 applied (styles fixed).
+- Result: done.
 
 ### Step 9 — Staging tests (the list; tick and note results)
 Admin panel
@@ -242,8 +243,45 @@ Site basics
 
 <!-- Next steps (fill in as they happen):
 ### Step 10 — First nightly backup + Proofrix backup includes it
-### Step 11 — Secrets copied from Vercel (go-live preparation)
-### Step 12 — Switch the domain
+### Step 11 — Live settings + live data check (4 Dec 2026, evening)
+- Owner decided to go live the same day. Step 9 payment tests moved to after the switch (staging already used the live
+  Razorpay keys).
+- `.env` backed up as `.env.before-golive` (600). Changed: `NEXT_PUBLIC_SITE_URL=https://typingyatra.online`,
+  `MONGODB_URI` → `/TypingYatra?`, `EXTRA_ALLOWED_ORIGINS=https://staging.typingyatra.online` (temporary, to test live
+  data on the staging name), and the 5 secrets (first try: only 3 keys changed — the secrets had not been replaced;
+  second try: 8 keys changed, all `set (64)`). Vercel shows these values as hidden, so they came from the owner's own copy.
+- `npm run stack:vps:backup-now` **hung** at "scheduler up — nightly at 02:30": the backup service's entrypoint is the
+  nightly timer, which ignores the command. Ctrl+C; ran with `--entrypoint bash` instead → backup written in 3 s.
+  npm scripts and the restore commands fixed in v2.9.4.
+- That backup was only **1.6 KB** → stopped before switching. Read-only listing (names + counts only): `TypingYatra` on
+  `elvorozcluster` had 0 users, 0 passages, only rate-limit records; no other database on the cluster holds Typing Yatra
+  data. Owner: the site is new, visitors test without accounts. **Conclusion: no live data to move, no certificates
+  exist** (so the secrets cannot invalidate anything).
+- Staging set-up copied into the live database (mongodump `--db=TypingYatra_staging` without `rate_limit_windows` and
+  `auth_sessions` → mongorestore `--nsFrom TypingYatra_staging.* --nsTo TypingYatra.*`): **24 documents, 0 failed**
+  (admin with 2FA, 12 premium passages, 3 add-ons, billing config with the 4 Razorpay plans, 3 starter codes).
+  `store.mjs status` on live → "Ready to sell in India: yes". (First attempt used `--nsInclude` on mongodump, which only
+  mongorestore has — nothing ran.)
+- Admin sign-in then failed with "That authenticator code is incorrect or was already used" for every code. Cause:
+  `JWT_ADMIN_SECRET` also encrypts the stored 2FA key; it had been replaced. Fix: the staging `JWT_ADMIN_SECRET`
+  restored from `.env.before-golive` (no admins existed in the live database, so nothing depends on Vercel's value) →
+  `compose up -d app` → **sign-in works**. Warning added to `.env.example` and doc 15.
+- Result: done.
+
+### Step 12 — Switch the domain (4 Dec 2026, ~21:00 IST)
+- Proofrix: `typingyatra.caddy` enabled; `cloudflare-certs.sh` → `OK typingyatra.caddy -> typingyatra-origin.pem`;
+  `caddy-validate` → Valid; `caddy-reload` OK.
+- Cloudflare DNS: Vercel CNAMEs for apex and `www` deleted; `A @ 15.235.199.103`, `AAAA @ 2402:1f00:8000:800::16b1`,
+  `CNAME www → typingyatra.online`, all Proxied; `staging` records deleted. Email, DKIM, DMARC, SPF, Google and Yandex
+  TXT records unchanged.
+- `/etc/proofrix/apps.conf`: health URL → `https://typingyatra.online/api/health`.
+- Checks: `/api/health` → `{"ok":true,"db":"up"}`; `HTTP/2 200`, `server: cloudflare`, HSTS present, **no**
+  `x-robots-tag`; `www` → `301 https://typingyatra.online/`; canonical `https://typingyatra.online`; sitemap only
+  `https://typingyatra.online/…`; `/.env` → 404. Direct-IP test run **on the server itself** gave 308 (Caddy's HTTPS
+  redirect — the firewall does not filter the host's own traffic); to be repeated from outside.
+- Staging removed: `typingyatra-staging.caddy` deleted + reload; `EXTRA_ALLOWED_ORIGINS=""` + `compose up -d app`.
+- **Rollback (first days):** put the two Vercel CNAMEs back (DNS only); Vercel still runs.
+- Result: done — **typingyatra.online is served from the VPS.**
 ### Step 13 — Post-switch checks (SEO, certificates, payments)
 ### Step 14 — Vercel retired
 ### Step 15 — Repo private

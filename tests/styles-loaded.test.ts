@@ -15,3 +15,15 @@ test("every stylesheet in src/styles is loaded by the root layout; responsive.cs
   for (const f of files) assert.ok(imported.includes(f), `src/styles/${f} is not imported in src/app/layout.tsx`);
   assert.equal(imported[imported.length - 1], "responsive.css");
 });
+
+test("one-off backup/restore commands bypass the nightly-timer entrypoint", () => {
+  const pkg = readFileSync(join(process.cwd(), "package.json"), "utf8");
+  for (const k of ["docker:backup-now", "stack:vps:backup-now"]) {
+    const line = pkg.split("\n").find((l) => l.includes(`"${k}"`)) || "";
+    assert.match(line, /run --rm --entrypoint bash backup \/scripts\/backup-once\.sh/, k);
+  }
+  for (const f of ["scripts/backup/restore.sh", "docs/15-deploy-vps-docker-and-backups.md"]) {
+    const s = readFileSync(join(process.cwd(), f), "utf8");
+    assert.doesNotMatch(s, /run --rm (-e RESTORE_URI )?backup/, f);
+  }
+});

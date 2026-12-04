@@ -132,6 +132,14 @@ the site shows its own ads (Reforix creatives, doc 12). AdSense needs its hosts 
 on Vercel)**. Certificates are signed with `CERT_SIGNING_SECRET` (doc 32): a different value makes every certificate
 already issued show as *tampered*; different JWT secrets sign everyone out. Take a fresh database backup just before.
 
+**`JWT_ADMIN_SECRET` also encrypts every admin's 2FA key** (`src/lib/server/totp.ts`). Changing it makes every
+authenticator code fail ("incorrect or already used"). Keep the value the admins set up 2FA with; if it has to change,
+every admin must set up 2FA again. On 4 Dec 2026 the live database had no admins, so the staging value was kept.
+
+**Check the live data first** (4 Dec 2026 lesson): before switching, list what the live database actually holds
+(names and counts only — doc FIRST_VPS_DEPLOYMENT step 11). An almost empty dump (a few KB) means the link points at
+the wrong database.
+
 1. `.env`: `NEXT_PUBLIC_SITE_URL=https://typingyatra.online`; `MONGODB_URI` → the **live** database `TypingYatra`; the
    five secrets above pasted over the staging ones; `npm run env:check`.
 2. Proofrix: `cp deploy/sites/typingyatra.caddy.example deploy/sites/typingyatra.caddy`, delete
@@ -211,6 +219,8 @@ uses 3000 (Next.js picks the next free port if 3000 is busy).
 * **Disk safety:** files older than `BACKUP_RETENTION_DAYS` (default 14) are deleted, and if the folder grows beyond `BACKUP_MAX_GB` (default 5) the oldest are removed first.
 * **Off the server:** on the shared VPS, Proofrix's nightly encrypted backup (07:45 IST) also copies this project's `.env` and its newest dump (last 26 hours), and sends them off-site with the rest (Proofrix `docs/BACKUP_RESTORE.md`).
 * **Run one now:** `app typingyatra shell` → `npm run stack:vps:backup-now` (`npm run docker:backup-now` on a PC).
+  Any one-off command in the `backup` service needs `--entrypoint bash` (its entrypoint is the nightly timer, which
+  ignores the command and just waits for 02:30 — fixed in the npm scripts in v2.9.4; seen 4 Dec 2026).
 * **Logs:** `app typingyatra logs backup` (or `docker compose logs backup`); files: `sudo ls -lh /opt/apps/typingyatra/backups`.
 
 Why full nightly dumps instead of "only the changes"? Atlas shared tiers don't expose the oplog needed for true incremental backups, and compressed full dumps of a typing site's data are small. Each nightly file is a complete, independently restorable copy, so there's no chain to break.
@@ -221,8 +231,8 @@ never appears on screen, in the shell history or on a command line (`restore.sh`
 ```bash
 app typingyatra shell
 read -rs -p "restore URI: " RESTORE_URI; echo; export RESTORE_URI
-docker compose -f docker-compose.yml -f docker-compose.vps.yml run --rm -e RESTORE_URI backup \
-  bash /scripts/restore.sh /backups/typingyatra-2026-12-01_0230.archive.gz
+docker compose -f docker-compose.yml -f docker-compose.vps.yml run --rm -e RESTORE_URI --entrypoint bash backup \
+  /scripts/restore.sh /backups/typingyatra-2026-12-01_0230.archive.gz
 unset RESTORE_URI; exit
 ```
 To overwrite the database in `.env` (careful): leave out `RESTORE_URI` and add `--drop` after the file name.
