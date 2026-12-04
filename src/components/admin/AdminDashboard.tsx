@@ -211,10 +211,14 @@ function Invites() {
 }
 
 function Security({ me, onChange }: { me: Admin; onChange: (mfa: boolean) => void }) {
-  const [setup, setSetup] = useState<{ secret: string; otpauth: string } | null>(null);
+  const [setup, setSetup] = useState<{ secret: string; otpauth: string; qr?: string } | null>(null);
   const [code, setCode] = useState("");
   const [pw, setPw] = useState("");
-  const start = async () => { const r = await api<{ secret: string; otpauth: string }>("/api/admin/auth/mfa/setup", { method: "POST" }); if (r.ok) setSetup(r.data); };
+  const start = async () => { const r = await api<{ secret: string; otpauth: string; qr?: string }>("/api/admin/auth/mfa/setup", { method: "POST" }); if (r.ok) setSetup(r.data); };
+  const copyKey = async () => {
+    if (!setup) return;
+    try { await navigator.clipboard.writeText(setup.secret); toast("Key copied"); } catch { toast("Copy failed — select the key and copy it by hand", "error"); }
+  };
   const enable = async () => { const r = await api("/api/admin/auth/mfa/enable", { body: { code } }); if (r.ok) { toast("2FA enabled"); onChange(true); setSetup(null); setCode(""); } else toast(r.data.message || "Wrong code", "error"); };
   const disable = async () => { const r = await api("/api/admin/auth/mfa/disable", { body: { password: pw, code } }); if (r.ok) { toast("2FA disabled"); onChange(false); } else toast(r.data.message || "Failed", "error"); };
   return (
@@ -231,8 +235,22 @@ function Security({ me, onChange }: { me: Admin; onChange: (mfa: boolean) => voi
           </>
         ) : setup ? (
           <>
-            <p>Add this key to Google Authenticator, Authy or 1Password (“Enter a setup key”), then type the 6-digit code it shows.</p>
-            <code style={{ fontSize: "1.1rem", letterSpacing: "0.1em", overflowWrap: "anywhere" }}>{setup.secret}</code>
+            <p>Scan this QR code with Google Authenticator, Microsoft Authenticator, Authy or 1Password, then type the 6-digit code it shows.</p>
+            {setup.qr && (
+              // eslint-disable-next-line @next/next/no-img-element -- a generated data: image, nothing to optimise
+              <img src={setup.qr} alt="QR code for your authenticator app" width={240} height={240} style={{ background: "#fff", padding: 8, borderRadius: 8, justifySelf: "start" }} />
+            )}
+            <details>
+              <summary>Can&apos;t scan? Enter the key by hand</summary>
+              <p className="th-muted" style={{ marginTop: "0.5rem" }}>
+                Choose “Enter a setup key”, type of key <strong>Time based</strong>. The key uses only the letters A–Z and the digits 2–7:
+                there is <strong>no 0, 1, 8 or 9</strong> — an O is always the letter O, an I is always the letter I. Spaces don&apos;t matter.
+              </p>
+              <code style={{ display: "block", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", fontSize: "1.15rem", letterSpacing: "0.08em", overflowWrap: "anywhere", margin: "0.5rem 0" }}>
+                {setup.secret.match(/.{1,4}/g)?.join(" ")}
+              </code>
+              <button type="button" className="th-btn th-btn-sm" onClick={copyKey}>Copy key</button>
+            </details>
             <input className="th-input th-otp" placeholder="123456" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
             <button className="th-btn th-btn-primary" onClick={enable}>Verify and enable</button>
           </>

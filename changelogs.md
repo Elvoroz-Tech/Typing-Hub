@@ -2,6 +2,22 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-04 — v2.6.3: 2FA QR code, collection prefix, staging deployment notes
+
+- **Admin 2FA setup now shows a QR code.** `POST /api/admin/auth/mfa/setup` also returns `qr` (PNG data URL of the
+  `otpauth://` link, made on the server with the existing `qrcode` package — the secret never goes to an outside
+  service; black on white so it scans in dark mode). The Security tab shows the QR first; "Can't scan?" shows the key
+  in groups of four in a monospace font, explains that it has no 0, 1, 8 or 9 (typing a zero for the letter O made
+  Google Authenticator say "Key value has illegal character" on staging), and has a Copy button.
+- **`DB_COLLECTION_PREFIX` is `TypingYatra`**: the live value on Vercel and on the owner's PC. `.env.example`, the code
+  default (`env.ts`) and docs 04/15/20 said `TypingHub`, so `env:setup` wrote the wrong value on the VPS (corrected by
+  hand before the first start).
+- New `tests/totp.test.ts`: secret alphabet, RFC 6238 vector (also with spaces / lower case), QR data URL.
+- Docs: `SHARED_SERVER.md` and doc 15 — enabling or changing a Proofrix site file needs
+  `npm run stack:prod:caddy-reload`, not `app proofrix update` (Compose does not recreate an unchanged Caddy container);
+  doc 15 lessons: Cloudflare 520 with an empty site log = zone SSL not "Custom → Full (strict)" / Authenticated Origin
+  Pulls off; doc 16 (2FA with QR); `FIRST_VPS_DEPLOYMENT.md` steps 3–8.
+
 ## 2026-12-04 — v2.6.2: VPS fixes found in the pre-deployment review
 
 Review of v2.6.1 against the owner's Vercel settings before the first VPS start. Deployment and security only; no

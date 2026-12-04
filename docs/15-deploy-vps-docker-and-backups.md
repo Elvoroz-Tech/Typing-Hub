@@ -108,7 +108,7 @@ Values are never checked by printing them. To see whether one is set: `grep -c '
 | other `NEXT_PUBLIC_*` | as on Vercel |
 | `NEXT_PUBLIC_AI_AVAILABLE` | `1` (an Anthropic key is set) |
 | `MONGODB_URI` | same cluster, database **`TypingYatra_staging`** (never the live `TypingYatra`) |
-| `DB_COLLECTION_PREFIX` | `TypingHub` (unchanged) |
+| `DB_COLLECTION_PREFIX` | `TypingYatra` — exactly as on Vercel (the live data's prefix) |
 | `JWT_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ADMIN_SECRET`, `CRON_SECRET`, `CERT_SIGNING_SECRET` | the **new** ones `env:setup` generated |
 | `ADMIN_BOOTSTRAP_KEY` | generated; emptied after the first admin (doc 03) |
 | `EMAIL_PROVIDER` + Twilio keys, `EMAIL_FROM*`, `CONTACT_EMAIL`, Cloudinary, Google, AI keys and limits | as on Vercel |
@@ -135,7 +135,8 @@ already issued show as *tampered*; different JWT secrets sign everyone out. Take
 1. `.env`: `NEXT_PUBLIC_SITE_URL=https://typingyatra.online`; `MONGODB_URI` → the **live** database `TypingYatra`; the
    five secrets above pasted over the staging ones; `npm run env:check`.
 2. Proofrix: `cp deploy/sites/typingyatra.caddy.example deploy/sites/typingyatra.caddy`, delete
-   `typingyatra-staging.caddy`, `npm run stack:prod:caddy-validate`, `app proofrix update`; health URL in
+   `typingyatra-staging.caddy`, `npm run stack:prod:caddy-validate && npm run stack:prod:caddy-reload` (not
+   `app proofrix update`: an unchanged Caddy container is not recreated, so it would keep the old sites); health URL in
    `/etc/proofrix/apps.conf` → `https://typingyatra.online/api/health`.
 3. Cloudflare DNS: apex and `www` → `A 15.235.199.103` / `AAAA 2402:1f00:8000:800::16b1` (`www` may be a CNAME to
    `typingyatra.online`), all **Proxied**; delete the `staging` records.
@@ -182,11 +183,13 @@ passes it as `X-Forwarded-For` / `X-Real-IP`. So keep `TRUSTED_PROXY_HOPS=1` and
 | Changed a server-only `.env` value | `app typingyatra compose up -d app` — `restart` keeps the old environment |
 | Changed a `NEXT_PUBLIC_*` value, `AI_MODE` or `PAYMENT_PROVIDER` | `app typingyatra update` (rebuild) |
 | SSL Labs shows **B** | Cloudflare → Edge Certificates → Minimum TLS **1.2** |
-| Every request fails with a TLS/handshake error | Authenticated Origin Pulls is off for this zone (it is per zone) |
+| Every request fails with a TLS/handshake error, or Cloudflare shows **520** even for `/.env` and the site's access log stays empty | the zone's SSL settings: SSL/TLS → Overview → Configure → **Custom → Full (strict)** (new zones start on "Automatic"), and **Authenticated Origin Pulls On** for this zone (it is per zone). Seen 4 Dec 2026 |
 | Twilio 400 "from.address domain … not valid or authorized" | Twilio → Email → Domains → **Verify Status**, wait a few minutes |
 | Need to see whether a secret is set | print `set (length)` / `EMPTY`, never the value; never `bash -x` a script that reads secrets |
 | `journalctl` shows "No entries" | `sudo journalctl …` |
 | "typingyatra not answering" phone alert between the clone and the first good start | expected; clears once `/api/health` answers |
+| Added, changed or removed a Proofrix site file (`deploy/sites/*.caddy`) | `app proofrix shell` → `npm run stack:prod:caddy-validate && npm run stack:prod:caddy-reload`. `app proofrix update` does **not** reload Caddy when its image and Caddyfile are unchanged |
+| `KEY DOES NOT MATCH` / "No such file" after pasting a certificate | the file was not saved: in nano Ctrl+O, Enter, then Ctrl+X; check with `ls -l deploy/certs/typingyatra-origin.*` |
 
 ## PC or a server of its own
 

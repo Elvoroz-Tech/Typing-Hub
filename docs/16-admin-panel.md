@@ -13,7 +13,7 @@ URL: `/admin/login` → `/admin/dashboard` (not linked from the public site, `no
 ## Getting in
 * First Super Admin: one-time bootstrap (doc 03).
 * Others: Super Admin sends an invitation (email + one-time link valid 48 h; the link is also shown once in the UI if email isn't configured). The invitee sets name + password (12+ chars) at `/admin/accept-invite`.
-* 2FA: Security tab → "Set up 2FA" → add the key to an authenticator app → enter the code. Once on, every login needs the code. A red banner nags until it's on.
+* 2FA: Security tab → "Set up 2FA" → **scan the QR code** with an authenticator app (Google/Microsoft Authenticator, Authy, 1Password) → enter the 6-digit code. "Can't scan?" shows the key in groups of four with a Copy button; it uses only A–Z and 2–7 (no 0, 1, 8, 9 — typing a zero for the letter O is what makes apps say "illegal character"). The QR is made on the server (`qrcode` package), never by an outside QR service. Each "Set up 2FA" makes a new key; only the one confirmed with a code becomes active. Once on, every login needs the code. A red banner nags until it's on.
 
 ## Tabs
 | Tab | Contents |

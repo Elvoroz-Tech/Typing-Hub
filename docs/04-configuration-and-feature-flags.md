@@ -8,7 +8,7 @@ NEXT_PUBLIC_APP_NAME="NewName"
 ```
 Then **redeploy** (NEXT_PUBLIC values are compiled into the build; on the VPS: `app typingyatra update` — a restart is not enough). This changes: header/footer logo, every page title and meta description, Open Graph image, app icon letter, PWA manifest, JSON-LD, email subjects and bodies, legal pages, game/admin labels and the data-export filename.
 
-It does **not** change the database: collection names use `DB_COLLECTION_PREFIX` (default `TypingHub`, matching the old backend's `${APP_NAME}_User` → `typinghub_users`). Never change the prefix after launch, or existing users will seem to disappear.
+It does **not** change the database: collection names use `DB_COLLECTION_PREFIX` (`<prefix>_User` → collection `<prefix lowercased>_users`). Typing Yatra's live value is **`TypingYatra`** (set on Vercel and on the owner's PC; the code default matches since v2.6.2 — older docs said `TypingHub`). Never change the prefix on an existing database, or existing users will seem to disappear; when moving servers or databases, copy it exactly.
 
 To move domains, change `NEXT_PUBLIC_SITE_URL` (canonical URLs, sitemap, OAuth redirect, email links) and redeploy.
 
@@ -40,7 +40,7 @@ To move domains, change `NEXT_PUBLIC_SITE_URL` (canonical URLs, sitemap, OAuth r
 | `NEXT_PUBLIC_SUPPORT_EMAIL` | no | Shown on contact/legal pages, default sender |
 | `NEXT_PUBLIC_PUBLISHER_NAME` / `_URL` | no | Footer credit + JSON-LD (default Elvoroz) |
 | `MONGODB_URI` | yes | Atlas connection string |
-| `DB_COLLECTION_PREFIX` | no | Default `TypingHub` — never change |
+| `DB_COLLECTION_PREFIX` | no | `TypingYatra` (live value and default) — must equal the live data's prefix; never change |
 | `JWT_SECRET`, `JWT_REFRESH_SECRET` | yes | ≥ 32 chars each |
 | `JWT_ADMIN_SECRET` | recommended | ≥ 32 chars; also keys admin 2FA secret encryption |
 | `ACCESS_TOKEN_TTL_MIN` | no | Default 15 |

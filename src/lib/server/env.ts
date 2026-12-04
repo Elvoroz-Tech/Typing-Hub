@@ -16,7 +16,8 @@ const schema = z.object({
 
   MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
   /** Fixed prefix for Mongo collection names. NEVER change after launch. */
-  DB_COLLECTION_PREFIX: z.string().default("TypingHub"),
+  // Must equal the value the live data was created with (collections are `<prefix>_<model>`). Live: TypingYatra.
+  DB_COLLECTION_PREFIX: z.string().default("TypingYatra"),
 
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
   JWT_REFRESH_SECRET: z.string().min(32, "JWT_REFRESH_SECRET must be at least 32 characters"),

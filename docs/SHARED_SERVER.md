@@ -180,10 +180,12 @@ sudo bash /opt/apps/proofrix/deploy/vps/install-alerts.sh               # alerts
 
 # 2. Typing Yatra (staging first; the live domain stays on Vercel until stage 2 — runbook §13)
 sudo bash /opt/apps/proofrix/deploy/vps/github-key.sh typingyatra && sudo -u deploy git clone git@github-typingyatra:Elvoroz-Tech/Typing-Hub.git /opt/apps/typingyatra
-app typingyatra shell   # npm run env:setup; .env: NEXT_PUBLIC_SITE_URL=https://staging.typingyatra.online, staging DB, test keys
+app typingyatra shell   # npm run env:setup; .env: NEXT_PUBLIC_SITE_URL=https://staging.typingyatra.online, staging DB
 app typingyatra update  # its stack:vps:up (no ports, joins edge)
-app proofrix shell      # cp deploy/sites/typingyatra-staging.caddy.example deploy/sites/typingyatra-staging.caddy; npm run stack:prod:caddy-validate
-app proofrix update
+app proofrix shell      # cp deploy/sites/typingyatra-staging.caddy.example deploy/sites/typingyatra-staging.caddy
+                        # npm run stack:prod:caddy-validate && npm run stack:prod:caddy-reload; exit
+# NOT `app proofrix update` for a new site file: Compose does not recreate an unchanged Caddy container, so it would
+# keep the old configuration (found 4 Dec 2026). caddy-reload is graceful; a bad config is refused and the old one kept.
 
 # 3. Caldoria (later): the same with caldoria (APP_URL=https://caldoria.org, TRUST_PROXY=true, Neon URLs;
 #    first time npm run stack:migrate; deploy/sites/caldoria.caddy)

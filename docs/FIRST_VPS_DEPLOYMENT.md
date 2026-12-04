@@ -16,7 +16,7 @@ partly masked. Variable *names*, IP addresses, file names and command output wit
 | # | When | What | Done |
 |---|---|---|---|
 | R1 | **After go-live + basic testing** | **MongoDB Atlas → Network Access: delete `0.0.0.0/0`** (open to the whole internet, needed only by Vercel). Keep `15.235.199.103/32` (the VPS). Check the site and Proofrix still work afterwards. | ☐ |
-| R2 | After R1 | **Move Typing Yatra to its own MongoDB account** (owner's decision, 4 Dec 2026): new Atlas account/project/cluster, a database user that can only reach the Typing Yatra database, VPS IP only in Network Access. Steps: backup now (`npm run stack:vps:backup-now`), restore into the new cluster (doc 15 "Restore", `DB_COLLECTION_PREFIX` stays `TypingHub`), change `MONGODB_URI`, `app typingyatra compose up -d app`, test sign-in and an old certificate. | ☐ |
+| R2 | After R1 | **Move Typing Yatra to its own MongoDB account** (owner's decision, 4 Dec 2026): new Atlas account/project/cluster, a database user that can only reach the Typing Yatra database, VPS IP only in Network Access. Steps: backup now (`npm run stack:vps:backup-now`), restore into the new cluster (doc 15 "Restore", `DB_COLLECTION_PREFIX` stays `TypingYatra`), change `MONGODB_URI`, `app typingyatra compose up -d app`, test sign-in and an old certificate. | ☐ |
 | R3 | After R2 | Change the password of the old Atlas database user that Vercel used (parts of it were shown in a chat on 4 Dec 2026; masked, but rotate anyway), or delete that user if nothing else uses it. | ☐ |
 | R4 | After go-live | Twilio: optionally give Typing Yatra its own API key (the current one is shared with Proofrix and Reforix), then delete nothing until the new one works. | ☐ |
 | R5 | After go-live | Make `Elvoroz-Tech/Typing-Hub` **private**; check `app typingyatra update` still pulls. | ☐ |
@@ -34,7 +34,7 @@ partly masked. Variable *names*, IP addresses, file names and command output wit
 | Search engines | Google: **DNS TXT** (`google-site-verification=…`); Yandex: **DNS TXT** (`yandex-verification: …`); Bing: **imported from Google Search Console**. Nothing depends on the server or on meta tags, so the move cannot break verification. `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` / `_BING_` stay empty. |
 | Search text | `NEXT_PUBLIC_APP_DESCRIPTION` / `_TAGLINE` are not set on Vercel → keep them empty on the VPS (same built-in text = no change in search results) |
 | Email | Twilio Email API, same as Vercel (`EMAIL_PROVIDER=twilio`, sender name "Typing Yatra", `CONTACT_EMAIL` on typingyatra.online). The typingyatra.online sender domain records (`em8418`, `s1/s2._domainkey`, DNS only) are already in Cloudflare; one `_dmarc` record. No code change needed. |
-| Database | Same Atlas cluster as today; live database **`TypingYatra`**, staging database **`TypingYatra_staging`**; `DB_COLLECTION_PREFIX=TypingHub` unchanged. Network Access currently `0.0.0.0/0` — stays until after go-live (reminder R1), then a separate MongoDB account (R2). |
+| Database | Same Atlas cluster as today; live database **`TypingYatra`**, staging database **`TypingYatra_staging`**; `DB_COLLECTION_PREFIX=TypingYatra` — the owner's live value on Vercel and on the PC (the docs and `.env.example` said `TypingHub` until 4 Dec 2026; corrected in the next delivery). Network Access currently `0.0.0.0/0` — stays until after go-live (reminder R1), then a separate MongoDB account (R2). |
 | Certificates | `CERT_SIGNING_SECRET` **exists on Vercel** → at go-live it must be copied exactly (with `JWT_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ADMIN_SECRET`, `CRON_SECRET`) |
 | Payments | **Razorpay live keys on staging too** (owner's decision: the account and keys already take real payments in other projects; no test mode). Live webhooks only after Razorpay verifies the live site (R7). Plans and admin-managed pricing (INR for India, USD elsewhere at 95 INR = 1 USD) follow in v2.7.0. |
 | Analytics | `NEXT_PUBLIC_GOOGLE_TAG_ID` and `NEXT_PUBLIC_CF_BEACON_TOKEN` set to the **real values on staging as well** (owner's decision: visitors without accounts are users too). Staging visits can be filtered in GA by hostname. |
@@ -65,13 +65,96 @@ partly masked. Variable *names*, IP addresses, file names and command output wit
 - Owner: apply, review `git diff`, commit, push.
 - Result: _pending (owner)._
 
+### Step 3 — Cloudflare zone typingyatra.online (4 Dec 2026) · doc 15 "Cloudflare zone"
+- DNS: `A staging → 15.235.199.103` and `AAAA staging → 2402:1f00:8000:800::16b1`, both **Proxied**. Apex and `www`
+  stay CNAME → Vercel (`…vercel-dns-017.com`), **DNS only**. Email records (`em8418`, `s1/s2._domainkey`, 3 × MX
+  Cloudflare Email Routing, `cf2024-1._domainkey`, one `_dmarc`, SPF) and the Google/Yandex TXT records untouched.
+- Origin CA certificate created for `typingyatra.online, *.typingyatra.online` (15 years). The key Cloudflare produced
+  is an **ECDSA** key (241 bytes) rather than RSA — works the same with Caddy and Cloudflare. Key kept in the password
+  manager.
+- First test after step 4: `https://staging.typingyatra.online` → **HTTP 520**, even `/.env` (answered by Caddy itself)
+  → 520, and `typingyatra-access.log` stayed at 0 bytes: the TLS handshake Cloudflare → Caddy failed before any HTTP
+  request (Caddy does not log refused handshakes). Cause: the zone's SSL settings were not set yet (new zones start on
+  "Automatic SSL/TLS", and Authenticated Origin Pulls is per zone — on for proofrix.com only).
+- Fix: SSL/TLS → Overview → Configure → **Custom → Full (strict)**; SSL/TLS → Origin Server → **Authenticated Origin
+  Pulls On**; Edge Certificates minimum TLS 1.2, TLS 1.3, Always Use HTTPS; Bot Fight Mode off.
+- After: `/.env` → **404** (Caddy's scanner block), `/` → **502** (app not running yet), both in
+  `typingyatra-access.log`. `server: cloudflare`. (No `X-Robots-Tag` on Caddy's own 502 error reply; to be checked on
+  a real 200 at step 7.)
+- Result: done.
+
+### Step 4 — Origin certificate + Caddy staging site in Proofrix (4 Dec 2026)
+- `app proofrix shell` → `umask 077` → `nano deploy/certs/typingyatra-origin.pem` and `.key`, `chmod 600` key / `644` pem.
+- First check: `No such file or directory` for the `.key` (nano had not saved it) → `KEY DOES NOT MATCH`; the check
+  script printed `MISS typingyatra-origin.pem / typingyatra-origin.key`. Fixed by saving the key again.
+- Second check: SAN `DNS:*.typingyatra.online, DNS:typingyatra.online`, `notAfter=Nov 30 06:08:00 2041 GMT`,
+  **`KEY MATCHES`**; `-rw------- deploy typingyatra-origin.key`, `-rw-r--r-- deploy typingyatra-origin.pem`.
+- `cp deploy/sites/typingyatra-staging.caddy.example deploy/sites/typingyatra-staging.caddy`;
+  `bash deploy/vps/cloudflare-certs.sh` → `OK   typingyatra-staging.caddy -> typingyatra-origin.pem (valid until Nov 30
+  06:08:00 2041 GMT)`; `npm run stack:prod:caddy-validate` → **`Valid configuration`** (OCSP stapling warnings are
+  normal for Origin CA certificates: they have no OCSP URL; Proofrix's certificate shows the same).
+- **Plan correction:** the plan said `app proofrix update` to activate the site. It would not: Compose does not recreate
+  the Caddy container when its image and Caddyfile are unchanged, so the new site file would not be loaded. Use
+  `npm run stack:prod:caddy-reload` (graceful; a bad config is refused). Doc 15 and `SHARED_SERVER.md` corrected.
+- `app proofrix shell` → `npm run stack:prod:caddy-reload` → `using config from file` / `adapted config to JSON`, no
+  error. `https://proofrix.com` still `HTTP/2 200`.
+- Result: done.
+
+### Step 5 — Deploy key + clone (4 Dec 2026)
+- `sudo bash /opt/apps/proofrix/deploy/vps/github-key.sh typingyatra` → key `deploy@vps-650088b4:typingyatra`
+  (ED25519, fingerprint `SHA256:7n1SVmNu…`).
+- First `ssh -T` → `Permission denied (publickey)`: the key had not been added on GitHub yet. Added in
+  `Elvoroz-Tech/Typing-Hub` → Settings → Deploy keys (title `vps`, write access off).
+- `sudo -u deploy ssh -T git@github-typingyatra` → `Hi Elvoroz-Tech/Typing-Hub! You've successfully authenticated…`.
+- Clone into `/opt/apps/typingyatra`: 984 objects. HEAD `6e9e31c` "v2.6.2: VPS fixes …" = `origin/main`;
+  `package.json` version 2.6.2. `app list` → `typingyatra /opt/apps/typingyatra main - 0 running`.
+- From here the 5-minute health check includes Typing Yatra ("not answering" alerts until step 7 are expected).
+- Result: done.
+
+### Step 6 — .env for staging (4 Dec 2026)
+- `app typingyatra shell` → `npm run env:setup` → `.env` created from 91 keys, 6 secrets generated → `nano .env`.
+- Check (no values printed): `-rw------- deploy .env`; staging URL, ads / paid plans / Google login on, institutes off,
+  `NEXT_PUBLIC_AI_AVAILABLE="1"`, `EMAIL_PROVIDER="twilio"`, `PAYMENT_PROVIDER="razorpay"`, `TRUSTED_PROXY_HOPS=1`,
+  `TRUST_CLOUDFLARE=false`, `BACKUP_TIME="02:30"`; generated secrets `set (64)`; Twilio, Cloudinary, Google and
+  Razorpay (live) keys set; `env:check` → all 91 keys; `stack:vps:config` → `CONFIG-OK`.
+- **Caught before the first start:** `MONGODB_URI` still pointed at the **live** database (`/TypingYatra?`). Changed to
+  `/TypingYatra_staging?` before anything ran — no data touched.
+- `DB_COLLECTION_PREFIX`: `env:setup` wrote `TypingHub` (from `.env.example`); the owner set **`TypingYatra`**, the
+  value on Vercel and on the PC. `.env.example`, the code default and docs 04/15/20 corrected to `TypingYatra`.
+- Empty at first: `ANTHROPIC_API_KEY` (new key `typingyatra-vps` suggested), `NEXT_PUBLIC_GOOGLE_TAG_ID`,
+  `NEXT_PUBLIC_CF_BEACON_TOKEN`, `INDEXNOW_KEY` (marked "Sensitive" on Vercel, so not readable there; all three are
+  public and can be read from the live site).
+- Four values filled (new Anthropic key; GA ID, beacon token and IndexNow key read from the live site); staging DB
+  link confirmed (`staging 1 / live 0`).
+- Result: done.
+
+### Step 7 — First start (4 Dec 2026)
+- `app typingyatra update` → image `typingyatra-app` built in 63 s; network `typingyatra_default`; app, backup and
+  scheduler started; `health: https://staging.typingyatra.online/api/health -> 200`;
+  `[typingyatra] deployed 6e9e31c v2.6.2 …`.
+- `app typingyatra ps`: `typingyatra-app-1` Up (healthy), `typingyatra-backup-1`, `typingyatra-scheduler-1` Up. PORTS
+  shows only the image's internal `3000/tcp` / `27017/tcp`, nothing published on the host.
+- `free -h`: 1.1 GiB used of 11 GiB, swap 0 B used.
+- Proofrix `audit.sh`: **0 FAIL, 0 WARN** — incl. "only Proofrix's Caddy publishes ports",
+  `/opt/apps/typingyatra/.env is 600`, `/opt/apps/typingyatra matches its commit`, `staging.typingyatra.online
+  certificate: 83 days left` (Cloudflare edge certificate), HSTS, `/.env -> 404`.
+- From the PC: `/api/health` → `{"ok":true,"db":"up",…}`; `HTTP/2 200`, `server: cloudflare`,
+  `x-robots-tag: noindex, nofollow`, CSP present (includes `static.cloudflareinsights.com`); `/.env` → 404; direct
+  request to `15.235.199.103:443` → timeout (`000`).
+- Result: done.
+
+### Step 8 — First admin (4 Dec 2026)
+- Bootstrap key copied by hand from `.env` (nano, not printed); `POST /api/admin/auth/bootstrap` from the PC with hidden
+  `read -s` prompts → admin created. Key emptied in `.env`, `app typingyatra compose up -d app`, check → `EMPTY`.
+- Admin sign-in at `/admin/login` works.
+- 2FA setup: the setup key could not be entered in the authenticator ("Key value has illegal character") and there was
+  no QR code. The key itself was valid base32 (A–Z, 2–7), but typed by hand the letters O / I are easily entered as
+  0 / 1, which base32 does not have. Fix in v2.6.3: QR code generated on the server, key shown in groups of four in a
+  monospace font with "no 0, 1, 8 or 9" and a Copy button. (Part of the shown key was pasted in a chat, masked; it was
+  never activated, and the next "Set up 2FA" makes a new one.)
+- Result: _2FA pending v2.6.3._
+
 <!-- Next steps (fill in as they happen):
-### Step 3 — Cloudflare zone typingyatra.online (staging records, SSL Full strict, min TLS 1.2, Origin certificate, AOP on, Bot Fight Mode off)
-### Step 4 — Origin certificate + Caddy staging site in Proofrix (app proofrix update)
-### Step 5 — Deploy key + clone (/opt/apps/typingyatra)
-### Step 6 — .env for staging
-### Step 7 — First start (app typingyatra update), audit.sh, headers
-### Step 8 — First admin (staging)
 ### Step 9 — Staging tests
 ### Step 10 — First nightly backup + Proofrix backup includes it
 ### Step 11 — Secrets copied from Vercel (go-live preparation)
