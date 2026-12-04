@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Pencil, Download, Ticket, Copy, Undo2 } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { toast, confirmBox, alertBox } from "@/lib/client/alerts";
 import { usdFromInr, yearlySaving } from "@/lib/shared/pricing";
 import {
-  PageHeader, DataTable, FilterBar, Select, DateRange, useList, Drawer, Modal, Badge, StateBadge, Kpi,
+  PageHeader, DataTable, FilterBar, Select, DateRange, useList, useLoad, ErrorNote, Loading, Drawer, Modal, Badge, StateBadge, Kpi,
   fmtDate, fmtDateTime, fmtMoney, fmtNum, adminCall, type Column,
 } from "../ui";
 import { UserDrawer } from "./people";
@@ -36,22 +36,20 @@ interface PricingData {
 }
 
 function PricingPanel() {
-  const [d, setD] = useState<PricingData | null>(null);
+  const { data: d, error, reload: load } = useLoad<PricingData>("/api/admin/pricing");
   const [monthly, setMonthly] = useState(0);
   const [yearly, setYearly] = useState(0);
   const [rate, setRate] = useState(95);
   const [feat, setFeat] = useState("");
   const [busy, setBusy] = useState(false);
-  const load = useCallback(() => api<PricingData>("/api/admin/pricing").then((r) => {
-    if (!r.ok) return;
-    setD(r.data);
-    setMonthly(r.data.plans.find((p) => p.interval === "monthly")?.inr || 0);
-    setYearly(r.data.plans.find((p) => p.interval === "yearly")?.inr || 0);
-    setRate(r.data.usdRate);
-    setFeat(r.data.features.join("\n"));
-  }), []);
-  useEffect(() => { load(); }, [load]);
-  if (!d) return <div className="th-spinner" />;
+  useEffect(() => {
+    if (!d) return;
+    setMonthly(d.plans.find((p) => p.interval === "monthly")?.inr || 0);
+    setYearly(d.plans.find((p) => p.interval === "yearly")?.inr || 0);
+    setRate(d.usdRate);
+    setFeat(d.features.join("\n"));
+  }, [d]);
+  if (!d) return error ? <ErrorNote error={error} retry={load} /> : <Loading label="Loading prices…" />;
   const features = feat.split("\n").map((f) => f.trim()).filter(Boolean);
   const saving = yearlySaving(monthly, yearly);
   const save = async () => {
@@ -103,11 +101,9 @@ function PricingPanel() {
 interface AddonRow { _id: string; key: string; name: string; description: string; unlocks: string[]; priceInr: number; usd: number; durationDays: number; active: boolean; sortOrder: number; activeNow: number; sold: number }
 
 function AddonsPanel() {
-  const [d, setD] = useState<{ items: AddonRow[]; capabilities: { key: string; label: string }[]; usdRate: number } | null>(null);
+  const { data: d, error, reload: load } = useLoad<{ items: AddonRow[]; capabilities: { key: string; label: string }[]; usdRate: number }>("/api/admin/addons");
   const [edit, setEdit] = useState<AddonRow | "new" | null>(null);
-  const load = useCallback(() => api<NonNullable<typeof d>>("/api/admin/addons").then((r) => r.ok && setD(r.data)), []);
-  useEffect(() => { load(); }, [load]);
-  if (!d) return <div className="th-spinner" />;
+  if (!d) return error ? <ErrorNote error={error} retry={load} /> : <Loading label="Loading add-ons…" />;
   return (
     <>
       <div className="ad-row" style={{ justifyContent: "space-between" }}>
@@ -418,8 +414,8 @@ function CreateCodesModal({ onClose, onDone }: { onClose: () => void; onDone: ()
 }
 
 function CodeDrawer({ c, onClose, onChanged, onBatch }: { c: CodeRow; onClose: () => void; onChanged: () => void; onBatch: (b: string) => void }) {
-  const [uses, setUses] = useState<{ at: string; status: string; user: string; name: string }[] | null>(null);
-  useEffect(() => { api<{ items: NonNullable<typeof uses> }>(`/api/admin/coupons/${c._id}`).then((r) => r.ok && setUses(r.data.items)); }, [c._id]);
+  const usesLoad = useLoad<{ items: { at: string; status: string; user: string; name: string }[] }>(`/api/admin/coupons/${c._id}`);
+  const uses = usesLoad.data?.items || null;
   const setActive = async (active: boolean, wholeBatch: boolean) => {
     if (!active && !(await confirmBox(wholeBatch ? "Turn off the whole batch?" : "Turn off this code?", "Nobody can use it any more. Access already given stays.", "Turn off", true))) return;
     const r = await api(`/api/admin/coupons/${c._id}`, { method: "PATCH", body: { active, wholeBatch } });
@@ -449,7 +445,8 @@ function CodeDrawer({ c, onClose, onChanged, onBatch }: { c: CodeRow; onClose: (
       </div>
       <section className="ad-card ad-card-flat">
         <h3 className="ad-card-title">Who used it {uses && `(${fmtNum(uses.length)})`}</h3>
-        {!uses ? <div className="th-spinner" /> : uses.length === 0 ? <p className="ad-muted ad-small">Nobody yet.</p> : (
+        <ErrorNote error={usesLoad.error} retry={usesLoad.reload} />
+        {!uses ? (usesLoad.error ? null : <Loading />) : uses.length === 0 ? <p className="ad-muted ad-small">Nobody yet.</p> : (
           <table className="ad-table"><tbody>{uses.map((u, i) => <tr key={i}><td>{u.name}<div className="ad-small ad-muted">{u.user}</div></td><td><StateBadge s={u.status} /></td><td className="ad-small ad-right">{fmtDateTime(u.at)}</td></tr>)}</tbody></table>
         )}
       </section>

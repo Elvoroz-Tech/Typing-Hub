@@ -101,11 +101,14 @@ export function AdminDashboard() {
   // 2FA is required: until it is on, the server refuses every admin action, so only Security is shown.
   const current: PageId = !me.mfa ? "security" : allowed.has(page) ? page : "overview";
   const initials = me.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  const crumbGroup = groups.find((g) => g.items.some((i) => i.id === current));
+  const crumb = { group: crumbGroup?.label || "", label: crumbGroup?.items.find((i) => i.id === current)?.label || "Overview" };
+  const host = typeof window === "undefined" ? "" : window.location.host;
 
   return (
     <div className="th-admin">
       <aside className="th-admin-side" data-open={menu} aria-label="Admin navigation">
-        <div className="th-admin-brand"><span className="ad-logo" aria-hidden="true">{siteConfig.name[0]}</span>{siteConfig.name} admin</div>
+        <div className="th-admin-brand"><span className="ad-logo" aria-hidden="true">{siteConfig.name[0]}</span><span>{siteConfig.name}<small>Admin panel</small></span></div>
         {groups.map((g) => {
           const items = me.mfa ? g.items : g.items.filter((i) => i.id === "security");
           if (!items.length) return null;
@@ -129,7 +132,14 @@ export function AdminDashboard() {
       </aside>
       {menu && <div className="ad-overlay" style={{ zIndex: 65 }} onClick={() => setMenu(false)} role="presentation" />}
       <main className="th-admin-main">
-        <div className="ad-row ad-menu-btn"><button className="th-btn th-btn-sm" onClick={() => setMenu(true)} aria-label="Open menu"><Menu size={16} /> Menu</button></div>
+        <div className="ad-appbar">
+          <button className="th-btn th-btn-sm ad-menu-btn" onClick={() => setMenu(true)} aria-label="Open menu"><Menu size={16} /></button>
+          <div className="ad-crumbs">{crumb.group && <><span>{crumb.group}</span><span aria-hidden="true">/</span></>}<strong>{crumb.label}</strong></div>
+          <div className="ad-appbar-right">
+            <span className="ad-row ad-small ad-muted" title={host}><span className="ad-status-dot" aria-hidden="true" />{host.startsWith("staging.") ? "Staging" : host.includes("localhost") ? "Local" : "Live site"}</span>
+            <a className="th-btn th-btn-sm th-btn-ghost" href="/" target="_blank" rel="noopener">Open site</a>
+          </div>
+        </div>
         {!me.mfa && <div className="ad-note ad-danger">Two-factor authentication is required. Set it up below — the rest of the panel unlocks as soon as it is on.</div>}
         {current === "overview" && <OverviewPage go={go} />}
         {current === "users" && <UsersPage />}

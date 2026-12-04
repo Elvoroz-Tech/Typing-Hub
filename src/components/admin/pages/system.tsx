@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { ShieldCheck, UserPlus, KeyRound, Copy } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { toast } from "@/lib/client/alerts";
 import { AiTab } from "../AdminExtras";
-import { PageHeader, DataTable, FilterBar, Select, DateRange, useList, fmtDate, fmtDateTime, Badge, StateBadge, adminCall, type Column } from "../ui";
+import { PageHeader, DataTable, FilterBar, Select, DateRange, useList, useLoad, ErrorNote, Loading, fmtDate, fmtDateTime, Badge, StateBadge, adminCall, type Column } from "../ui";
 
 export interface AdminMe { id: string; name: string; email: string; role: string; mfa: boolean }
 
@@ -85,15 +85,13 @@ export function SecurityPage({ me, onChange }: { me: AdminMe; onChange: (mfa: bo
 interface AdminRow { id: string; name: string; email: string; mfa: boolean; active: boolean; locked: boolean; lastLogin: string | null; createdAt: string; self: boolean }
 
 export function AdminsPage() {
-  const [admins, setAdmins] = useState<AdminRow[]>([]);
-  const [invites, setInvites] = useState<{ id: string; email: string; status: string; createdAt: string; expiresAt: string }[]>([]);
+  const a = useLoad<{ admins: AdminRow[] }>("/api/admin/admins");
+  const inv = useLoad<{ invitations: { id: string; email: string; status: string; createdAt: string; expiresAt: string }[] }>("/api/admin/invitations");
+  const admins = a.data?.admins || [];
+  const invites = inv.data?.invitations || [];
   const [email, setEmail] = useState("");
   const [link, setLink] = useState("");
-  const load = useCallback(() => {
-    api<{ admins: AdminRow[] }>("/api/admin/admins").then((r) => r.ok && setAdmins(r.data.admins));
-    api<{ invitations: typeof invites }>("/api/admin/invitations").then((r) => r.ok && setInvites(r.data.invitations));
-  }, []);
-  useEffect(() => { load(); }, [load]);
+  const load = () => { a.reload(); inv.reload(); };
   const invite = async () => {
     const r = await adminCall<{ link: string }>("/api/admin/invitations", { body: { email } });
     if (r.ok) { setLink(r.data.link); setEmail(""); toast(r.data.message || "Invited"); load(); } else if (r.data.message) toast(r.data.message, "error");
@@ -105,24 +103,27 @@ export function AdminsPage() {
   return (
     <>
       <PageHeader title="Admins" sub="Every admin has full rights. Each must turn on 2FA before the panel works for them." />
+      <ErrorNote error={a.error} retry={a.reload} />
       <section className="ad-table-card">
         <div className="ad-table-scroll">
           <table className="ad-table">
             <thead><tr><th>Name</th><th>Email</th><th>2FA</th><th>Status</th><th>Last sign-in</th><th>Added</th><th /></tr></thead>
-            <tbody>{admins.map((a) => (
-              <tr key={a.id}>
-                <td>{a.name}{a.self && <span className="ad-muted"> (you)</span>}</td>
-                <td>{a.email}</td>
-                <td>{a.mfa ? <Badge tone="green">on</Badge> : <Badge tone="red">off</Badge>}</td>
-                <td>{a.active ? (a.locked ? <Badge tone="amber">locked</Badge> : <Badge tone="green">active</Badge>) : <Badge tone="red">deactivated</Badge>}</td>
-                <td>{fmtDateTime(a.lastLogin)}</td>
-                <td>{fmtDate(a.createdAt)}</td>
-                <td className="ad-right">{!a.self && (a.active
-                  ? <button className="th-btn th-btn-sm th-btn-danger" onClick={() => setActive(a, false)}>Deactivate</button>
-                  : <button className="th-btn th-btn-sm" onClick={() => setActive(a, true)}>Reactivate</button>)}</td>
+            <tbody>{admins.map((x) => (
+              <tr key={x.id}>
+                <td>{x.name}{x.self && <span className="ad-muted"> (you)</span>}</td>
+                <td>{x.email}</td>
+                <td>{x.mfa ? <Badge tone="green">on</Badge> : <Badge tone="red">off</Badge>}</td>
+                <td>{x.active ? (x.locked ? <Badge tone="amber">locked</Badge> : <Badge tone="green">active</Badge>) : <Badge tone="red">deactivated</Badge>}</td>
+                <td>{fmtDateTime(x.lastLogin)}</td>
+                <td>{fmtDate(x.createdAt)}</td>
+                <td className="ad-right">{!x.self && (x.active
+                  ? <button className="th-btn th-btn-sm th-btn-danger" onClick={() => setActive(x, false)}>Deactivate</button>
+                  : <button className="th-btn th-btn-sm" onClick={() => setActive(x, true)}>Reactivate</button>)}</td>
               </tr>
             ))}</tbody>
           </table>
+          {a.loading && !a.data && <Loading />}
+          {!a.loading && !a.error && admins.length === 0 && <div className="ad-empty">No admins found.</div>}
         </div>
       </section>
       <div className="ad-grid-2">
@@ -134,6 +135,7 @@ export function AdminsPage() {
         </section>
         <section className="ad-card">
           <h2 className="ad-card-title">Invitations</h2>
+          <ErrorNote error={inv.error} retry={inv.reload} />
           {invites.length === 0 ? <p className="ad-muted ad-small">No invitations yet.</p> : (
             <table className="ad-table"><tbody>{invites.map((i) => (
               <tr key={i.id}><td>{i.email}</td><td><StateBadge s={i.status} /></td><td className="ad-small">{fmtDate(i.createdAt)}</td>

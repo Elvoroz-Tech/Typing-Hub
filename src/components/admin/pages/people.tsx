@@ -1,20 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Gift, Ban, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { toast, confirmBox } from "@/lib/client/alerts";
 import {
-  PageHeader, DataTable, FilterBar, Select, DateRange, useList, Drawer, Modal, Badge, StateBadge,
+  PageHeader, DataTable, FilterBar, Select, DateRange, useList, useLoad, ErrorNote, Loading, Drawer, Modal, Badge, StateBadge, Person,
   fmtDate, fmtDateTime, fmtMoney, fmtNum, adminCall, type Column,
 } from "../ui";
 
 interface AddonLite { key: string; name: string; active: boolean }
 let addonCache: AddonLite[] | null = null;
+let addonError = "";
 async function loadAddons(): Promise<AddonLite[]> {
   if (addonCache) return addonCache;
   const r = await api<{ items: AddonLite[] }>("/api/admin/addons");
-  addonCache = r.ok ? r.data.items : [];
+  if (!r.ok) { addonError = `${r.data.message || "Couldn't load add-ons"} (HTTP ${r.status})`; return []; }
+  addonError = "";
+  addonCache = r.data.items;
   return addonCache;
 }
 
@@ -28,7 +31,8 @@ export function GrantModal({ userIds = [], label, onClose, onDone }: { userIds?:
   const [emails, setEmails] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { loadAddons().then((a) => { setAddons(a); setAddonKey(a[0]?.key || ""); }); }, []);
+  const [loadErr, setLoadErr] = useState("");
+  useEffect(() => { loadAddons().then((a) => { setAddons(a); setAddonKey(a[0]?.key || ""); setLoadErr(addonError); }); }, []);
   const emailList = emails.split(/[\s,;]+/).map((e) => e.trim()).filter(Boolean);
   const count = userIds.length + emailList.length;
   const nDays = days === "custom" ? Number(custom) || 0 : Number(days);
@@ -41,6 +45,7 @@ export function GrantModal({ userIds = [], label, onClose, onDone }: { userIds?:
   return (
     <Modal title={<><Gift size={18} /> Give free access</>} onClose={onClose}>
       {label && <p className="ad-note ad-small">{label}</p>}
+      {kind === "addon" && <ErrorNote error={loadErr} />}
       <div className="ad-form">
         <div className="ad-form-row">
           <label className="ad-field">What<select value={kind} onChange={(e) => setKind(e.target.value as "pro" | "addon")}><option value="pro">Pro (no ads, everything)</option><option value="addon">An add-on</option></select></label>
@@ -87,7 +92,7 @@ export function UsersPage() {
     if (r.ok) { toast(r.data.message || "Done"); setSelected(new Set()); list.reload(); } else if (r.data.message) toast(r.data.message, "error");
   };
   const cols: Column<UserRow>[] = [
-    { key: "name", label: "Member", sort: "name", render: (u) => <div><strong>{u.name}</strong><div className="ad-small ad-muted">{u.email}</div></div> },
+    { key: "name", label: "Member", sort: "name", render: (u) => <Person name={u.name} sub={u.email} /> },
     { key: "plan", label: "Plan", render: (u) => (u.subscription?.plan === "pro" && ["active", "trialing", "past_due"].includes(u.subscription.status || "") ? <Badge tone="blue">Pro {u.subscription.interval || ""}</Badge> : <span className="ad-muted ad-small">Free</span>) },
     { key: "status", label: "Status", render: (u) => (u.isBlocked ? <Badge tone="red">blocked</Badge> : u.emailVerified ? <Badge tone="green">verified</Badge> : <Badge tone="amber">unverified</Badge>) },
     { key: "level", label: "Level", sort: "level", align: "right", render: (u) => u.level },
@@ -118,7 +123,7 @@ export function UsersPage() {
           <button className="th-btn th-btn-sm" onClick={() => bulk("unblock")}><CheckCircle2 size={14} /> Unblock</button>
           <button className="th-btn th-btn-sm th-btn-danger" onClick={() => bulk("block")}><Ban size={14} /> Block</button>
         </>}
-        empty="No members match these filters."
+        empty={list.activeFilters ? "No members match these filters." : "No members yet. Members appear here once they sign up on this site — staging has its own database, so live members are not here."}
       />
       {open && <UserDrawer id={open} onClose={() => setOpen(null)} onChanged={list.reload} />}
       {grant && <GrantModal userIds={grant} label={grant.length ? `${grant.length} selected member(s)` : undefined} onClose={() => setGrant(null)} onDone={() => { setSelected(new Set()); list.reload(); }} />}
@@ -136,12 +141,10 @@ interface UserDetail {
 }
 
 export function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged?: () => void }) {
-  const [d, setD] = useState<UserDetail | null>(null);
+  const { data: d, error, reload: load } = useLoad<UserDetail>(`/api/admin/users/${id}`);
   const [grant, setGrant] = useState(false);
-  const load = useCallback(() => api<UserDetail>(`/api/admin/users/${id}`).then((r) => r.ok && setD(r.data)), [id]);
-  useEffect(() => { load(); }, [load]);
   const changed = () => { load(); onChanged?.(); };
-  if (!d) return <Drawer title="Member" onClose={onClose}><div className="th-spinner" /></Drawer>;
+  if (!d) return <Drawer title="Member" onClose={onClose}>{error ? <ErrorNote error={error} retry={load} /> : <Loading />}</Drawer>;
   const u = d.user;
   const sub = u.subscription || {};
   const block = async () => {

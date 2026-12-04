@@ -2,6 +2,22 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-04 — v2.8.1: admin panel never goes blank; modern look
+
+Report from staging: Subscriptions, Admins and other pages showed nothing, Members 0 entries, "Give free access" did
+nothing visible.
+- **Cause found in the panel:** several pages loaded data with `api(...).then(r => r.ok && set(...))`, so a failed request
+  left the page empty (Admins) or on a tiny spinner forever (Subscriptions, AI, Overview, member panel), and the
+  add-on list in "Give free access" failed silently. New `useLoad` hook + `ErrorNote`: every page now shows the server's
+  message, HTTP status and endpoint with a **Try again** button; list errors appear above the table. (Why the requests
+  fail on the server is diagnosed separately — the messages now say.)
+- Checked in a real browser (headless Chrome against a production build, APIs answered with sample data): all 14 pages,
+  the grant dialog and the member panel render; with every API returning HTTP 500 each page shows its error box.
+- Fixed: the "Menu" button showed on desktop (`.ad-row` overrode `display: none`).
+- Look: dark sidebar with section labels and an active marker, sticky top bar (section / page, Staging / Live badge,
+  Open site), rounder cards and KPI tiles, search box with icon and a **Filters** button (filters open on demand, with a
+  count; Reset), member initials avatars, clearer empty state on Members (staging has its own database).
+
 ## 2026-12-04 — v2.8.0: codes, add-ons, free access, payments & refunds, redesigned admin panel
 
 **Money powers for admins** (every one asks for the authenticator code — then a 5-minute confirmed window in that

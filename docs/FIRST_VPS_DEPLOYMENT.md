@@ -172,7 +172,11 @@ partly masked. Variable *names*, IP addresses, file names and command output wit
   admin-defined + proposals, refunds and cancellations from the panel, **member pages untouched** — the code box and
   add-on list on `/user/subscription` wait for the owner's go-ahead.
 - Zip `typingyatra_v2.8.0_admin_money.zip`. Tests 101/101, lint 0 errors, production build OK.
-- Result: _pending (owner applies, pushes, `app typingyatra update`)._
+- Applied, pushed, `app typingyatra update` → `deployed 85dcd1d v2.8.0`, app healthy.
+- Owner: Subscriptions, Admins and other pages empty; Members 0 entries; "Give free access" did nothing visible. The
+  panel hid failed requests (blank / endless spinner). v2.8.1 shows every error on screen; cause on the server to be read
+  from those messages and `app typingyatra logs app`.
+- Result: _v2.8.1 pending._
 
 ### Step 9 — Staging tests (the list; tick and note results)
 Admin panel

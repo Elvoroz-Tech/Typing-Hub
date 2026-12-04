@@ -2,10 +2,11 @@
 
 /** AI status card (used by the admin AI status page). Passages and certificates moved to ./pages/content.tsx (v2.8.0). */
 
-import { useCallback, useEffect, useState } from "react";
+
 import { RefreshCw } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { toast } from "@/lib/client/alerts";
+import { useLoad, ErrorNote, Loading } from "./ui";
 
 interface AiStatus {
   enabled: boolean;
@@ -18,10 +19,8 @@ interface AiStatus {
 }
 
 export function AiTab() {
-  const [s, setS] = useState<AiStatus | null>(null);
-  const load = useCallback(() => api<AiStatus>("/api/admin/ai").then((r) => r.ok && setS(r.data)), []);
-  useEffect(() => void load(), [load]);
-  if (!s) return <div className="th-spinner" />;
+  const { data: s, error, reload: load } = useLoad<AiStatus>("/api/admin/ai");
+  if (!s) return error ? <ErrorNote error={error} retry={load} /> : <Loading />;
   return (
     <div style={{ display: "grid", gap: "1rem" }}>
       <section className="th-panel">

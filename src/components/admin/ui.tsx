@@ -6,7 +6,7 @@
  * "jump to page", "x–y of total", row selection for bulk actions.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight, X, RotateCcw, Download } from "lucide-react";
+import { ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight, X, RotateCcw, Download, Search, SlidersHorizontal } from "lucide-react";
 import { api, type ApiResult } from "@/lib/client/api";
 import { codePrompt } from "@/lib/client/alerts";
 
@@ -41,6 +41,40 @@ export async function adminCall<T = Record<string, unknown>>(
   return r;
 }
 
+// ── one-shot loads that never fail silently ───────────────────────────────────────────────────────────────
+/**
+ * Load one admin endpoint. Unlike `api(...).then(r => r.ok && set(...))`, a failure is KEPT and shown (ErrorNote) with
+ * the server's message and HTTP status — a page never just stays blank or spins forever.
+ */
+export function useLoad<T>(url: string | null, deps: unknown[] = []) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(!!url);
+  const load = useCallback(async () => {
+    if (!url) return;
+    setLoading(true);
+    const r = await api<T>(url);
+    setLoading(false);
+    if (r.ok) { setData(r.data); setError(""); } else setError(`${r.data.message || "Couldn't load"} (HTTP ${r.status || "offline"} · ${url.split("?")[0]})`);
+  }, [url]);
+  useEffect(() => { load(); }, [load, ...deps]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { data, setData, error, loading, reload: load };
+}
+
+export function ErrorNote({ error, retry }: { error: string; retry?: () => void }) {
+  if (!error) return null;
+  return (
+    <div className="ad-note ad-danger ad-row" role="alert" style={{ justifyContent: "space-between" }}>
+      <span><strong>Couldn&apos;t load this.</strong> {error}</span>
+      {retry && <button className="th-btn th-btn-sm" onClick={retry}>Try again</button>}
+    </div>
+  );
+}
+
+export function Loading({ label = "Loading…" }: { label?: string }) {
+  return <div className="ad-empty" role="status"><div className="th-spinner" /><div className="ad-small" style={{ marginTop: "0.5rem" }}>{label}</div></div>;
+}
+
 // ── list state: filters, sort and page for one admin table ──────────────────────────────────────────────
 export interface ListResult<T> { items: T[]; total: number; page: number; pages: number; limit: number }
 
@@ -64,7 +98,7 @@ export function useList<T>(endpoint: string, defaults: Record<string, string> = 
     const r = await api<ListResult<T> & Record<string, unknown>>(`${endpoint}?${query}`);
     if (my !== seq.current) return; // a newer request is on its way
     setLoading(false);
-    if (r.ok) { setData(r.data); setError(""); } else setError(r.data.message || "Couldn't load.");
+    if (r.ok) { setData(r.data); setError(""); } else setError(`${r.data.message || "Couldn't load"} (HTTP ${r.status || "offline"} · ${endpoint})`);
   }, [endpoint, query]);
 
   useEffect(() => {
@@ -173,7 +207,8 @@ export function DataTable<T extends { _id: string }>({
             ))}
           </tbody>
         </table>
-        {!list.loading && rows.length === 0 && <div className="ad-empty">{list.error || empty}</div>}
+        {list.error && <div style={{ padding: "0.75rem" }}><ErrorNote error={list.error} retry={list.reload} /></div>}
+        {!list.loading && !list.error && rows.length === 0 && <div className="ad-empty">{empty}</div>}
         {list.loading && !list.data && <div className="ad-empty"><div className="th-spinner" /></div>}
       </div>
       <Pager list={list} />
@@ -225,23 +260,43 @@ export function Pager({ list }: { list: { data: ListResult<unknown> | null; set:
 
 // ── filters ───────────────────────────────────────────────────────────────────────────────────────────
 export interface ListControls { params: Record<string, string>; set: (p: Record<string, string>) => void; reset: () => void; activeFilters: number }
+/**
+ * Search box always visible; the other filters sit behind a "Filters" button (opened automatically while any filter
+ * is on) so a list doesn't start with a wall of inputs. "Reset" clears everything.
+ */
 export function FilterBar({ list, children, search = "Search…", exportHref }: { list: ListControls; children?: ReactNode; search?: string | false; exportHref?: string }) {
+  const filtersOn = list.activeFilters - (list.params.q ? 1 : 0);
+  const [open, setOpen] = useState(filtersOn > 0);
+  const show = open || filtersOn > 0;
   return (
     <div className="ad-filters" role="search">
-      {search !== false && (
-        <label className="ad-field ad-search">
-          Search
-          <input type="search" placeholder={search} value={list.params.q || ""} onChange={(e) => list.set({ q: e.target.value })} />
-        </label>
-      )}
-      {children}
-      <div className="ad-row" style={{ marginLeft: "auto" }}>
-        {list.activeFilters > 0 && (
-          <button className="th-btn th-btn-sm th-btn-ghost" onClick={list.reset}><RotateCcw size={14} /> Reset ({list.activeFilters})</button>
+      <div className="ad-filters-top">
+        {search !== false && (
+          <label className="ad-searchbox">
+            <Search size={16} aria-hidden="true" />
+            <input type="search" aria-label="Search" placeholder={search} value={list.params.q || ""} onChange={(e) => list.set({ q: e.target.value })} />
+          </label>
         )}
+        {children && (
+          <button className="th-btn th-btn-sm ad-filter-toggle" aria-expanded={show} onClick={() => setOpen(!show)}>
+            <SlidersHorizontal size={14} /> Filters{filtersOn > 0 && <span className="ad-filter-count">{filtersOn}</span>}
+          </button>
+        )}
+        {list.activeFilters > 0 && <button className="th-btn th-btn-sm th-btn-ghost" onClick={() => { list.reset(); setOpen(false); }}><RotateCcw size={14} /> Reset</button>}
         {exportHref && <a className="th-btn th-btn-sm" href={exportHref}><Download size={14} /> CSV</a>}
       </div>
+      {children && show && <div className="ad-filters-more">{children}</div>}
     </div>
+  );
+}
+
+export const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
+export function Person({ name, sub }: { name: string; sub?: string }) {
+  return (
+    <span className="ad-person">
+      <span className="ad-avatar" aria-hidden="true">{initials(name)}</span>
+      <span><strong>{name}</strong>{sub && <div className="ad-small ad-muted" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</div>}</span>
+    </span>
   );
 }
 

@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Users, UserPlus, Activity, Keyboard, CalendarDays, Mail, IndianRupee, Crown, Gift, Ticket, Undo2, ShieldAlert, RefreshCw } from "lucide-react";
-import { api } from "@/lib/client/api";
 import { EXAMS } from "@/data/exams";
-import { PageHeader, Kpi, Bars, fmtMoney, fmtNum, fmtDateTime } from "../ui";
+import { PageHeader, Kpi, Bars, fmtMoney, fmtNum, fmtDateTime, useLoad, ErrorNote, Loading } from "../ui";
 
 interface OverviewData {
   stats: Record<string, number>;
@@ -23,10 +22,9 @@ interface OverviewData {
 }
 
 export function OverviewPage({ go }: { go: (page: string) => void }) {
-  const [d, setD] = useState<OverviewData | null>(null);
   const [tick, setTick] = useState(0);
-  useEffect(() => { api<OverviewData>("/api/admin/overview").then((r) => r.ok && setD(r.data)); }, [tick]);
-  if (!d) return <div className="th-spinner" />;
+  const { data: d, error, reload } = useLoad<OverviewData>("/api/admin/overview", [tick]);
+  if (!d) return <><PageHeader title="Overview" sub="The site at a glance." />{error ? <ErrorNote error={error} retry={reload} /> : <Loading />}</>;
   const s = d.stats;
   const inr = d.money?.revenue30.find((r) => r.currency === "INR");
   const usd = d.money?.revenue30.find((r) => r.currency === "USD");
