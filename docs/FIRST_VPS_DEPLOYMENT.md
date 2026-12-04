@@ -194,7 +194,8 @@ partly masked. Variable *names*, IP addresses, file names and command output wit
   `plan_U7xmfbpfIyFaPB`, yearly INR `plan_U7xmfugiLUVDHN`, yearly USD `plan_U7xmgFYLwURWhQ` — USD accepted), starter
   codes created paused. "Ready to sell in India: yes"; only the webhook secret left (R7).
 - Owner: the Plans page looked broken / old → v2.9.1 redesign of `/user/subscription` (owner asked for it).
-- Result: v2.9.0 done; _v2.9.1 pending._
+- v2.9.1 applied (owner). Owner meant the ADMIN Subscriptions page → v2.9.2 redesign of it (member redesign kept).
+- Result: v2.9.0 and v2.9.1 done; _v2.9.2 pending._
 
 ### Step 9 — Staging tests (the list; tick and note results)
 Admin panel

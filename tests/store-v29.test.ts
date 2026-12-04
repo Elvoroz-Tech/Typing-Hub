@@ -83,3 +83,14 @@ test("member page: code box and add-ons use the server's checks (code sent with 
   assert.match(s, /code: applied\.code/);
   assert.doesNotMatch(s, /currency:\s*["']/); // the browser never chooses the currency
 });
+
+test("v2.9.2 admin Subscriptions: summary endpoint is read-only and the page keeps every action", () => {
+  const r = read("src/app/api/admin/subscribers/route.ts");
+  assert.match(r, /sp\.get\("summary"\) === "1"/);
+  assert.doesNotMatch(r.slice(r.indexOf("async function summary")), /updateOne|updateMany|deleteMany|save\(/);
+  const p = read("src/components/admin/pages/subscriptions.tsx");
+  for (const call of ['"/api/admin/pricing", { method: "PUT"', '"/api/admin/store", { method: "POST"', "`/api/admin/addons/${a.key}`", '"/api/admin/addons", { body', "UserDrawer"]) {
+    assert.ok(p.includes(call), call);
+  }
+  assert.match(read("src/components/admin/pages/money.tsx"), /export \{ SubscriptionsPage \} from "\.\/subscriptions"/);
+});

@@ -2,6 +2,24 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-04 — v2.9.2: admin Subscriptions page redesigned
+
+Owner meant the ADMIN Subscriptions page ("make that page too good in looking"); the member Plans page redesign
+(v2.9.1) stays, the owner chose to keep it.
+- New file `src/components/admin/pages/subscriptions.tsx` (moved out of `money.tsx`), styles in `admin.css`
+  ("Subscriptions page (v2.9.2)", prefix `tya-`).
+- Top: five number cards — Active Pro (monthly / yearly split), Revenue / month (estimate at today's prices, members
+  who will renew), Free trials, Cancelling, Payment issues; clicking a card opens Subscribers with that filter.
+  Data: `GET /api/admin/subscribers?summary=1` (new, read-only).
+- **Plans & prices:** price tiles (big ₹ input, $ abroad, "% cheaper", "changed" badge, Razorpay INR/USD plan chips with
+  status dot and copy button), rate pill, benefits editor (edit / reorder / remove / add), sticky save bar ("You have
+  unsaved changes", Undo changes, Save prices). Side column: **Store health** (ring n/7, checklist, Run set-up),
+  **Member preview** of the Pro card, **Price history** timeline.
+- **Add-ons:** cards with icon, price ₹/$, length, unlock badges, active / sold, **On sale switch** (asks for the code
+  like before), Edit, and a "New add-on" card; totals on top.
+- **Subscribers:** status chips with counts, avatar rows, plan pill (interval + currency), renews "in N days".
+- Same server checks and 2FA confirmations as before; nothing removed.
+
 ## 2026-12-04 — v2.9.1: Plans page redesigned
 
 Owner: "subscriptions plan is looking very bad, its css is not working at many places, please make this page modern."
