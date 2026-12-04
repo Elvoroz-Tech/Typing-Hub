@@ -86,15 +86,15 @@ export function planIdFor(p: BillingPlanDoc, currency: Currency): string | null 
  * and shown to admins, and visitors outside India are told USD payments aren't available yet.
  */
 export async function savePricing(
-  adminId: Types.ObjectId | string,
+  adminId: Types.ObjectId | string | null,
   input: { monthlyInr: number; yearlyInr: number; usdRate: number; features: string[] },
 ): Promise<{ pricing: PricingView; created: string[]; warnings: string[] }> {
   const current = await getPricing();
   const wanted: Record<Interval, number> = { monthly: input.monthlyInr, yearly: input.yearlyInr };
   const created: string[] = [];
   const warnings: string[] = [];
-  const history: { at: Date; by: Types.ObjectId; interval: string; inr: number; usd: number; razorpayPlanInr?: string | null; razorpayPlanUsd?: string | null }[] = [];
-  const by = new Types.ObjectId(String(adminId));
+  const history: { at: Date; by: Types.ObjectId | null; interval: string; inr: number; usd: number; razorpayPlanInr?: string | null; razorpayPlanUsd?: string | null }[] = [];
+  const by = adminId ? new Types.ObjectId(String(adminId)) : null; // null = server set-up script
   const rzpReady = !!(env().RAZORPAY_KEY_ID && env().RAZORPAY_KEY_SECRET);
 
   const plans: BillingPlanDoc[] = [];

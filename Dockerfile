@@ -49,6 +49,8 @@ RUN addgroup -S app && adduser -S app -G app && apk add --no-cache wget
 COPY --from=build --chown=app:app /app/.next/standalone ./
 COPY --from=build --chown=app:app /app/.next/static ./.next/static
 COPY --from=build --chown=app:app /app/public ./public
+# v2.9.0: small ops scripts run inside the container (app typingyatra exec app node scripts/ops/store.mjs status)
+COPY --from=build --chown=app:app /app/scripts/ops ./scripts/ops
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1

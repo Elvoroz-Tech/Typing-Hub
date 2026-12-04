@@ -2,6 +2,23 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-04 — v2.9.0: store set-up script, member code box and add-ons
+
+- **Store set-up** (`src/lib/server/store.ts`): creates only what is missing and is safe to repeat — 12 original
+  premium exam passages (`src/data/premium-mocks.ts`), missing default add-ons, Razorpay plans at the current prices,
+  starter codes LAUNCH20 / TRY7 / YEARLY15 (**paused**). Never deletes, never changes prices, never makes gift codes.
+  - Admin → Subscriptions → Plans & prices → **Store set-up** card: checklist badges, what is still to do, **Run set-up**
+    (fresh 2FA code, email to all admins, audited).
+  - Server: `app typingyatra exec app node scripts/ops/store.mjs status|setup` (new `scripts/ops/`, copied into the
+    image). Calls `/api/cron/store` on 127.0.0.1 with the container's `CRON_SECRET`; requests via Cloudflare get 404.
+  - The Exam Mock Pack is on sale only while there are 10+ premium passages (also when add-ons are first created).
+  - `savePricing` accepts a server actor (no admin id) for the script.
+- **Member page `/user/subscription`** (approved by the owner): "Have a code?" box (gift → active at once; discount /
+  trial → applied to the Pro checkout, can be removed, switches to the code's plan), **Add-ons** cards (price in the
+  visitor's currency, Buy / Active until … / Add more days, re-check after paying), "Pro (gift) until …".
+- Tests: `tests/store-v29.test.ts` (passages, codes, add-only set-up, Cloudflare refusal, script never prints the
+  secret, member page uses server checks). 109/109.
+
 ## 2026-12-04 — v2.8.2: dialogs and pages hidden by ad blockers; new overview
 
 Report from staging (v2.8.1): "Create codes", "Give free access", "Add event" and other buttons did nothing, no error,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Pencil, Download, Ticket, Copy, Undo2 } from "lucide-react";
+import { Plus, Pencil, Download, Ticket, Copy, Undo2, Wand2, CheckCircle2, AlertTriangle, XCircle, MinusCircle } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { toast, confirmBox, alertBox } from "@/lib/client/alerts";
 import { usdFromInr, yearlySaving } from "@/lib/shared/pricing";
@@ -22,10 +22,74 @@ export function SubscriptionsPage() {
           <button key={id} role="tab" className="tya-tab" aria-selected={tab === id} onClick={() => setTab(id)}>{l}</button>
         ))}
       </div>
-      {tab === "pricing" && <PricingPanel />}
+      {tab === "pricing" && <><StoreSetupCard /><PricingPanel /></>}
       {tab === "addons" && <AddonsPanel />}
       {tab === "subscribers" && <SubscribersPanel />}
     </>
+  );
+}
+
+interface StoreData {
+  ready: boolean; todo: string[]; premiumPassages: number; premiumNeeded: number; razorpayKeys: boolean; webhookSecret: boolean;
+  plans: { interval: string; inrPlan: string | null; usdPlan: string | null }[];
+  addons: { key: string; name: string; active: boolean }[];
+  codes: { code: string; kind: string; active: boolean; exists: boolean; redeemed: number }[];
+}
+interface SetupStep { step: string; result: "done" | "skipped" | "warning" | "failed"; detail: string }
+
+/** v2.9.0: one place that says whether the shop is ready, and creates whatever is missing (safe to repeat). */
+function StoreSetupCard() {
+  const { data: d, error, reload } = useLoad<StoreData>("/api/admin/store");
+  const [busy, setBusy] = useState(false);
+  const [steps, setSteps] = useState<SetupStep[] | null>(null);
+  if (!d) return error ? <ErrorNote error={error} retry={reload} /> : null;
+  const run = async () => {
+    if (!(await confirmBox(
+      "Run store set-up?",
+      "Adds only what is missing: premium exam passages, default add-ons, Razorpay plans at the current prices, and the starter codes LAUNCH20 / TRY7 / YEARLY15 (paused). Nothing is deleted and no price changes. Safe to run again.",
+      "Run set-up",
+    ))) return;
+    setBusy(true);
+    const r = await adminCall<{ steps: SetupStep[] }>("/api/admin/store", { method: "POST", body: {} });
+    setBusy(false);
+    if (r.ok) {
+      setSteps(r.data.steps);
+      toast(r.data.message || "Done", r.data.steps.some((s) => s.result === "failed") ? "error" : "success");
+      reload();
+    } else if (r.data.message) toast(r.data.message, "error");
+  };
+  const icon = { done: <CheckCircle2 size={16} color="var(--th-green, #16a34a)" />, skipped: <MinusCircle size={16} color="#94a3b8" />, warning: <AlertTriangle size={16} color="#d97706" />, failed: <XCircle size={16} color="#dc2626" /> };
+  const plansOk = d.plans.filter((p) => p.inrPlan).length;
+  const codesMade = d.codes.filter((c) => c.exists).length;
+  return (
+    <section className="tya-card" style={{ marginBottom: "1rem" }}>
+      <div className="tya-row" style={{ justifyContent: "space-between", alignItems: "flex-start", gap: "1rem", flexWrap: "wrap" }}>
+        <div>
+          <h2 className="tya-card-title" style={{ marginBottom: 4 }}>Store set-up {d.ready ? <Badge tone="green">ready to sell</Badge> : <Badge tone="amber">needs set-up</Badge>}</h2>
+          <p className="tya-small tya-muted" style={{ margin: 0 }}>Everything the paid side needs, in one place. Same as <span className="tya-mono">node scripts/ops/store.mjs setup</span> on the server.</p>
+        </div>
+        <button className="th-btn th-btn-primary" disabled={busy} onClick={run}><Wand2 size={16} aria-hidden="true" /> {busy ? "Setting up…" : "Run set-up"}</button>
+      </div>
+      <div className="tya-row" style={{ gap: "0.5rem", flexWrap: "wrap", marginTop: "0.75rem" }}>
+        <Badge tone={d.razorpayKeys ? "green" : "red"}>Razorpay keys {d.razorpayKeys ? "set" : "missing"}</Badge>
+        <Badge tone={plansOk === d.plans.length ? "green" : "amber"}>INR plans {plansOk}/{d.plans.length}</Badge>
+        <Badge tone={d.plans.every((p) => p.usdPlan) ? "green" : "amber"}>USD plans {d.plans.filter((p) => p.usdPlan).length}/{d.plans.length}</Badge>
+        <Badge tone={d.premiumPassages >= d.premiumNeeded ? "green" : "amber"}>Premium passages {d.premiumPassages}/{d.premiumNeeded}+</Badge>
+        <Badge tone="blue">Add-ons on sale {d.addons.filter((a) => a.active).length}/{d.addons.length}</Badge>
+        <Badge tone={codesMade === d.codes.length ? "green" : "amber"}>Starter codes {codesMade}/{d.codes.length}{d.codes.some((c) => c.exists && !c.active) ? " (paused)" : ""}</Badge>
+        <Badge tone={d.webhookSecret ? "green" : undefined}>Webhook {d.webhookSecret ? "set" : "after go-live"}</Badge>
+      </div>
+      {d.todo.length > 0 && (
+        <ul className="tya-small" style={{ margin: "0.75rem 0 0", paddingLeft: "1.1rem", color: "var(--th-muted, #64748b)" }}>
+          {d.todo.map((t) => <li key={t}>{t}</li>)}
+        </ul>
+      )}
+      {steps && (
+        <table className="tya-table" style={{ marginTop: "0.75rem" }}><tbody>
+          {steps.map((s) => <tr key={s.step}><td style={{ width: 24 }}>{icon[s.result]}</td><td style={{ whiteSpace: "nowrap" }}><b>{s.step}</b></td><td className="tya-small">{s.detail}</td></tr>)}
+        </tbody></table>
+      )}
+    </section>
   );
 }
 

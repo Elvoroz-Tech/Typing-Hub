@@ -104,6 +104,32 @@ check — or the `subscription.charged` webhook) and add-on purchases. The Razor
 only payments of subscriptions/links this site created are recorded. **Refunds** (full or partial, reason required) go
 through `POST /v1/payments/:id/refund`; a refund does not cancel the subscription (Members → Subscription → Cancel).
 
+### Store set-up (v2.9.0)
+One action prepares everything the paid side needs; it only **adds** what is missing and is safe to repeat
+(`src/lib/server/store.ts`):
+
+| Step | What it creates | Never |
+|---|---|---|
+| Premium passages | 12 original exam passages (`src/data/premium-mocks.ts`: official, legal, general, news, data, medical), approved and `premium` | duplicates (same hash as Admin → Passages) |
+| Add-ons | the default add-ons that don't exist yet. **Exam Mock Pack** is on sale only while there are ≥ 10 approved premium passages (otherwise it is paused, so nobody pays for nothing) | overwrites an admin's edits |
+| Razorpay plans | monthly / yearly × INR / USD at the **current** prices where a plan id is missing (USD may be refused → reason shown) | changes a price |
+| Starter codes | `LAUNCH20` (20 % off every payment, 90 days), `TRY7` (7 days free, monthly, 180 days), `YEARLY15` (15 % off yearly, 180 days) — all **paused**; switch on in Codes | gift codes |
+
+Run it from **Admin → Subscriptions → Plans & prices → Store set-up → Run set-up** (fresh 2FA code, every admin gets
+an email) or on the server:
+```bash
+app typingyatra exec app node scripts/ops/store.mjs status   # read-only checklist
+app typingyatra exec app node scripts/ops/store.mjs setup    # create what is missing
+```
+The script calls `http://127.0.0.1:3000/api/cron/store` inside the container with `CRON_SECRET` from the container's
+environment (never printed); that endpoint answers 404 to anything that came through Cloudflare. Both ways are
+audited (`store.setup`).
+
+**Member page** (`/user/subscription`, v2.9.0): **Have a code?** box — gift codes switch on at once; discount and trial
+codes are shown as applied and sent with the Pro checkout (the server checks them again). **Add-ons** cards in the
+visitor's currency with **Buy** (Razorpay payment link) or **Active until … / Add more days**; back from paying
+(`?addon=paid`) the page re-checks a few times. A Pro given as a gift shows "Pro (gift) until …".
+
 ### Razorpay flow (`src/lib/server/razorpay.ts`, plain fetch — no SDK)
 1. `POST /api/subscription/checkout` (`{ interval }`) picks the plan for the visitor's currency, creates a Razorpay
    **Subscription** (`total_count` 120 monthly or 10 yearly cycles, `notes.userId/email/interval`) and returns its

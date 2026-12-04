@@ -5,6 +5,8 @@ import { HttpError } from "./http";
 import { Grant, type GrantDoc } from "@/models/Grant";
 import { Addon } from "@/models/Addon";
 import { User } from "@/models/User";
+import { Passage } from "@/models/Passage";
+import { MIN_PREMIUM_FOR_MOCK_PACK } from "@/data/premium-mocks";
 import { DEFAULT_ADDONS, NO_PERKS, type Capability, type Perks } from "@/lib/shared/perks";
 import { subscriptionIsPro } from "@/lib/shared/pricing";
 
@@ -132,7 +134,11 @@ export async function ensureDefaultAddons() {
   if (seeded) return;
   await connectDB();
   if ((await Addon().estimatedDocumentCount()) === 0) {
-    await Addon().insertMany(DEFAULT_ADDONS.map((a) => ({ ...a, active: true }))).catch(() => undefined);
+    // v2.9.0: the Exam Mock Pack goes on sale only when there are enough premium passages to deliver
+    const premium = await Passage().countDocuments({ kind: "exam", status: "approved", premium: true });
+    await Addon()
+      .insertMany(DEFAULT_ADDONS.map((a) => ({ ...a, active: a.unlocks.includes("premium_mocks") ? premium >= MIN_PREMIUM_FOR_MOCK_PACK : true })))
+      .catch(() => undefined);
   }
   seeded = true;
 }

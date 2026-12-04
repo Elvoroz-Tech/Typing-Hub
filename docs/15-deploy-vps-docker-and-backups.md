@@ -231,6 +231,15 @@ To overwrite the database in `.env` (careful): leave out `RESTORE_URI` and add `
 Push to GitHub from your PC, then on the VPS: `app typingyatra update` (`app typingyatra rollback` if something is
 wrong). On a PC or own server: `git pull --ff-only && npm run docker:up`.
 
+## Ops scripts inside the container (v2.9.0)
+`scripts/ops/` is copied into the image (Dockerfile). They talk to the running app on `127.0.0.1:3000` with the
+container's own `CRON_SECRET` and print no secrets.
+```bash
+app typingyatra exec app node scripts/ops/store.mjs status   # paid side checklist (plans, add-ons, codes, keys set/EMPTY)
+app typingyatra exec app node scripts/ops/store.mjs setup    # create what is missing (doc 12 "Store set-up")
+```
+On a PC with `npm run dev` running and `CRON_SECRET` exported: `npm run store:status` / `npm run store:setup`.
+
 ## Not verified in the build environment
 Checked: `docker compose … config` for both file sets (no host ports on the shared VPS, `edge` alias present, Caddy
 never starts there, `cap_drop` on app and scheduler), a production standalone `next build`, the tests. **Not** checked:

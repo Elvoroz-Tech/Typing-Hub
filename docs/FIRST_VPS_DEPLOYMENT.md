@@ -180,7 +180,16 @@ partly masked. Variable *names*, IP addresses, file names and command output wit
   access, Add event…) still did nothing; no browser or server errors; overview looked old.
 - **Cause:** ad blockers hide elements with classes starting `ad-`, which every admin class used. Not a server problem.
   v2.8.2 renames them to `tya-` (guard test added) and redesigns the overview. Rule recorded in doc 16.
-- Result: _v2.8.2 pending._
+- v2.8.2 applied and pushed, `app typingyatra update`; owner: dialogs open now.
+- Result: done.
+
+### Step 8d — v2.9.0 prepared (4 Dec 2026)
+- Owner approved the member-page code box and add-on list ("do these properly and gracefully") and asked for the plans
+  and everything else the paid side needs to be created by a script.
+- New: store set-up (admin card + `scripts/ops/store.mjs status|setup`), 12 premium starter passages, starter codes
+  LAUNCH20 / TRY7 / YEARLY15 (paused), Exam Mock Pack only on sale with ≥ 10 premium passages; `/user/subscription`
+  gets "Have a code?" and Add-ons. Tests 109/109, production build OK, checked in headless Chrome.
+- Result: _pending._
 
 ### Step 9 — Staging tests (the list; tick and note results)
 Admin panel
@@ -192,6 +201,8 @@ Admin panel
 - [ ] Deactivate that admin (code) → they are signed out at once; email to all; reactivate works. Your own row has no
       Deactivate button.
 Pricing and payments (live Razorpay keys — use your own account only)
+- [ ] `app typingyatra exec app node scripts/ops/store.mjs setup` → every step ✔ or · (USD may be "!" with Razorpay's
+      reason); `… store.mjs status` → "Ready to sell in India: yes". Admin → Subscriptions shows "ready to sell".
 - [ ] Admin → Pricing shows ₹149 / $2 and ₹1,199 / $13. **Save prices** (code) → two INR plan ids appear; USD plan ids
       appear **or** the Razorpay reason why not (then enable international payments for subscriptions, save again).
       Every admin gets "Prices changed". Razorpay Dashboard → Subscriptions → Plans shows the new plans.
@@ -205,7 +216,7 @@ Codes, free access, add-ons, refunds (v2.8.0)
 - [ ] Give yourself (a test member) **Pro for 7 days** → email to admins; the member sees no ads; Free access shows it;
       revoke → ads back. The second action within 5 minutes does not ask for a code again.
 - [ ] Codes → create a **gift** code (Ad-free Pass 30 days) and a **batch** of 5; CSV downloads; turn off the batch.
-- [ ] (after the member code box is approved) redeem the gift code as a member; a 20 % **discount** code at checkout →
+- [ ] Codes → switch on **LAUNCH20** and **TRY7**. As a member: redeem the gift code as a member; a 20 % **discount** code at checkout →
       Razorpay shows the lower price; a 7-day **trial** code → no charge now, status "Free trial".
 - [ ] Subscriptions → Add-ons: the three starting add-ons are listed with USD prices; edit one price.
 - [ ] Payments: the live test payment appears (amount, Razorpay id); **refund** it from the side panel → Razorpay shows

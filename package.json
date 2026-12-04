@@ -1,6 +1,6 @@
 {
   "name": "typingyatra",
-  "version": "2.8.2",
+  "version": "2.9.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -33,6 +33,8 @@
     "content:check": "tsx scripts/content-check.ts",
     "test:e2e": "playwright test",
     "seo:indexnow": "node scripts/indexnow.mjs",
+    "store:status": "node scripts/ops/store.mjs status",
+    "store:setup": "node scripts/ops/store.mjs setup",
     "seo:export": "tsx --conditions=react-server scripts/seo-export.ts"
   },
   "engines": {
