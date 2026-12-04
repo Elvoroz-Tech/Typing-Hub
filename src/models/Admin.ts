@@ -11,7 +11,7 @@ export interface AdminDoc {
   email: string;
   password?: string;
   role: AdminRole;
-  mfa: { enabled: boolean; methods: { totp: { enabled: boolean; secret?: string | null; pendingSecret?: string | null } } };
+  mfa: { enabled: boolean; methods: { totp: { enabled: boolean; secret?: string | null; pendingSecret?: string | null; lastStep?: number | null } } };
   loginAttempts: number;
   lockUntil?: Date | null;
   lastLogin?: Date | null;
@@ -33,6 +33,8 @@ const AdminSchema = new Schema<AdminDoc>(
           enabled: { type: Boolean, default: false },
           secret: { type: String, select: false, default: null },
           pendingSecret: { type: String, select: false, default: null },
+          // last accepted 30-second step: a code is accepted only once (replay protection, v2.7.0)
+          lastStep: { type: Number, select: false, default: null },
         },
       },
     },

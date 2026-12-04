@@ -37,7 +37,7 @@ export const GET = route(async () => {
 const body = z.object({ action: z.literal("reset-breakers") });
 
 export const POST = route(async (req: NextRequest) => {
-  const admin = await requireAdmin(["Super Admin", "Admin"]);
+  const admin = await requireAdmin();
   await readJson(req, body);
   await resetBreakers();
   await audit(req, "ai.reset-breakers", { id: admin._id, kind: "admin" });

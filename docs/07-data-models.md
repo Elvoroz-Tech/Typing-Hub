@@ -4,8 +4,9 @@ Model files: `src/models/*.ts`. Collections marked *legacy-compatible* use the s
 
 | Model | Collection | Purpose |
 |---|---|---|
-| `User` | `typinghub_users` (*legacy-compatible*, from `${DB_COLLECTION_PREFIX}_User`) | Accounts, stats, preferences, subscription |
-| `Admin` | `typinghub_admins` (*legacy-compatible*) | Admin accounts, role, 2FA |
+| `User` | `typingyatra_users` (from `${DB_COLLECTION_PREFIX}_User`; the live prefix is `TypingYatra`) | Accounts, stats, preferences, subscription |
+| `Admin` | `typingyatra_admins` | Admin accounts, 2FA (secret encrypted, last used code step) |
+| `BillingConfig` | `typingyatra_billingconfigs` | v2.7.0: one document `main` — admin-managed prices (INR, derived USD, rate), Razorpay plan ids, Pro benefits list, price history |
 | `AdminInvite` | `admin_invites` | Hashed single-use invitation tokens |
 | `Session` | `auth_sessions` | Refresh-token sessions (hash only), TTL-expired |
 | `TestResult` | `test_results` | One row per finished test/game (replaces the unbounded `testHistory` array) |
@@ -16,7 +17,7 @@ Model files: `src/models/*.ts`. Collections marked *legacy-compatible* use the s
 | `RateLimit` | `rate_limit_windows` | Rate-limit counters, TTL |
 
 ## User (key fields)
-`name, email (lowercase), password (bcrypt, select:false), phone, avatar{data(url),publicId}, emailVerified, emailOtpHash/emailOtpExpires, passwordResetHash/passwordResetExpires, otpAttempts, xp, level, points, badges[], achievements[{id,unlockedAt}], streak{current,longest,lastDate}, bestWPM, bestAccuracy, totalTests, totalWords, totalTime(s), totalCharacters, totalErrors, weeklyGoal{target,done,weekStart}, problemKeys(Map key→count), preferences{theme,sound,handGuide,keyboardLayout,defaultLanguage,fontSize}, gameSettings, gameStats, drillProgress, dailyChallenge{lastDate,streak,totalCompleted}, socialLogins.google.id, subscription{provider,plan,status,razorpaySubscriptionId,stripeCustomerId,stripeSubscriptionId,currentPeriodEnd,cancelAtPeriodEnd}, loginAttempts, lockUntil, lastLogin, isActive, isBlocked, isDeleted, deletedAt, timestamps`.
+`name, email (lowercase), password (bcrypt, select:false), phone, avatar{data(url),publicId}, emailVerified, emailOtpHash/emailOtpExpires, passwordResetHash/passwordResetExpires, otpAttempts, xp, level, points, badges[], achievements[{id,unlockedAt}], streak{current,longest,lastDate}, bestWPM, bestAccuracy, totalTests, totalWords, totalTime(s), totalCharacters, totalErrors, weeklyGoal{target,done,weekStart}, problemKeys(Map key→count), preferences{theme,sound,handGuide,keyboardLayout,defaultLanguage,fontSize}, gameSettings, gameStats, drillProgress, dailyChallenge{lastDate,streak,totalCompleted}, socialLogins.google.id, subscription{provider,plan,status,razorpaySubscriptionId,stripeCustomerId,stripeSubscriptionId,currentPeriodEnd,cancelAtPeriodEnd,interval,currency,syncedAt}, loginAttempts, lockUntil, lastLogin, isActive, isBlocked, isDeleted, deletedAt, timestamps`.
 
 Legacy fields (old `tokens` array, plaintext `otp`, B2B fields) remain in old documents but are ignored.
 

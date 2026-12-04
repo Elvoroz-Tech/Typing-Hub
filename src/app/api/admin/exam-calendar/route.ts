@@ -16,7 +16,7 @@ export const GET = route(async () => {
 });
 
 export const POST = route(async (req: NextRequest) => {
-  const me = await requireAdmin(["Super Admin", "Admin"]);
+  const me = await requireAdmin();
   await enforce(LIMITS.admin, String(me._id));
   const body = await readJson(req, eventSchema);
   await connectDB();

@@ -194,10 +194,18 @@ export async function getCurrentAdmin(): Promise<(AdminDoc & { sessionId: string
   return { ...admin, sessionId: a.sid };
 }
 
-export async function requireAdmin(roles?: AdminDoc["role"][]) {
+/**
+ * Every admin has full rights (v2.7.0: one admin level — the owner and a few trusted people). What protects the panel
+ * instead: invite-only accounts, 2FA REQUIRED before anything works (only the 2FA setup routes pass
+ * `allowWithoutMfa`), a fresh authenticator code for sensitive actions (src/lib/server/adminSecurity.ts), 12-hour
+ * sessions, lockouts, the audit log and email alerts to all admins.
+ */
+export async function requireAdmin(opts: { allowWithoutMfa?: boolean } = {}) {
   const a = await getCurrentAdmin();
   if (!a) throw new HttpError(401, "Admin sign-in required", { code: "ADMIN_AUTH_REQUIRED" });
-  if (roles && !roles.includes(a.role)) throw new HttpError(403, "You don't have permission for this action");
+  if (!opts.allowWithoutMfa && !a.mfa?.enabled) {
+    throw new HttpError(403, "Turn on two-factor authentication under Security first.", { code: "MFA_SETUP_REQUIRED" });
+  }
   return a;
 }
 

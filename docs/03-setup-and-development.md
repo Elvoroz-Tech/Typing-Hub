@@ -52,6 +52,21 @@ unset K P
    `app typingyatra compose up -d app` (a server-only value: recreate, no rebuild; `restart` would keep the old value).
 4. Sign in at `/admin/login` and turn on 2FA under **Security**.
 
+## Reset a lost 2FA (server access only)
+2FA is required for every admin, and no admin can switch off another admin's 2FA from the website (on purpose). If an
+admin loses their phone and no backup exists, reset it on the server. The command runs inside the `backup` container,
+which already has `MONGODB_URI` in its environment, so the link is never typed or shown (`connect(process.env…)`):
+```bash
+app typingyatra exec backup mongosh --nodb --quiet --eval '
+  const db = connect(process.env.MONGODB_URI);
+  const r = db.getCollection("typingyatra_admins").updateOne({ email: "admin@example.com" },
+    { $set: { "mfa.enabled": false, "mfa.methods.totp": { enabled: false, secret: null, pendingSecret: null, lastStep: null } } });
+  print("matched:", r.matchedCount, "changed:", r.modifiedCount);'
+```
+Expect `matched: 1 changed: 1`. The collection is `<DB_COLLECTION_PREFIX lowercased>_admins`. That admin signs in with
+the password and sets up 2FA again (the panel stays locked until they do). Write it in the audit trail: the other
+admins should hear about it.
+
 ## Conventions
 * TypeScript strict; path alias `@/` → `src/`.
 * Icons: Lucide only. Alerts/confirms: SweetAlert2 through `src/lib/client/alerts.ts`.

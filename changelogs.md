@@ -2,6 +2,51 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-04 — v2.7.0: admin-managed pricing (INR/USD), real Pro benefit, hardened admin panel
+
+**Pricing (Admin → Pricing).**
+- Admins enter INR prices only (Pro monthly, Pro yearly) and a rate (default **95 INR = 1 USD**); USD = INR ÷ rate,
+  rounded to whole dollars, at least $1. Defaults until the first save: **₹149/month ($2)**, **₹1,199/year ($13,
+  ≈33 % cheaper than 12 × monthly)**. Yearly may not exceed 12 × monthly.
+- Saving creates the **Razorpay plans automatically** (`POST /v1/plans`). Plans are immutable, so a changed price
+  creates new plans and existing subscribers keep their price. INR must succeed or nothing is saved; a refused USD plan
+  (international payments off) shows Razorpay's reason to admins. New `BillingConfig` model (prices, plan ids, Pro list,
+  history). `RAZORPAY_PLAN_PRO_*` env values are only a fallback until the first save.
+- **Currency by country, on the server:** Cloudflare `CF-IPCountry` — India → INR, everywhere else → USD. Checkout no
+  longer accepts a currency from the browser (it could pick the cheaper one). New monthly / yearly choice.
+- **Pro activates without the webhook:** `/api/subscription/status` (≤ every 20 s) and `/api/user/auth/me` (only while a
+  payment is pending or a renewal is due) ask Razorpay directly; webhook and direct check share
+  `applyRazorpaySubscription()`. A fetched subscription is applied only to the user in its `notes.userId`. The page
+  re-checks every 5 s while a payment is pending. Needed on staging (live keys, no webhook yet) and as a safety net.
+
+**Pro now gives something real.** Before, the plan card promised "ad-free", analytics, plans and alerts, but nothing
+was limited to Pro and ads were shown to everyone. Now `AdSlot` and interstitials are hidden for Pro members
+(`user.subscription.pro`), and the Pro list is admin-editable with an honest default ("No ads anywhere on the site",
+"Everything in Free, forever", "Supports a free typing site for exam aspirants").
+
+**Admin panel hardening (one admin level).**
+- All admins have full rights (owner + a few trusted people); role limits removed from every admin route.
+- **2FA required:** the server refuses every admin action until 2FA is on (only 2FA setup passes); the panel shows only
+  Security until then. Setting up 2FA is refused while it is on (no silent authenticator swap).
+- **Fresh code for sensitive actions:** prices, inviting an admin, deactivating / reactivating an admin; turning 2FA off
+  needs password + code. 10 tries per 15 min.
+- **Each code works once** (last accepted step stored atomically) — sign-in and step-up. Wrong codes count towards
+  the 5-try lockout.
+- **Email to every admin** on: invitation sent, new admin created, admin (de)activated, 2FA on/off, prices changed.
+- New **Admins** list (2FA state, status, last sign-in, deactivate/reactivate — never yourself, so one active admin
+  always remains; deactivation signs out everywhere) and **Audit log** tab (admin / billing / all, paged).
+- Bootstrap creates a normal admin; invitations no longer choose a role.
+- Doc 03: resetting a lost 2FA on the server (inside the backup container, the database link never typed).
+
+Tests: `tests/admin-billing.test.ts` (pricing maths, currency rule, input rules, Pro check, one admin level, 2FA
+required, step-up + notifications on sensitive routes, one-time codes) and `tests/razorpay-requests.test.ts` (plan and
+subscription request bodies against a faked Razorpay API, refusal reason). Database behaviour (saving prices, the
+Razorpay sync, the atomic code check) was **not** run against a real database in the build environment — it is
+covered by the staging test list in `FIRST_VPS_DEPLOYMENT.md` step 9.
+
+Docs: 12 (pricing, currency, Pro benefits, flow without webhook, setup), 16 (one admin level, protections, tabs), 05,
+07 (`BillingConfig`, new fields, `typingyatra_*` collection names), 03 (lost 2FA), 04, `.env.example`.
+
 ## 2026-12-04 — v2.6.3: 2FA QR code, collection prefix, staging deployment notes
 
 - **Admin 2FA setup now shows a QR code.** `POST /api/admin/auth/mfa/setup` also returns `qr` (PNG data URL of the

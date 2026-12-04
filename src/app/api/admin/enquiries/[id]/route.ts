@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/server/auth";
 import { Enquiry } from "@/models/Enquiry";
 
 export const PATCH = route(async (req: NextRequest, ctx: { params: Promise<{ id: string }> }) => {
-  await requireAdmin(["Super Admin", "Admin", "Support"]);
+  await requireAdmin();
   const { id } = await ctx.params;
   if (!Types.ObjectId.isValid(id)) return fail(400, "Invalid id");
   const { status } = await readJson(req, z.object({ status: z.enum(["new", "read", "replied", "spam"]) }));

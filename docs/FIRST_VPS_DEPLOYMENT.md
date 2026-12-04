@@ -152,10 +152,45 @@ partly masked. Variable *names*, IP addresses, file names and command output wit
   0 / 1, which base32 does not have. Fix in v2.6.3: QR code generated on the server, key shown in groups of four in a
   monospace font with "no 0, 1, 8 or 9" and a Copy button. (Part of the shown key was pasted in a chat, masked; it was
   never activated, and the next "Set up 2FA" makes a new one.)
-- Result: _2FA pending v2.6.3._
+- v2.6.3 applied, `app typingyatra update`; 2FA set up with the QR code (owner: "done").
+- Result: done.
+
+### Step 8b — v2.7.0 prepared (4 Dec 2026)
+- Admin-managed pricing (INR, USD = INR ÷ 95 rounded, India → INR / elsewhere → USD from Cloudflare's country),
+  Razorpay plans created by the server, Pro activation without the webhook, ads hidden for Pro (Pro previously gave
+  nothing), one admin level with 2FA required, fresh code for sensitive actions, one-time codes, email alerts, Admins
+  and Audit log tabs. Zip `typingyatra_v2.7.0_pricing_admin.zip`. Tests 91/91 in the build environment; database parts
+  are tested on staging (step 9).
+- Result: _pending (owner applies, pushes, `app typingyatra update`)._
+
+### Step 9 — Staging tests (the list; tick and note results)
+Admin panel
+- [ ] Sign in with password + code; the **same code again** (sign out, sign in within 30 s with the same code) is refused.
+- [ ] Admins tab: you are listed, 2FA "on". Audit log tab shows `admin.login` entries.
+- [ ] A second admin (your other email): invite (asks for code) → email arrives + every admin gets "Admin invitation
+      sent" → accept → sign in → **only the Security tab** until 2FA is set up → set up → full panel; everyone gets "New
+      admin account created" and "Two-factor authentication turned on".
+- [ ] Deactivate that admin (code) → they are signed out at once; email to all; reactivate works. Your own row has no
+      Deactivate button.
+Pricing and payments (live Razorpay keys — use your own account only)
+- [ ] Admin → Pricing shows ₹149 / $2 and ₹1,199 / $13. **Save prices** (code) → two INR plan ids appear; USD plan ids
+      appear **or** the Razorpay reason why not (then enable international payments for subscriptions, save again).
+      Every admin gets "Prices changed". Razorpay Dashboard → Subscriptions → Plans shows the new plans.
+- [ ] `/user/subscription` from India shows ₹ only (monthly/yearly). From abroad (a VPN, or ask someone) shows $ only.
+- [ ] Upgrade (monthly) → Razorpay page → pay → come back → "Waiting for the payment confirmation…" turns into "Pro is
+      active" within a minute **without any webhook**; ads disappear on the typing pages.
+- [ ] Cancel subscription → "ends on …"; in Razorpay the subscription shows cancelled at cycle end. Refund the payment
+      in the Razorpay dashboard.
+Site basics
+- [ ] Sign-up → verification email arrives (Twilio); sign-in; password reset email.
+- [ ] Typing test (English and Hindi), a game, results dashboard; Google sign-in button appears and works.
+- [ ] Certificate: issue one, open `/verify` with its code → valid.
+- [ ] `/sitemap.xml`, `/robots.txt` load (staging URLs on staging — expected); `X-Robots-Tag: noindex, nofollow`.
+- [ ] After 03:00 IST: `app typingyatra logs scheduler` → "cleanup call OK".
+- [ ] After 02:30 IST: `app typingyatra logs backup`, `sudo ls -lh /opt/apps/typingyatra/backups`; next morning the
+      Proofrix "Backup OK" includes `shared/typingyatra/`.
 
 <!-- Next steps (fill in as they happen):
-### Step 9 — Staging tests
 ### Step 10 — First nightly backup + Proofrix backup includes it
 ### Step 11 — Secrets copied from Vercel (go-live preparation)
 ### Step 12 — Switch the domain

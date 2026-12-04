@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { features } from "@/config/site";
 import { INTERSTITIALS, type InterstitialPlacement } from "@/data/ads";
 import { lsGet, lsSet, LS } from "@/lib/client/storage";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { ReforixCard, pickCreative } from "./ReforixCreative";
 
 /**
@@ -14,17 +15,19 @@ import { ReforixCard, pickCreative } from "./ReforixCreative";
 export function useInterstitial(placement: InterstitialPlacement) {
   const [open, setOpen] = useState(false);
   const pending = useRef<(() => void) | null>(null);
+  const { user } = useAuth();
+  const adFree = !!user?.subscription?.pro; // Pro members never see interstitials (v2.7.0)
 
   const gate = useCallback(
     (fn: () => void) => {
-      if (!features.ads) return fn();
+      if (!features.ads || adFree) return fn();
       const cfg = INTERSTITIALS[placement];
       const seen = lsGet<Record<string, number>>(LS.adsSeen, {});
       if (seen[placement] && Date.now() - seen[placement] < cfg.capMinutes * 60000) return fn();
       pending.current = fn;
       setOpen(true);
     },
-    [placement],
+    [placement, adFree],
   );
 
   const done = useCallback(() => {

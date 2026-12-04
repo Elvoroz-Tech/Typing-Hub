@@ -10,7 +10,7 @@ import { eventSchema } from "@/lib/shared/adminSchemas";
 type Ctx = { params: Promise<{ id: string }> };
 
 export const PATCH = route(async (req: NextRequest, ctx: Ctx) => {
-  const me = await requireAdmin(["Super Admin", "Admin"]);
+  const me = await requireAdmin();
   const { id } = await ctx.params;
   if (!Types.ObjectId.isValid(id)) return fail(400, "Invalid id");
   const body = await readJson(req, eventSchema.partial());
@@ -22,7 +22,7 @@ export const PATCH = route(async (req: NextRequest, ctx: Ctx) => {
 });
 
 export const DELETE = route(async (req: NextRequest, ctx: Ctx) => {
-  const me = await requireAdmin(["Super Admin", "Admin"]);
+  const me = await requireAdmin();
   const { id } = await ctx.params;
   if (!Types.ObjectId.isValid(id)) return fail(400, "Invalid id");
   await connectDB();

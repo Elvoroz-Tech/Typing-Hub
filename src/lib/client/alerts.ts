@@ -59,3 +59,25 @@ export async function choiceBox(opts: { title: string; html: string; yes: string
   if (r.isDenied) return false;
   return null;
 }
+
+/**
+ * Asks for the current 6-digit authenticator code before a sensitive admin action (v2.7.0 step-up).
+ * Resolves the code, or null when cancelled.
+ */
+export async function codePrompt(title: string, text: string): Promise<string | null> {
+  const S = await swal();
+  const r = await S.fire({
+    ...base,
+    title,
+    text,
+    icon: "warning",
+    input: "text",
+    inputAttributes: { inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", pattern: "\\d{6}", "aria-label": "6-digit code" },
+    inputPlaceholder: "123456",
+    showCancelButton: true,
+    confirmButtonText: "Confirm",
+    cancelButtonText: "Cancel",
+    inputValidator: (v: string) => (/^\d{6}$/.test((v || "").trim()) ? null : "Enter the 6-digit code from your authenticator app"),
+  });
+  return r.isConfirmed ? String(r.value).trim() : null;
+}

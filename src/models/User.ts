@@ -2,6 +2,7 @@ import "server-only";
 import { Schema, Types } from "mongoose";
 import { getModel } from "./_util";
 import { modelName } from "@/lib/server/db";
+import { subscriptionIsPro } from "@/lib/shared/pricing";
 
 /**
  * User model — field names are kept compatible with the legacy Express
@@ -68,6 +69,10 @@ export interface UserDoc {
     stripeCustomerId?: string | null;
     stripeSubscriptionId?: string | null;
     currentPeriodEnd?: Date | null;
+    /** v2.7.0: billing interval and currency of the current subscription, last check with Razorpay. */
+    interval?: "monthly" | "yearly" | null;
+    currency?: "inr" | "usd" | null;
+    syncedAt?: Date | null;
   };
 
   loginAttempts: number;
@@ -156,6 +161,9 @@ const UserSchema = new Schema<UserDoc>(
       stripeCustomerId: { type: String, default: null },
       stripeSubscriptionId: { type: String, default: null },
       currentPeriodEnd: { type: Date, default: null },
+      interval: { type: String, enum: ["monthly", "yearly", null], default: null },
+      currency: { type: String, enum: ["inr", "usd", null], default: null },
+      syncedAt: { type: Date, default: null },
     },
 
     loginAttempts: { type: Number, default: 0 },
@@ -199,7 +207,12 @@ export function publicUser(u: UserDoc) {
     weeklyGoal: u.weeklyGoal,
     preferences: u.preferences,
     dailyChallenge: u.dailyChallenge,
-    subscription: { plan: u.subscription?.plan || "free", status: u.subscription?.status || "none" },
+    subscription: {
+      plan: u.subscription?.plan || "free",
+      status: u.subscription?.status || "none",
+      // v2.7.0: the browser hides ads for Pro members (src/components/ads)
+      pro: subscriptionIsPro(u.subscription),
+    },
     createdAt: u.createdAt,
   };
 }

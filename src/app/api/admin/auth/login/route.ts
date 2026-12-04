@@ -4,7 +4,7 @@ import { route, readJson, ok, fail, clientIp } from "@/lib/server/http";
 import { connectDB } from "@/lib/server/db";
 import { enforce, LIMITS } from "@/lib/server/rateLimit";
 import { checkPassword, startSession } from "@/lib/server/auth";
-import { verifyTotp, decryptSecret } from "@/lib/server/totp";
+import { consumeTotp } from "@/lib/server/adminSecurity";
 import { audit } from "@/lib/server/audit";
 import { emailSchema } from "@/lib/shared/validators";
 import { Admin } from "@/models/Admin";
@@ -16,7 +16,7 @@ export const POST = route(async (req: NextRequest) => {
   const { email, password, totp } = await readJson(req, schema);
   await enforce(LIMITS.adminLogin, `email:${email}`);
   await connectDB();
-  const admin = await Admin().findOne({ email }).select("+password +mfa.methods.totp.secret");
+  const admin = await Admin().findOne({ email }).select("+password");
   if (admin?.lockUntil && admin.lockUntil > new Date()) return fail(423, "Account temporarily locked. Try again later.");
   const okPw = await checkPassword(password, admin?.password);
   if (!admin || !okPw || !admin.isActive) {
@@ -33,10 +33,16 @@ export const POST = route(async (req: NextRequest) => {
   }
   if (admin.mfa?.enabled) {
     if (!totp) return fail(401, "Enter the 6-digit code from your authenticator app.", { code: "TOTP_REQUIRED" });
-    const secret = admin.mfa.methods.totp.secret ? decryptSecret(admin.mfa.methods.totp.secret) : null;
-    if (!secret || !verifyTotp(secret, totp)) {
+    // Each code works once (replay protection): a used code is refused until the next one appears.
+    if (!(await consumeTotp(admin._id, totp))) {
+      admin.loginAttempts = (admin.loginAttempts || 0) + 1;
+      if (admin.loginAttempts >= 5) {
+        admin.lockUntil = new Date(Date.now() + 30 * 60 * 1000);
+        admin.loginAttempts = 0;
+      }
+      await admin.save();
       await audit(req, "admin.totp_failed", { id: admin._id, kind: "admin" });
-      return fail(401, "That authenticator code is incorrect.", { code: "TOTP_INVALID" });
+      return fail(401, "That authenticator code is incorrect or was already used. Wait for the next code.", { code: "TOTP_INVALID" });
     }
   }
   admin.loginAttempts = 0;

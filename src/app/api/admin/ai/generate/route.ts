@@ -27,7 +27,7 @@ const out = z.object({ text: z.string().min(200).max(8000) });
  * Without a key the template generator fills the batch instead.
  */
 export const POST = route(async (req: NextRequest) => {
-  const admin = await requireAdmin(["Super Admin", "Admin"]);
+  const admin = await requireAdmin();
   const b = await readJson(req, body);
   await connectDB();
   const created: { id: string; source: string; ok: boolean; problems?: string[] }[] = [];

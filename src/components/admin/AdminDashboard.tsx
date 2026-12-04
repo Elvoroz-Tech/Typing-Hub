@@ -2,17 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, CalendarDays, Users, Mail, UserPlus, ShieldCheck, LogOut, Trash2, Plus, Sparkles, FileText, Award, School } from "lucide-react";
+import { LayoutDashboard, CalendarDays, Users, Mail, UserPlus, ShieldCheck, LogOut, Trash2, Plus, Sparkles, FileText, Award, School, IndianRupee, ScrollText } from "lucide-react";
 import { AiTab, PassagesTab, CertificatesTab } from "./AdminExtras";
 import { InstitutesAdminTab } from "@/components/institutes/InstitutesAdmin";
 import { features } from "@/config/site";
 import { api } from "@/lib/client/api";
-import { toast, confirmBox } from "@/lib/client/alerts";
+import { toast, confirmBox, alertBox, codePrompt } from "@/lib/client/alerts";
+import { usdFromInr, yearlySaving } from "@/lib/shared/pricing";
 import { EXAMS } from "@/data/exams";
 import { siteConfig } from "@/config/site";
 import { EXAM_EVENT_TYPES } from "@/lib/shared/adminSchemas";
 
-type Tab = "overview" | "calendar" | "users" | "enquiries" | "invites" | "security" | "ai" | "passages" | "certificates" | "institutes";
+type Tab = "overview" | "calendar" | "users" | "enquiries" | "invites" | "security" | "ai" | "passages" | "certificates" | "institutes" | "pricing" | "audit";
 interface Admin { id: string; name: string; email: string; role: string; mfa: boolean }
 
 export function AdminDashboard() {
@@ -23,7 +24,7 @@ export function AdminDashboard() {
     api<{ admin: Admin }>("/api/admin/auth/me").then((r) => (r.ok ? setMe(r.data.admin) : router.replace("/admin/login")));
   }, [router]);
   if (!me) return <div className="th-auth"><div className="th-spinner" /></div>;
-  const TABS: { id: Tab; label: string; icon: typeof Users; super?: boolean }[] = [
+  const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "calendar", label: "Exam calendar", icon: CalendarDays },
     { id: "users", label: "Users", icon: Users },
@@ -32,37 +33,44 @@ export function AdminDashboard() {
     { id: "ai", label: "AI status", icon: Sparkles },
     { id: "certificates", label: "Certificates", icon: Award },
     ...(features.institutes ? [{ id: "institutes" as Tab, label: "Institutes", icon: School }] : []),
-    { id: "invites", label: "Admins", icon: UserPlus, super: true },
+    ...(features.paidPlans ? [{ id: "pricing" as Tab, label: "Pricing", icon: IndianRupee }] : []),
+    { id: "invites", label: "Admins", icon: UserPlus },
+    { id: "audit", label: "Audit log", icon: ScrollText },
     { id: "security", label: "Security", icon: ShieldCheck },
   ];
+  // 2FA is required (v2.7.0): until it is on, the server refuses every admin action, so only Security is shown.
+  const visible = me.mfa ? TABS : TABS.filter((t) => t.id === "security");
+  const current: Tab = me.mfa ? tab : "security";
   return (
     <div className="th-admin">
       <aside className="th-admin-side">
         <strong className="th-admin-brand">{siteConfig.name} admin</strong>
         <nav>
-          {TABS.filter((t) => !t.super || me.role === "Super Admin").map((t) => (
-            <button key={t.id} className="th-admin-link" aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>
+          {visible.map((t) => (
+            <button key={t.id} className="th-admin-link" aria-current={current === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>
               <t.icon size={17} aria-hidden="true" /> <span>{t.label}</span>
             </button>
           ))}
         </nav>
         <div className="th-admin-me">
-          <span className="th-small">{me.name}<br /><span className="th-faint">{me.role}</span></span>
+          <span className="th-small">{me.name}<br /><span className="th-faint">Admin</span></span>
           <button className="th-icon-btn" aria-label="Sign out" onClick={async () => { await api("/api/admin/auth/logout", { method: "POST" }); router.push("/admin/login"); }}><LogOut size={17} /></button>
         </div>
       </aside>
       <main className="th-admin-main">
-        {!me.mfa && <div className="th-form-error">Two-factor authentication is off. Turn it on under Security.</div>}
-        {tab === "overview" && <Overview />}
-        {tab === "calendar" && <Calendar />}
-        {tab === "users" && <UsersTab />}
-        {tab === "enquiries" && <Enquiries />}
-        {tab === "invites" && <Invites />}
-        {tab === "security" && <Security me={me} onChange={(m) => setMe({ ...me, mfa: m })} />}
-        {tab === "ai" && <AiTab />}
-        {tab === "passages" && <PassagesTab />}
-        {tab === "certificates" && <CertificatesTab />}
-        {tab === "institutes" && features.institutes && <InstitutesAdminTab />}
+        {!me.mfa && <div className="th-form-error">Two-factor authentication is required. Set it up below — the rest of the panel unlocks as soon as it is on.</div>}
+        {current === "overview" && <Overview />}
+        {current === "calendar" && <Calendar />}
+        {current === "users" && <UsersTab />}
+        {current === "enquiries" && <Enquiries />}
+        {current === "invites" && <Invites />}
+        {current === "security" && <Security me={me} onChange={(m) => setMe({ ...me, mfa: m })} />}
+        {current === "ai" && <AiTab />}
+        {current === "passages" && <PassagesTab />}
+        {current === "certificates" && <CertificatesTab />}
+        {current === "institutes" && features.institutes && <InstitutesAdminTab />}
+        {current === "pricing" && features.paidPlans && <Pricing />}
+        {current === "audit" && <AuditTab />}
       </main>
     </div>
   );
@@ -181,31 +189,163 @@ function Enquiries() {
   );
 }
 
+interface AdminRow { id: string; name: string; email: string; mfa: boolean; active: boolean; locked: boolean; lastLogin: string | null; createdAt: string; self: boolean }
+
+/** Admins (all have full rights) + invitations. Inviting and (de)activating need a fresh authenticator code. */
 function Invites() {
-  const [list, setList] = useState<{ id: string; email: string; role: string; status: string; createdAt: string }[]>([]);
+  const [admins, setAdmins] = useState<AdminRow[]>([]);
+  const [list, setList] = useState<{ id: string; email: string; status: string; createdAt: string }[]>([]);
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState("Admin");
   const [link, setLink] = useState("");
-  const load = useCallback(() => api<{ invitations: typeof list }>("/api/admin/invitations").then((r) => r.ok && setList(r.data.invitations)), []);
+  const load = useCallback(() => {
+    api<{ admins: AdminRow[] }>("/api/admin/admins").then((r) => r.ok && setAdmins(r.data.admins));
+    api<{ invitations: typeof list }>("/api/admin/invitations").then((r) => r.ok && setList(r.data.invitations));
+  }, []);
   useEffect(() => { load(); }, [load]);
   const invite = async () => {
-    const r = await api<{ link: string }>("/api/admin/invitations", { body: { email, role } });
-    if (r.ok) { setLink(r.data.link); toast(r.data.message || "Invited"); load(); } else toast(r.data.message || "Failed", "error");
+    const code = await codePrompt("Invite an admin", `${email} will get full admin rights. Confirm with the current code from your authenticator app.`);
+    if (!code) return;
+    const r = await api<{ link: string }>("/api/admin/invitations", { body: { email, code } });
+    if (r.ok) { setLink(r.data.link); setEmail(""); toast(r.data.message || "Invited"); load(); } else toast(r.data.message || "Failed", "error");
+  };
+  const setActive = async (a: AdminRow, active: boolean) => {
+    const code = await codePrompt(active ? "Reactivate admin" : "Deactivate admin", `${a.name} <${a.email}>${active ? "" : " will be signed out everywhere"}. Confirm with your current code.`);
+    if (!code) return;
+    const r = await api(`/api/admin/admins/${a.id}`, { method: "PATCH", body: { active, code } });
+    if (r.ok) { toast(r.data.message || "Done"); load(); } else toast(r.data.message || "Failed", "error");
   };
   return (
     <>
-      <h1>Admins & invitations</h1>
+      <h1>Admins</h1>
+      <p className="th-muted">Every admin has full rights. Each admin must turn on 2FA before the panel works for them; all admins get an email when an admin is added or removed, 2FA is turned off, or prices change.</p>
+      <div className="th-table-wrap"><table className="th-table">
+        <thead><tr><th>Name</th><th>Email</th><th>2FA</th><th>Status</th><th>Last sign-in</th><th /></tr></thead>
+        <tbody>{admins.map((a) => <tr key={a.id}>
+          <td>{a.name}{a.self && <span className="th-faint"> (you)</span>}</td><td>{a.email}</td>
+          <td>{a.mfa ? <span className="th-badge th-badge-pass">on</span> : <span className="th-badge th-badge-fail">off</span>}</td>
+          <td>{a.active ? (a.locked ? "locked (too many tries)" : "active") : "deactivated"}</td>
+          <td>{a.lastLogin ? new Date(a.lastLogin).toLocaleString("en-IN") : "never"}</td>
+          <td>{!a.self && (a.active
+            ? <button className="th-btn th-btn-sm th-btn-danger" onClick={() => setActive(a, false)}>Deactivate</button>
+            : <button className="th-btn th-btn-sm" onClick={() => setActive(a, true)}>Reactivate</button>)}</td>
+        </tr>)}</tbody>
+      </table></div>
+      <h2 style={{ fontSize: "var(--th-fs-lg)", marginTop: "1.5rem" }}>Invite an admin</h2>
       <section className="th-panel" style={{ maxWidth: 620, display: "grid", gap: "0.6rem" }}>
-        <input className="th-input" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <select className="th-select" value={role} onChange={(e) => setRole(e.target.value)}>{["Admin", "Support", "Read Only"].map((r) => <option key={r}>{r}</option>)}</select>
-        <button className="th-btn th-btn-primary" onClick={invite}><UserPlus size={16} aria-hidden="true" /> Send invitation</button>
-        {link && <p className="th-small" style={{ overflowWrap: "anywhere" }}>One-time link (valid 48 h): <code>{link}</code></p>}
+        <input className="th-input" type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <button className="th-btn th-btn-primary" disabled={!email} onClick={invite}><UserPlus size={16} aria-hidden="true" /> Send invitation</button>
+        {link && <p className="th-small" style={{ overflowWrap: "anywhere" }}>One-time link (valid 48 h) — share it only with that person: <code>{link}</code></p>}
       </section>
       <div className="th-table-wrap" style={{ marginTop: "1rem" }}><table className="th-table">
-        <thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Sent</th><th /></tr></thead>
-        <tbody>{list.map((i) => <tr key={i.id}><td>{i.email}</td><td>{i.role}</td><td>{i.status}</td><td>{new Date(i.createdAt).toLocaleDateString("en-IN")}</td>
+        <thead><tr><th>Invited email</th><th>Status</th><th>Sent</th><th /></tr></thead>
+        <tbody>{list.map((i) => <tr key={i.id}><td>{i.email}</td><td>{i.status}</td><td>{new Date(i.createdAt).toLocaleDateString("en-IN")}</td>
           <td>{i.status === "pending" && <button className="th-btn th-btn-sm" onClick={async () => { await api(`/api/admin/invitations/${i.id}`, { method: "DELETE" }); load(); }}>Revoke</button>}</td></tr>)}</tbody>
       </table></div>
+    </>
+  );
+}
+
+interface PricingData {
+  usdRate: number; features: string[]; updatedAt: string | null; paidPlansOn: boolean; provider: string; razorpayReady: boolean; webhookReady: boolean;
+  yearlySavingPercent: number;
+  plans: { interval: "monthly" | "yearly"; inr: number; usd: number; razorpayPlanInr?: string | null; razorpayPlanUsd?: string | null; usdError?: string | null }[];
+  history: { at: string; interval: string; inr: number; usd: number; razorpayPlanInr?: string | null; razorpayPlanUsd?: string | null }[];
+}
+
+/** Prices in INR only; USD is worked out (INR ÷ rate, rounded). Saving creates new Razorpay plans for changed prices. */
+function Pricing() {
+  const [d, setD] = useState<PricingData | null>(null);
+  const [monthly, setMonthly] = useState(0);
+  const [yearly, setYearly] = useState(0);
+  const [rate, setRate] = useState(95);
+  const [feat, setFeat] = useState("");
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => api<PricingData>("/api/admin/pricing").then((r) => {
+    if (!r.ok) return;
+    setD(r.data);
+    setMonthly(r.data.plans.find((p) => p.interval === "monthly")?.inr || 0);
+    setYearly(r.data.plans.find((p) => p.interval === "yearly")?.inr || 0);
+    setRate(r.data.usdRate);
+    setFeat(r.data.features.join("\n"));
+  }), []);
+  useEffect(() => { load(); }, [load]);
+  if (!d) return <div className="th-spinner" />;
+  const features = feat.split("\n").map((f) => f.trim()).filter(Boolean);
+  const save = async () => {
+    const code = await codePrompt("Save prices", `Monthly ₹${monthly} ($${usdFromInr(monthly, rate)}), yearly ₹${yearly} ($${usdFromInr(yearly, rate)}). Changed prices create new Razorpay plans; current subscribers keep their price. Confirm with your current code.`);
+    if (!code) return;
+    setBusy(true);
+    const r = await api<{ warnings: string[]; created: string[] }>("/api/admin/pricing", { method: "PUT", body: { monthlyInr: monthly, yearlyInr: yearly, usdRate: rate, features, code } });
+    setBusy(false);
+    if (r.ok) {
+      toast(r.data.message || "Saved", r.data.warnings?.length ? "warning" : "success");
+      if (r.data.warnings?.length) alertBox("Saved with warnings", r.data.warnings.join("\n"), "warning");
+      load();
+    } else toast(r.data.message || "Failed", "error");
+  };
+  const saving = yearlySaving(monthly, yearly);
+  return (
+    <>
+      <h1>Pricing</h1>
+      {!d.paidPlansOn && <div className="th-form-error">Paid plans are switched off (NEXT_PUBLIC_ENABLE_PAID_PLANS). Prices can be prepared but nobody can buy.</div>}
+      {!d.razorpayReady && <div className="th-form-error">Razorpay keys are not set on the server — plans can&apos;t be created.</div>}
+      {!d.webhookReady && <p className="th-small th-muted">Razorpay webhook not set yet: Pro is still switched on by checking Razorpay directly when the member opens the site. Add the webhook after Razorpay verifies the live site.</p>}
+      <section className="th-panel" style={{ maxWidth: 680, display: "grid", gap: "0.75rem" }}>
+        <p className="th-muted">Enter prices in rupees. Visitors in India pay in INR, everyone else in USD = INR ÷ rate, rounded to whole dollars.</p>
+        <label>Pro monthly (₹)<input className="th-input" type="number" min={10} value={monthly} onChange={(e) => setMonthly(Number(e.target.value))} /></label>
+        <span className="th-small">= ${usdFromInr(monthly, rate)} per month abroad</span>
+        <label>Pro yearly (₹)<input className="th-input" type="number" min={10} value={yearly} onChange={(e) => setYearly(Number(e.target.value))} /></label>
+        <span className="th-small">= ${usdFromInr(yearly, rate)} per year abroad{saving > 0 ? ` · ${saving}% cheaper than 12 × monthly` : yearly > monthly * 12 ? " · more than 12 × monthly!" : ""}</span>
+        <label>Rate (₹ per $1)<input className="th-input" type="number" min={1} value={rate} onChange={(e) => setRate(Number(e.target.value))} /></label>
+        <label>Pro benefits (one per line — list only what Pro really gives)<textarea className="th-input" rows={4} value={feat} onChange={(e) => setFeat(e.target.value)} /></label>
+        <button className="th-btn th-btn-primary" disabled={busy || features.length === 0} onClick={save}>{busy ? "Saving…" : "Save prices"}</button>
+      </section>
+      <h2 style={{ fontSize: "var(--th-fs-lg)", marginTop: "1.5rem" }}>Razorpay plans in use</h2>
+      <div className="th-table-wrap"><table className="th-table">
+        <thead><tr><th>Plan</th><th>INR</th><th>USD</th><th>INR plan id</th><th>USD plan id</th></tr></thead>
+        <tbody>{d.plans.map((p) => <tr key={p.interval}><td>{p.interval}</td><td>₹{p.inr}</td><td>${p.usd}</td>
+          <td><code>{p.razorpayPlanInr || "— (not created)"}</code></td>
+          <td>{p.razorpayPlanUsd ? <code>{p.razorpayPlanUsd}</code> : <span className="th-form-error" style={{ display: "inline" }}>{p.usdError ? `not available: ${p.usdError}` : "— (not created)"}</span>}</td></tr>)}</tbody>
+      </table></div>
+      {d.history.length > 0 && <>
+        <h2 style={{ fontSize: "var(--th-fs-lg)", marginTop: "1.5rem" }}>Price history</h2>
+        <div className="th-table-wrap"><table className="th-table">
+          <thead><tr><th>When</th><th>Plan</th><th>INR</th><th>USD</th></tr></thead>
+          <tbody>{d.history.map((h, i) => <tr key={i}><td>{new Date(h.at).toLocaleString("en-IN")}</td><td>{h.interval}</td><td>₹{h.inr}</td><td>${h.usd}</td></tr>)}</tbody>
+        </table></div>
+      </>}
+    </>
+  );
+}
+
+/** Security audit log: admin actions and sign-ins (or billing / everything), newest first. */
+function AuditTab() {
+  const [scope, setScope] = useState("admin");
+  const [rows, setRows] = useState<{ at: string; action: string; actor: string; ip: string | null; meta: Record<string, unknown> | null }[]>([]);
+  const [more, setMore] = useState(true);
+  const load = useCallback(async (reset: boolean, before?: string) => {
+    const q = new URLSearchParams({ scope });
+    if (before) q.set("before", before);
+    const r = await api<{ entries: typeof rows }>(`/api/admin/audit?${q}`);
+    if (!r.ok) return;
+    setRows((old) => (reset ? r.data.entries : [...old, ...r.data.entries]));
+    setMore(r.data.entries.length === 100);
+  }, [scope]);
+  useEffect(() => { load(true); }, [load]);
+  return (
+    <>
+      <h1>Audit log</h1>
+      <div className="th-chips" style={{ marginBottom: "1rem" }}>
+        {[["admin", "Admin actions & sign-ins"], ["billing", "Billing"], ["all", "Everything"]].map(([id, label]) => (
+          <button key={id} className="th-chip" aria-pressed={scope === id} onClick={() => setScope(id!)}>{label}</button>
+        ))}
+      </div>
+      <div className="th-table-wrap"><table className="th-table">
+        <thead><tr><th>When</th><th>Action</th><th>Who</th><th>IP</th><th>Details</th></tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i}><td>{new Date(r.at).toLocaleString("en-IN")}</td><td><code>{r.action}</code></td><td>{r.actor}</td><td>{r.ip || ""}</td>
+          <td className="th-small" style={{ overflowWrap: "anywhere", maxWidth: 360 }}>{r.meta ? JSON.stringify(r.meta) : ""}</td></tr>)}</tbody>
+      </table></div>
+      {more && rows.length > 0 && <button className="th-btn" style={{ marginTop: "1rem" }} onClick={() => load(false, rows[rows.length - 1]!.at)}>Older entries</button>}
     </>
   );
 }

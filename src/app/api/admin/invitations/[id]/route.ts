@@ -7,7 +7,7 @@ import { audit } from "@/lib/server/audit";
 import { AdminInvite } from "@/models/AdminInvite";
 
 export const DELETE = route(async (req: NextRequest, ctx: { params: Promise<{ id: string }> }) => {
-  const me = await requireAdmin(["Super Admin"]);
+  const me = await requireAdmin();
   const { id } = await ctx.params;
   if (!Types.ObjectId.isValid(id)) return fail(400, "Invalid id");
   await connectDB();

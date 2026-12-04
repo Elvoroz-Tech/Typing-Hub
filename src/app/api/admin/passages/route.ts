@@ -41,7 +41,7 @@ const create = z.object({
 });
 
 export const POST = route(async (req: NextRequest) => {
-  const admin = await requireAdmin(["Super Admin", "Admin"]);
+  const admin = await requireAdmin();
   const b = await readJson(req, create);
   if (b.language !== "english") {
     const v = validateDevanagari(b.text);
@@ -59,7 +59,7 @@ export const POST = route(async (req: NextRequest) => {
 const patch = z.object({ id: z.string().length(24), status: z.enum(["pending", "approved", "rejected"]).optional(), text: z.string().trim().min(80).max(12000).optional() });
 
 export const PATCH = route(async (req: NextRequest) => {
-  const admin = await requireAdmin(["Super Admin", "Admin"]);
+  const admin = await requireAdmin();
   const b = await readJson(req, patch);
   await connectDB();
   const set: Record<string, unknown> = {};
@@ -75,7 +75,7 @@ export const PATCH = route(async (req: NextRequest) => {
 });
 
 export const DELETE = route(async (req: NextRequest) => {
-  const admin = await requireAdmin(["Super Admin", "Admin"]);
+  const admin = await requireAdmin();
   const id = req.nextUrl.searchParams.get("id") || "";
   if (!/^[a-f0-9]{24}$/.test(id)) return fail(400, "Invalid id.");
   await connectDB();

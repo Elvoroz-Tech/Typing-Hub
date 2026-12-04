@@ -1,4 +1,4 @@
-import { route, ok } from "@/lib/server/http";
+import { route, ok, fail } from "@/lib/server/http";
 import { connectDB } from "@/lib/server/db";
 import { requireAdmin } from "@/lib/server/auth";
 import { newTotpSecret, otpauthUrl, encryptSecret } from "@/lib/server/totp";
@@ -6,9 +6,12 @@ import { Admin } from "@/models/Admin";
 import { siteConfig } from "@/config/site";
 import QRCode from "qrcode";
 
-/** Generates a pending secret; it only becomes active after /enable verifies a code. */
+/** Generates a pending secret; it only becomes active after /enable verifies a code. Allowed before 2FA is on. */
 export const POST = route(async () => {
-  const a = await requireAdmin();
+  const a = await requireAdmin({ allowWithoutMfa: true });
+  // Moving 2FA to a new phone = turn it off (password + current code) and set it up again. Without this check a stolen
+  // session could silently replace the authenticator.
+  if (a.mfa?.enabled) return fail(409, "Two-factor authentication is already on. To move it to a new phone, turn it off first.");
   const secret = newTotpSecret();
   await connectDB();
   await Admin().updateOne({ _id: a._id }, { $set: { "mfa.methods.totp.pendingSecret": encryptSecret(secret) } });

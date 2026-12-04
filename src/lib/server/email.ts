@@ -63,6 +63,12 @@ export const templates = {
     html: layout("Admin invitation", `You've been invited as <b>${esc(role)}</b>. This link expires in 48 hours.<br><br><a href="${esc(link)}" style="color:#a5b4fc">Accept invitation</a>`),
     text: `You've been invited as ${role}. Accept: ${link} (expires in 48 hours)`,
   }),
+  /** Security notice to every admin (v2.7.0): new admin, admin removed, 2FA off, prices changed. */
+  adminNotice: (title: string, lines: string[]) => ({
+    subject: `[${siteConfig.name} admin] ${title}`,
+    html: layout(title, lines.map((l) => esc(l)).join("<br>") + "<br><br>If you did not expect this, sign in to the admin panel, check Admins and the audit log, and change your password."),
+    text: `${title}\n\n${lines.join("\n")}\n\nIf you did not expect this, sign in to the admin panel, check Admins and the audit log, and change your password.`,
+  }),
   contactReceived: (name: string) => ({
     subject: `We got your message — ${siteConfig.name}`,
     html: layout("Thanks for reaching out", `Hi ${esc(name)},<br>We received your message and will reply within 2 working days.`),

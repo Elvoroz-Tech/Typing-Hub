@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 import { features } from "@/config/site";
 import { env } from "./env";
 import { HttpError } from "./http";
+import { subscriptionIsPro } from "@/lib/shared/pricing";
 
 /**
  * Paid plans are OFF unless NEXT_PUBLIC_ENABLE_PAID_PLANS=true. When off,
@@ -28,37 +29,11 @@ export async function getStripe(): Promise<Stripe> {
   return stripe;
 }
 
-export const PLANS = {
-  free: {
-    id: "free",
-    name: "Free",
-    price: { usd: 0, inr: 0 },
-    features: [
-      "Unlimited typing tests and every exam preset",
-      "Finger guide, drills, daily challenge and all games",
-      "Progress tracking, streaks and leaderboards",
-    ],
-  },
-  pro: {
-    id: "pro",
-    name: "Pro",
-    // Display only — the real charge lives in the Stripe Price objects.
-    price: { usd: 2.99, inr: 149 },
-    features: [
-      "Ad-free experience",
-      "Deep analytics: per-finger heatmaps, 365-day history, exports",
-      "Personal training plan built from your weak keys",
-      "Unlimited exam mock history and detailed mistake review",
-      "Priority exam-calendar alerts",
-    ],
-  },
-} as const;
+/** Plan names and the Free list. Prices and the Pro list are admin-managed: src/lib/server/pricing.ts (v2.7.0). */
+export const PLAN_NAMES = { free: "Free", pro: "Pro" } as const;
 
 /** Active Pro subscription? Used to gate Pro-only features server-side. */
 export function isPro(u: { subscription?: { plan?: string; status?: string; currentPeriodEnd?: Date | null } }) {
   if (!features.paidPlans) return true; // while plans are off, everyone gets everything
-  const s = u.subscription;
-  if (!s || s.plan !== "pro") return false;
-  if (!["active", "trialing", "past_due"].includes(s.status || "")) return false;
-  return !s.currentPeriodEnd || new Date(s.currentPeriodEnd).getTime() > Date.now() - 3 * 86400000;
+  return subscriptionIsPro(u.subscription);
 }

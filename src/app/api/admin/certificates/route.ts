@@ -24,7 +24,7 @@ export const GET = route(async (req: NextRequest) => {
 const patch = z.object({ code: z.string().max(20), revoked: z.boolean(), reason: z.string().trim().max(200).optional() });
 
 export const PATCH = route(async (req: NextRequest) => {
-  const admin = await requireAdmin(["Super Admin", "Admin"]);
+  const admin = await requireAdmin();
   const b = await readJson(req, patch);
   await connectDB();
   const c = await Certificate().findOneAndUpdate({ code: b.code }, { $set: { revoked: b.revoked, revokedReason: b.reason || null } }, { new: true }).lean();

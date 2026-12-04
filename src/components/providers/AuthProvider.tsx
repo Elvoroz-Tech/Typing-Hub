@@ -22,7 +22,7 @@ export interface ClientUser {
   badges: { name: string }[];
   weeklyGoal: { target: number; done: number };
   preferences: { theme: string; sound: boolean; handGuide: boolean; keyboardLayout: string; defaultLanguage: string; fontSize: number; category?: string | null; uiLanguage?: "en" | "hi" };
-  subscription: { plan: "free" | "pro"; status: string };
+  subscription: { plan: "free" | "pro"; status: string; pro?: boolean };
   dailyChallenge?: { lastDate?: string | null; streak: number; totalCompleted: number };
   createdAt: string;
 }

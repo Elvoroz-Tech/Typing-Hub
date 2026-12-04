@@ -7,34 +7,53 @@ import { requireUser } from "@/lib/server/auth";
 import { enforce, LIMITS } from "@/lib/server/rateLimit";
 import { assertPaidPlans, getStripe, isPro, paymentProvider } from "@/lib/server/billing";
 import { createSubscription } from "@/lib/server/razorpay";
+import { getPricing, planIdFor, visitorCurrency } from "@/lib/server/pricing";
 import { audit } from "@/lib/server/audit";
 import { User } from "@/models/User";
 import { absoluteUrl } from "@/config/site";
 
-/** Start a Pro subscription with the active provider. Returns a hosted payment URL. */
+/**
+ * Start a Pro subscription with the active provider. Returns a hosted payment URL.
+ * The currency is decided HERE from the visitor's country (India → INR, elsewhere → USD) — a browser cannot pick the
+ * cheaper currency. The browser only chooses monthly or yearly.
+ */
 export const POST = route(async (req: NextRequest) => {
   assertPaidPlans();
   const me = await requireUser();
   await enforce(LIMITS.checkout, String(me._id));
-  const { currency } = await readJson(req, z.object({ currency: z.enum(["usd", "inr"]).default("inr") }));
+  const { interval } = await readJson(req, z.object({ interval: z.enum(["monthly", "yearly"]).default("monthly") }));
+  const currency = visitorCurrency(req);
   if (isPro(me)) return fail(409, "You already have Pro.");
   await connectDB();
   const e = env();
 
   if (paymentProvider() === "razorpay") {
-    const plan = currency === "usd" ? e.RAZORPAY_PLAN_PRO_USD : e.RAZORPAY_PLAN_PRO_INR;
-    if (!plan) return fail(503, "This currency isn't available yet.");
-    const sub = await createSubscription(plan, String(me._id), me.email);
+    const pricing = await getPricing();
+    const option = pricing.plans.find((p) => p.interval === interval)!;
+    const plan = planIdFor(option, currency);
+    if (!plan) {
+      return fail(503, currency === "usd" ? "Payments in US dollars aren't available yet. Please check back soon." : "This plan isn't available yet.");
+    }
+    const sub = await createSubscription(plan, String(me._id), me.email, interval);
     if (!sub.short_url) return fail(502, "Couldn't open the payment page. Please try again.");
     await User().updateOne(
       { _id: me._id },
-      { $set: { "subscription.provider": "razorpay", "subscription.razorpaySubscriptionId": sub.id, "subscription.status": "incomplete" } },
+      {
+        $set: {
+          "subscription.provider": "razorpay",
+          "subscription.razorpaySubscriptionId": sub.id,
+          "subscription.status": "incomplete",
+          "subscription.interval": interval,
+          "subscription.currency": currency,
+          "subscription.syncedAt": null,
+        },
+      },
     );
-    await audit(req, "billing.checkout_started", { id: me._id, kind: "user" }, { provider: "razorpay", currency });
+    await audit(req, "billing.checkout_started", { id: me._id, kind: "user" }, { provider: "razorpay", currency, interval, plan });
     return ok({ url: sub.short_url });
   }
 
-  // Stripe (alternative provider)
+  // Stripe (alternative provider; monthly price ids from .env only)
   const stripe = await getStripe();
   const price = currency === "usd" ? e.STRIPE_PRICE_PRO_USD : e.STRIPE_PRICE_PRO_INR;
   if (!price) return fail(503, "This currency isn't available yet.");

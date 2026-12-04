@@ -42,11 +42,19 @@ function hotp(secret: Buffer, counter: number): string {
 
 /** Accepts the current code and ±1 step (clock drift). */
 export function verifyTotp(secretB32: string, code: string, now = Date.now()): boolean {
-  if (!/^\d{6}$/.test(code)) return false;
+  return matchTotpStep(secretB32, code, now) !== null;
+}
+
+/**
+ * The 30-second time step the code belongs to, or null. Callers store the last accepted step and refuse any step that
+ * is not newer, so a code seen over someone's shoulder (or in a log) cannot be used a second time (v2.7.0).
+ */
+export function matchTotpStep(secretB32: string, code: string, now = Date.now()): number | null {
+  if (!/^\d{6}$/.test(code)) return null;
   const key = base32Decode(secretB32);
   const step = Math.floor(now / 1000 / 30);
-  for (const d of [-1, 0, 1]) if (hotp(key, step + d) === code) return true;
-  return false;
+  for (const d of [-1, 0, 1]) if (hotp(key, step + d) === code) return step + d;
+  return null;
 }
 
 export const otpauthUrl = (secret: string, account: string, issuer: string) =>

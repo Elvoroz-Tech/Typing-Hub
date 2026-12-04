@@ -9,7 +9,7 @@ import { User } from "@/models/User";
 
 /** Block / unblock a user. Blocking signs them out everywhere. */
 export const PATCH = route(async (req: NextRequest, ctx: { params: Promise<{ id: string }> }) => {
-  const me = await requireAdmin(["Super Admin", "Admin"]);
+  const me = await requireAdmin();
   const { id } = await ctx.params;
   if (!Types.ObjectId.isValid(id)) return fail(400, "Invalid id");
   const { blocked, reason } = await readJson(req, z.object({ blocked: z.boolean(), reason: z.string().trim().max(200).optional() }));

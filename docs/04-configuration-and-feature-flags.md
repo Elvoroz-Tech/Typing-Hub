@@ -60,7 +60,9 @@ To move domains, change `NEXT_PUBLIC_SITE_URL` (canonical URLs, sitemap, OAuth r
 | `GOOGLE_CLIENT_ID/SECRET` | for Google login | Redirect URI `<SITE_URL>/api/user/auth/google/callback` |
 | `PAYMENT_PROVIDER` | no | `razorpay` (default) or `stripe`. Also a Docker build arg (decides whether Stripe hosts go into the CSP) |
 | `AI_MODE` | no | `auto` / `off`. Also a Docker build arg, so `off` hides AI in the browser too |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_PLAN_PRO_INR`, `RAZORPAY_PLAN_PRO_USD` | for paid plans (Razorpay) | See doc 12 |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | for paid plans (Razorpay) | Prices and plans are set in Admin → Pricing, which creates the Razorpay plans (doc 12) |
+| `RAZORPAY_WEBHOOK_SECRET` | after Razorpay verifies the site | Optional before that: Pro is also switched on by asking Razorpay directly |
+| `RAZORPAY_PLAN_PRO_INR`, `RAZORPAY_PLAN_PRO_USD` | no | Leave empty; only a fallback for an older monthly plan until the first save in Admin → Pricing |
 | `STRIPE_*` | for paid plans (Stripe) | See doc 12 |
 | `SITE_DOMAIN`, `BACKUP_TIME`, `BACKUP_RETENTION_DAYS`, `BACKUP_MAX_GB` | VPS only | See doc 15 |
 | `WEB_PORT` | PC / own server | Host port for `npm run docker:up` (default `3200`, bound to 127.0.0.1). Not used on the shared VPS |

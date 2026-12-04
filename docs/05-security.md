@@ -48,7 +48,7 @@ Fixed windows stored in MongoDB (`rate_limit_windows`, TTL index) so they work a
 | checkout | 10 / hour / user |
 
 ## Admin hardening
-Separate cookies/secret/audience, 12-hour max session, TOTP 2FA (RFC 6238, secrets AES-256-GCM encrypted at rest), invite-only accounts (48-hour single-use tokens stored hashed), first admin only via one-time bootstrap key, role checks (`Super Admin`, `Admin`, `Support`, `Read Only`), audit log for every sign-in and admin action (`security_audit_logs`, 180-day TTL).
+Separate cookies/secret/audience, 12-hour max session, TOTP 2FA (RFC 6238, secrets AES-256-GCM encrypted at rest) **required for every admin** (the server refuses every admin action until it is on, v2.7.0), each code accepted **once** (last step stored atomically), a **fresh code for sensitive actions** (prices, inviting / deactivating admins, turning 2FA off with password + code), no 2FA change while it is on, email alerts to all admins for admin and 2FA changes and price changes, invite-only accounts (48-hour single-use tokens stored hashed), first admin only via one-time bootstrap key, one admin level (all admins have full rights; the protections above replace roles), audit log for every sign-in and admin action (`security_audit_logs`, 180-day TTL) with an Audit log tab. Details: doc 16.
 
 ## HTTP headers (`next.config.ts`)
 CSP (`default-src 'self'`, no third-party scripts, `object-src 'none'`, `frame-ancestors 'none'`, `form-action 'self'`, `base-uri 'self'`; Stripe hosts only when paid plans are on and Stripe is the provider; Razorpay uses a redirect and needs none), HSTS (2 years, preload), `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, COOP, CORP, `poweredByHeader: false`, `Cache-Control: no-store` on all APIs.
@@ -58,6 +58,7 @@ CSP (`default-src 'self'`, no third-party scripts, `object-src 'none'`, `frame-a
 ## Other
 * Open-redirect protection on `?next=` after login.
 * Google OAuth uses PKCE + state cookie and requires a verified Google email.
+* Payments: the currency is decided on the server from Cloudflare's `CF-IPCountry` (India → INR, elsewhere → USD), never by the browser; a subscription fetched from Razorpay is applied only to the user named in its `notes.userId`.
 * Payment webhooks verify signatures against the raw body (Razorpay: HMAC-SHA256 with timing-safe compare; Stripe: `constructEvent`) and are idempotent (status is set, not toggled).
 * Errors never leak stack traces in production; unexpected errors are logged server-side.
 * Docker: non-root user, read-only filesystem, `no-new-privileges`, **every Linux capability dropped** (`cap_drop: ALL`) for `app` and `scheduler`, memory/process limits; on the shared VPS no host ports at all (Proofrix's Caddy reaches the app on the `edge` network), on a PC the port is bound to 127.0.0.1. API keys and secrets are runtime-only, never Docker build args (build args are stored in the image history). The nightly backup passes the database link through a private config file, never on a command line.
