@@ -10,9 +10,22 @@
   background: var(--th-bg-raised);
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-panel);
-  transition: opacity 0.25s;
+  max-height: 40rem;
+  transition: opacity 0.25s, max-height 0.25s var(--th-ease), padding 0.25s var(--th-ease), margin 0.25s var(--th-ease), border-width 0.25s;
 }
 .th-test-controls.is-dimmed { opacity: 0.35; }
+/* v2.9.5: Focus view while typing — the settings fold away (they come back when the test ends or restarts) */
+.th-test-controls.is-folded {
+  max-height: 0;
+  padding-block: 0;
+  border-width: 0;
+  margin-bottom: -1rem; /* takes back the grid gap of .th-test */
+  opacity: 0;
+  overflow: hidden;
+  visibility: hidden;
+  transition: opacity 0.15s, max-height 0.25s var(--th-ease), padding 0.25s var(--th-ease), margin 0.25s var(--th-ease), border-width 0.25s, visibility 0s 0.25s;
+}
+@media (prefers-reduced-motion: reduce) { .th-test-controls, .th-test-controls.is-folded { transition: none; } }
 .th-test-controls.is-dimmed:hover,
 .th-test-controls.is-dimmed:focus-within { opacity: 1; }
 .th-ctl { border: 0; margin: 0; padding: 0; display: grid; gap: 0.4rem; align-content: start; min-width: 0; }

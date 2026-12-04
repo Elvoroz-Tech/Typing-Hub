@@ -27,3 +27,12 @@ test("one-off backup/restore commands bypass the nightly-timer entrypoint", () =
     assert.doesNotMatch(s, /run --rm (-e RESTORE_URI )?backup/, f);
   }
 });
+
+test("v2.9.5: settings fold away only in Focus view while typing, and stay out of the tab order", () => {
+  const t = readFileSync(join(process.cwd(), "src/components/typing/TypingTest.tsx"), "utf8");
+  assert.match(t, /const focusTyping = running && s\.view === "focus";/);
+  assert.match(t, /focusTyping \? " is-folded" : running \? " is-dimmed" : ""/);
+  assert.match(t, /inert=\{focusTyping \|\| undefined\}/);
+  const css = readFileSync(join(process.cwd(), "src/styles/typing.css"), "utf8");
+  assert.match(css, /\.th-test-controls\.is-folded \{[^}]*max-height: 0;[^}]*visibility: hidden;/s);
+});

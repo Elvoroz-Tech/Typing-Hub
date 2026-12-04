@@ -2,6 +2,17 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-04 — v2.9.5: settings fold away while typing (Focus view), hand guide fully visible
+
+Owner: on a big desktop the two settings rows + the stats row pushed the typing box down, so only the top of the hand
+guide was visible while typing.
+- `TypingTest.tsx`: in **Focus** view, once typing starts the settings bar folds away (smooth, `inert` + `aria-hidden`
+  so it can't be tabbed into); it comes back when the test ends, on Esc / New text, or in Exam-hall view (which keeps
+  the old dimming). On screens wider than 860 px, if the hand guide is still cut off at the bottom, the page scrolls
+  once so it fits, never past the stats row. Reduced-motion users get no animation.
+- Measured in headless Chrome (hand guide visible while typing): 1920×1080 48 % → **100 %**, 1440×900 17 % → **100 %**,
+  1366×768 0 % → 76 % (limited by the screen height; stats stay on screen). Settings return after Esc.
+
 ## 2026-12-04 — v2.9.4: go-live fixes (backup command, 2FA secret warning)
 
 typingyatra.online moved from Vercel to the VPS on 4 Dec 2026 (log: docs/FIRST_VPS_DEPLOYMENT.md steps 11–12).

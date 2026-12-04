@@ -160,6 +160,29 @@ export function TypingTest() {
   useCurrentAffairs(s.language === "hindi" ? "hindi" : "english", s.mode === "gk");
   const modes = useMemo(() => CONTENT_MODES.filter((m) => !hindi || m.hindi), [hindi]);
   const running = engine.status === "running";
+  // v2.9.5: Focus view on a desktop — while typing, the two settings rows fold away so the text and the hand guide
+  // move up; if the hand guide is still cut off at the bottom, scroll once so it fits (stats stay visible).
+  const focusTyping = running && s.view === "focus";
+  const testRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!focusTyping || typeof window === "undefined" || !window.matchMedia("(min-width: 861px)").matches) return;
+    const t = window.setTimeout(() => {
+      const root = testRef.current;
+      const hands = root?.querySelector<HTMLElement>(".th-hands-main");
+      const stats = root?.querySelector<HTMLElement>(".th-live");
+      if (!root || !hands) return;
+      const cut = hands.getBoundingClientRect().bottom - window.innerHeight + 12;
+      if (cut <= 0) return;
+      const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--th-header-h")) * 16 || 60;
+      const room = (stats || root).getBoundingClientRect().top - header - 8;
+      const by = Math.min(cut, Math.max(0, room));
+      if (by > 0) {
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollBy({ top: by, behavior: reduce ? "auto" : "smooth" });
+      }
+    }, 260); // after the settings rows have folded
+    return () => window.clearTimeout(t);
+  }, [focusTyping]);
   const modeLabel = CONTENT_MODES.find((m) => m.id === s.mode)?.label;
 
   const primaryControls = (
@@ -248,9 +271,14 @@ export function TypingTest() {
   if (!ready || !text) return <div className="th-test-skel" aria-busy="true" />;
 
   return (
-    <div className={`th-test${running ? " is-running" : ""}`}>
-      {/* Desktop settings bar */}
-      <div className={`th-test-controls${running ? " is-dimmed" : ""}`} aria-label="Test settings">
+    <div ref={testRef} className={`th-test${running ? " is-running" : ""}`}>
+      {/* Desktop settings bar — folds away while typing in Focus view, dims in Exam-hall view */}
+      <div
+        className={`th-test-controls${focusTyping ? " is-folded" : running ? " is-dimmed" : ""}`}
+        aria-label="Test settings"
+        aria-hidden={focusTyping || undefined}
+        inert={focusTyping || undefined}
+      >
         {primaryControls}
         <button className="th-btn th-btn-sm th-test-more" onClick={() => setSheet(true)} aria-haspopup="dialog">
           <SlidersHorizontal size={15} aria-hidden="true" /> Display

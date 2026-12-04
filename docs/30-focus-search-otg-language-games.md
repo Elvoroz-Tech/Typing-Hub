@@ -71,3 +71,10 @@ Switching the interface to **हिंदी** (header button or the first-visit
 * Vocabularies: English games ≈ 1,100–1,350 words (was 87–273), Hindi ≈ 480–580 (was ~200). Dishes 30 → 98, sweets 18 → 56, muncher categories 12 → 30 words each, duel move lists 5–7 → 14–24 plus general words.
 * **Never waiting:** an empty field gets its next word in 0.15 s; from wave 2 a field with fewer than 2 targets fills twice as fast.
 * **Speed** setting on the launcher: Relaxed / Normal / Fast / Turbo (spawn interval × 1.3 / 1 / 0.72 / 0.52, movement × 0.85 / 1 / 1.18 / 1.38), on top of difficulty; remembered with difficulty in `th.game.prefs.v1`. Not shown in exam mode (pace = exam WPM) or for Type Racer (tracks are the speeds).
+
+## Desktop: settings fold away while typing (v2.9.5)
+In the home-page test's **Focus** view the settings bar (`.th-test-controls`) gets `is-folded` while the engine is
+running: it collapses (max-height / padding / gap) and is `inert`, so the stats, the text and the hand guide move up.
+Above 860 px wide, if the hand guide's bottom is still below the window, the page scrolls once (after the fold, never
+past the stats row). The bar returns when the test ends or restarts. Exam-hall view keeps the old dimmed bar.
+

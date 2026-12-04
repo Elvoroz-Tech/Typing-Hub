@@ -282,6 +282,9 @@ Site basics
 - Staging removed: `typingyatra-staging.caddy` deleted + reload; `EXTRA_ALLOWED_ORIGINS=""` + `compose up -d app`.
 - **Rollback (first days):** put the two Vercel CNAMEs back (DNS only); Vercel still runs.
 - Result: done — **typingyatra.online is served from the VPS.**
+- After: direct IP from the owner's PC → timed out (good). Live payment works without the webhook. Search Console /
+  Bing / Yandex re-indexing requested by the owner.
+- v2.9.5 prepared: settings rows fold away while typing in Focus view (owner request).
 ### Step 13 — Post-switch checks (SEO, certificates, payments)
 ### Step 14 — Vercel retired
 ### Step 15 — Repo private
