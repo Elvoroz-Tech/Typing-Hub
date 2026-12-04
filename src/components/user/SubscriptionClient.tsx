@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { Check, CreditCard, Gift, RefreshCw, Sparkles, Tag, X } from "lucide-react";
+import {
+  AlertCircle, BadgeCheck, Check, CheckCircle2, CreditCard, Crown, FileText, Gift, Info, Lock, RefreshCw, Sparkles,
+  Tag, Ticket, X, Zap, EyeOff,
+} from "lucide-react";
 import { api } from "@/lib/client/api";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { confirmBox } from "@/lib/client/alerts";
@@ -28,16 +31,37 @@ interface AddonsResponse {
 interface AppliedCode { code: string; kind: "discount" | "trial"; message: string; intervals: Interval[] }
 
 const fmtDay = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const LOGIN = "/user/auth/login?next=/user/subscription";
+
+function Note({ tone, icon, children, action }: { tone: "ok" | "info" | "warn" | "error"; icon?: ReactNode; children: ReactNode; action?: ReactNode }) {
+  const def = tone === "ok" ? <CheckCircle2 size={18} /> : tone === "error" ? <AlertCircle size={18} /> : <Info size={18} />;
+  return (
+    <div className={`tp-note tp-note-${tone}`} role={tone === "error" ? "alert" : "status"}>
+      <span className="tp-note-icon" aria-hidden="true">{icon || def}</span>
+      <div className="tp-note-body">{children}</div>
+      {action}
+    </div>
+  );
+}
+
+const addonIcon = (key: string, unlocks: string[]) => {
+  const k = `${key} ${unlocks.join(" ")}`.toLowerCase();
+  if (k.includes("mock") || k.includes("passage")) return <FileText size={22} />;
+  if (k.includes("ai")) return <Zap size={22} />;
+  if (k.includes("ad")) return <EyeOff size={22} />;
+  return <Sparkles size={22} />;
+};
 
 /**
  * Plans in the visitor's own currency (the server decides: India → INR, elsewhere → USD). After paying on Razorpay's
  * page the member comes back here; while a payment is pending this page re-checks every 5 s (the server asks Razorpay
- * directly, so it works before the webhook exists).
+ * directly, so it works before the webhook exists). v2.9.1: redesigned (styles in src/styles/plans.css, prefix tp-).
  */
 export function SubscriptionClient() {
   const { user, refreshUser } = useAuth();
   const params = useSearchParams();
   const [plans, setPlans] = useState<PlansResponse | null>(null);
+  const [plansErr, setPlansErr] = useState("");
   const [status, setStatus] = useState<Status | null>(null);
   const [interval, setInterval_] = useState<Interval>("monthly");
   const [info, setInfo] = useState("");
@@ -52,22 +76,25 @@ export function SubscriptionClient() {
   const [codeOk, setCodeOk] = useState("");
   const [applied, setApplied] = useState<AppliedCode | null>(null);
 
-  const loadAddons = useCallback(() => {
-    api<AddonsResponse>("/api/addons").then((r) => r.ok && setAddons(r.data));
-  }, []);
-
   const loadStatus = useCallback(async () => {
     if (!user) return null;
     const r = await api<Status>("/api/subscription/status");
     if (r.ok) setStatus(r.data);
     return r.ok ? r.data : null;
   }, [user]);
+  const loadAddons = useCallback(() => {
+    api<AddonsResponse>("/api/addons").then((r) => r.ok && setAddons(r.data));
+  }, []);
+  const loadPlans = useCallback(() => {
+    setPlansErr("");
+    api<PlansResponse>("/api/subscription/plans").then((r) => (r.ok ? setPlans(r.data) : setPlansErr(r.data.message || "Plans couldn't be loaded.")));
+  }, []);
 
   useEffect(() => {
-    api<PlansResponse>("/api/subscription/plans").then((r) => r.ok && setPlans(r.data));
+    loadPlans();
     loadStatus();
     loadAddons();
-  }, [loadStatus, loadAddons]);
+  }, [loadPlans, loadStatus, loadAddons]);
 
   // Back from an add-on payment: the add-on list asks Razorpay about open payments, so re-check a few times.
   useEffect(() => {
@@ -139,167 +166,246 @@ export function SubscriptionClient() {
     if (s?.isPro) { setInfo("Pro is active."); refreshUser(); } else setInfo("No confirmed payment yet. If you just paid, this can take a minute.");
   };
 
-  if (!plans) return <div className="th-spinner" />;
+  if (!plans) {
+    return plansErr ? (
+      <Note tone="error" action={<button className="th-btn th-btn-sm" onClick={loadPlans}><RefreshCw size={14} aria-hidden="true" /> Try again</button>}>{plansErr}</Note>
+    ) : (
+      <div className="tp-skeleton" aria-busy="true" aria-label="Loading plans"><div /><div /></div>
+    );
+  }
+
   const option = plans.pro.options.find((o) => o.interval === interval)!;
+  const monthlyAmount = plans.pro.options.find((o) => o.interval === "monthly")?.amount || 0;
   const isPro = !!status?.isPro;
-  const result = params.get("checkout");
-  const per = (i: Interval) => (i === "monthly" ? "/ month" : "/ year");
   const perks = status?.perks;
   const givenPro = !!perks?.pro && !isPro;
+  const hasPro = isPro || givenPro;
+  const result = params.get("checkout");
+  const per = (i: Interval) => (i === "monthly" ? "/ month" : "/ year");
   const codeFitsInterval = !applied || !applied.intervals.length || applied.intervals.includes(interval);
   const activeAddon = (key: string) =>
     addons?.active.filter((g) => g.kind === "addon" && g.addonKey === key).sort((a, b) => (b.endsAt || "9").localeCompare(a.endsAt || "9"))[0];
+  const perMonthOfYearly = interval === "yearly" && option.amount ? Math.round(option.amount / 12) : 0;
 
   return (
-    <>
-      {result === "cancelled" && <div className="th-form-error">Checkout was cancelled. You haven’t been charged.</div>}
-      {status?.status === "incomplete" && !isPro && (
-        <div className="th-form-ok">
-          Waiting for the payment confirmation… this page checks again by itself (if you closed the payment page without paying, just start again below).{" "}
-          <button className="th-btn th-btn-sm" onClick={recheck}><RefreshCw size={14} aria-hidden="true" /> Check now</button>
-        </div>
-      )}
-      {err && <div className="th-form-error">{err}</div>}
-      {info && <div className="th-form-ok">{info}</div>}
-      {isPro && status?.cancelAtPeriodEnd && status.currentPeriodEnd && (
-        <div className="th-form-ok">Pro is cancelled and ends on {new Date(status.currentPeriodEnd).toLocaleDateString("en-IN")}.</div>
-      )}
-      {givenPro && (
-        <div className="th-form-ok"><Gift size={16} aria-hidden="true" /> You have Pro as a gift {perks?.proUntil ? `until ${fmtDay(perks.proUntil)}` : "for life"}. Enjoy!</div>
-      )}
-      {isPro && !status?.cancelAtPeriodEnd && status?.currentPeriodEnd && (
-        <p className="th-small th-muted">Pro{status.interval ? ` (${status.interval})` : ""} renews on {new Date(status.currentPeriodEnd).toLocaleDateString("en-IN")}.</p>
-      )}
-      <p className="th-small th-faint">
-        Prices in {plans.currency === "inr" ? "Indian rupees (₹)" : "US dollars ($)"}. Payments are processed securely by{" "}
-        {plans.provider === "razorpay" ? "Razorpay (UPI, cards, net banking)" : "Stripe"}.
-      </p>
-      {!isPro && (
-        <div className="th-chips" style={{ marginBottom: "1rem" }} role="group" aria-label="Billing period">
-          <button className="th-chip" aria-pressed={interval === "monthly"} onClick={() => setInterval_("monthly")}>Monthly</button>
-          <button className="th-chip" aria-pressed={interval === "yearly"} onClick={() => setInterval_("yearly")}>
-            Yearly{plans.pro.yearlySavingPercent > 0 ? ` (save ${plans.pro.yearlySavingPercent}%)` : ""}
+    <div className="tp-wrap">
+      {/* ── messages ── */}
+      <div className="tp-notes">
+        {result === "cancelled" && <Note tone="warn">Checkout was cancelled. You haven’t been charged.</Note>}
+        {status?.status === "incomplete" && !isPro && (
+          <Note tone="info" icon={<RefreshCw size={18} />} action={<button className="th-btn th-btn-sm" onClick={recheck}>Check now</button>}>
+            Waiting for the payment confirmation… this page checks again by itself. If you closed the payment page without paying, just start again below.
+          </Note>
+        )}
+        {err && <Note tone="error">{err}</Note>}
+        {info && <Note tone="ok">{info}</Note>}
+        {givenPro && <Note tone="ok" icon={<Gift size={18} />}>You have Pro as a gift {perks?.proUntil ? `until ${fmtDay(perks.proUntil)}` : "for life"}. Enjoy!</Note>}
+        {isPro && status?.cancelAtPeriodEnd && status.currentPeriodEnd && <Note tone="info">Pro is cancelled and ends on {fmtDay(status.currentPeriodEnd)}.</Note>}
+      </div>
+
+      {/* ── billing period ── */}
+      {!hasPro && (
+        <div className="tp-toggle" role="group" aria-label="Billing period">
+          <button aria-pressed={interval === "monthly"} onClick={() => setInterval_("monthly")}>Monthly</button>
+          <button aria-pressed={interval === "yearly"} onClick={() => setInterval_("yearly")}>
+            Yearly {plans.pro.yearlySavingPercent > 0 && <span className="tp-save">Save {plans.pro.yearlySavingPercent}%</span>}
           </button>
         </div>
       )}
-      <div className="th-dash-grid">
-        <section className="th-panel">
-          <h2>{plans.free.name}</h2>
-          <p className="th-kpi-val">{formatPrice(0, plans.currency)}</p>
-          <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: "0.4rem" }}>
-            {plans.free.features.map((f) => <li key={f}><Check size={16} aria-hidden="true" /> {f}</li>)}
+
+      {/* ── plans ── */}
+      <div className="tp-plans">
+        <section className="tp-card" aria-labelledby="plan-free">
+          <div className="tp-card-head">
+            <span className="tp-plan-icon tp-plan-icon-free" aria-hidden="true"><BadgeCheck size={22} /></span>
+            <div>
+              <h2 id="plan-free" className="tp-plan-name">{plans.free.name}</h2>
+              <p className="tp-plan-tag">Everything you need to practise</p>
+            </div>
+          </div>
+          <p className="tp-price">{formatPrice(0, plans.currency)}<span className="tp-price-per">forever</span></p>
+          <ul className="tp-features">
+            {plans.free.features.map((f) => <li key={f}><Check size={16} aria-hidden="true" /><span>{f}</span></li>)}
           </ul>
-          {!isPro && <span className="th-badge th-badge-pass">Your plan</span>}
+          <div className="tp-card-foot">
+            {!hasPro ? <span className="tp-current">Your current plan</span> : <span className="tp-muted-line">Always included</span>}
+          </div>
         </section>
-        <section className="th-panel">
-          <h2>{plans.pro.name}</h2>
-          <p className="th-kpi-val">{formatPrice(option.amount, plans.currency)}<span className="th-small th-muted"> {per(interval)}</span></p>
-          <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: "0.4rem" }}>
-            {plans.pro.features.map((f) => <li key={f}><Check size={16} aria-hidden="true" /> {f}</li>)}
+
+        <section className="tp-card tp-card-pro" aria-labelledby="plan-pro">
+          <span className="tp-ribbon">{hasPro ? "Your plan" : "Recommended"}</span>
+          <div className="tp-card-head">
+            <span className="tp-plan-icon tp-plan-icon-pro" aria-hidden="true"><Crown size={22} /></span>
+            <div>
+              <h2 id="plan-pro" className="tp-plan-name">{plans.pro.name}</h2>
+              <p className="tp-plan-tag">Ad-free, focused practice</p>
+            </div>
+          </div>
+          {hasPro ? (
+            <p className="tp-price tp-price-active"><CheckCircle2 size={28} aria-hidden="true" /> Active</p>
+          ) : (
+            <p className="tp-price">
+              {formatPrice(option.amount, plans.currency)}<span className="tp-price-per">{per(interval)}</span>
+            </p>
+          )}
+          {!hasPro && (
+            <p className="tp-price-sub">
+              {interval === "yearly" && perMonthOfYearly
+                ? <>That’s about {formatPrice(perMonthOfYearly, plans.currency)} a month{monthlyAmount ? <> — <s>{formatPrice(monthlyAmount, plans.currency)}</s></> : null}</>
+                : "Billed monthly · cancel any time"}
+            </p>
+          )}
+          {isPro && !status?.cancelAtPeriodEnd && status?.currentPeriodEnd && (
+            <p className="tp-price-sub">{status.interval ? `${status.interval[0]!.toUpperCase()}${status.interval.slice(1)} · ` : ""}renews on {fmtDay(status.currentPeriodEnd)}</p>
+          )}
+          {givenPro && <p className="tp-price-sub">Gift {perks?.proUntil ? `· until ${fmtDay(perks.proUntil)}` : "· lifetime"}</p>}
+          <ul className="tp-features">
+            {plans.pro.features.map((f) => <li key={f}><Check size={16} aria-hidden="true" /><span>{f}</span></li>)}
           </ul>
-          {applied && !isPro && !givenPro && option.available && user && (
-            <div className="th-form-ok" style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start" }}>
-              <Tag size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
-              <span style={{ flex: 1 }}>
-                <strong>{applied.code}</strong> — {applied.message}
-                {!codeFitsInterval && <><br /><span className="th-small">This code is for the {applied.intervals.join(" / ")} plan — switch above to use it.</span></>}
-              </span>
-              <button className="th-btn th-btn-sm" onClick={() => setApplied(null)} aria-label="Remove code"><X size={14} aria-hidden="true" /></button>
+
+          {applied && !hasPro && option.available && user && (
+            <div className="tp-applied">
+              <Tag size={16} aria-hidden="true" />
+              <div>
+                <b className="tp-applied-title"><strong>{applied.code}</strong> applied</b>
+                <span>{applied.message}</span>
+                {!codeFitsInterval && <span className="tp-applied-warn">This code is for the {applied.intervals.join(" / ")} plan — switch above to use it.</span>}
+              </div>
+              <button className="tp-icon-btn" onClick={() => setApplied(null)} aria-label={`Remove code ${applied.code}`}><X size={16} aria-hidden="true" /></button>
             </div>
           )}
-          {givenPro ? (
-            <span className="th-badge th-badge-pass">Pro (gift){perks?.proUntil ? ` · until ${fmtDay(perks.proUntil)}` : ""}</span>
-          ) : isPro ? (
-            <>
-              <span className="th-badge th-badge-pass">Your plan</span>
-              {status?.provider === "stripe" && <button className="th-btn th-btn-sm" style={{ marginLeft: "0.5rem" }} onClick={portal}>Manage billing</button>}
-              {status?.provider === "razorpay" && !status.cancelAtPeriodEnd && <button className="th-btn th-btn-sm" style={{ marginLeft: "0.5rem" }} onClick={cancel}>Cancel subscription</button>}
-            </>
-          ) : !option.available ? (
-            <p className="th-small th-muted">{plans.currency === "usd" ? "Payments in US dollars aren’t available yet — please check back soon." : "This plan isn’t available yet."}</p>
-          ) : user ? (
-            <button className="th-btn th-btn-primary" disabled={busy} onClick={checkout}>
-              <CreditCard size={16} aria-hidden="true" />{" "}
-              {status?.status === "incomplete"
-                ? "Didn’t finish paying? Start again"
-                : applied && codeFitsInterval
-                  ? applied.kind === "trial" ? "Start free trial" : `Upgrade to Pro with ${applied.code}`
-                  : `Upgrade to Pro — ${formatPrice(option.amount, plans.currency)} ${per(interval)}`}
-            </button>
-          ) : (
-            <a className="th-btn th-btn-primary" href="/user/auth/login?next=/user/subscription">Sign in to upgrade</a>
-          )}
+
+          <div className="tp-card-foot">
+            {isPro ? (
+              <div className="tp-row">
+                {status?.provider === "stripe" && <button className="th-btn" onClick={portal}>Manage billing</button>}
+                {status?.provider === "razorpay" && !status.cancelAtPeriodEnd && <button className="th-btn" onClick={cancel}>Cancel subscription</button>}
+              </div>
+            ) : givenPro ? null : !option.available ? (
+              <p className="tp-muted-line">{plans.currency === "usd" ? "Payments in US dollars aren’t available yet — please check back soon." : "This plan isn’t available yet."}</p>
+            ) : user ? (
+              <button className="th-btn th-btn-primary tp-cta" disabled={busy} onClick={checkout}>
+                <CreditCard size={18} aria-hidden="true" />
+                {busy
+                  ? "Opening secure checkout…"
+                  : status?.status === "incomplete"
+                    ? "Didn’t finish paying? Start again"
+                    : applied && codeFitsInterval
+                      ? applied.kind === "trial" ? "Start free trial" : `Upgrade with ${applied.code}`
+                      : `Upgrade to Pro — ${formatPrice(option.amount, plans.currency)}`}
+              </button>
+            ) : (
+              <a className="th-btn th-btn-primary tp-cta" href={LOGIN}>Sign in to upgrade</a>
+            )}
+          </div>
         </section>
       </div>
 
-      <section className="th-panel" style={{ marginTop: "1rem" }} aria-labelledby="code-h">
-        <h2 id="code-h" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}><Gift size={20} aria-hidden="true" /> Have a code?</h2>
-        <p className="th-small th-muted">Gift codes switch on straight away. Discount and free-trial codes are used when you upgrade to Pro.</p>
+      <p className="tp-trust">
+        <Lock size={14} aria-hidden="true" />
+        Prices in {plans.currency === "inr" ? "Indian rupees (₹)" : "US dollars ($)"} · Secure payments by{" "}
+        {plans.provider === "razorpay" ? "Razorpay — UPI, cards, net banking" : "Stripe"} · Cancel any time
+      </p>
+
+      {/* ── code ── */}
+      <section className="tp-code" aria-labelledby="code-h">
+        <span className="tp-code-icon" aria-hidden="true"><Ticket size={22} /></span>
+        <div className="tp-code-text">
+          <h2 id="code-h">Have a code?</h2>
+          <p>Gift codes switch on straight away. Discount and free-trial codes apply when you upgrade.</p>
+        </div>
         {user ? (
-          <form
-            onSubmit={(e) => { e.preventDefault(); redeem(); }}
-            style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}
-          >
+          <form className="tp-code-form" onSubmit={(e) => { e.preventDefault(); redeem(); }}>
             <label htmlFor="promo-code" className="th-sr-only">Code</label>
             <input
               id="promo-code"
               className="th-input"
-              style={{ flex: "1 1 200px", maxWidth: 320, textTransform: "uppercase", letterSpacing: "0.06em" }}
               value={codeInput}
-              onChange={(e) => { setCodeInput(e.target.value); setCodeErr(""); }}
-              placeholder="Enter your code"
+              onChange={(e) => { setCodeInput(e.target.value.toUpperCase()); setCodeErr(""); }}
+              placeholder="Enter code"
               autoComplete="off"
               spellCheck={false}
               maxLength={40}
               aria-invalid={!!codeErr}
               aria-describedby={codeErr ? "promo-err" : undefined}
             />
-            <button type="submit" className="th-btn" disabled={codeBusy || !codeInput.trim()}>{codeBusy ? "Checking…" : "Apply"}</button>
+            <button type="submit" className="th-btn th-btn-primary" disabled={codeBusy || !codeInput.trim()}>{codeBusy ? "Checking…" : "Apply"}</button>
           </form>
         ) : (
-          <a className="th-btn th-btn-sm" href="/user/auth/login?next=/user/subscription">Sign in to use a code</a>
+          <a className="th-btn" href={LOGIN}>Sign in to use a code</a>
         )}
-        {codeErr && <div id="promo-err" className="th-form-error" role="alert" style={{ marginTop: "0.75rem" }}>{codeErr}</div>}
-        {codeOk && <div className="th-form-ok" role="status" style={{ marginTop: "0.75rem" }}>{codeOk}</div>}
-        {applied && (isPro || givenPro) && <p className="th-small th-muted" style={{ marginTop: "0.75rem" }}>You already have Pro, so the {applied.code} code isn’t needed right now.</p>}
+        {(codeErr || codeOk || (applied && hasPro)) && (
+          <div className="tp-code-msg">
+            {codeErr && <p id="promo-err" className="tp-msg-error" role="alert"><AlertCircle size={16} aria-hidden="true" /> {codeErr}</p>}
+            {codeOk && <p className="tp-msg-ok" role="status"><CheckCircle2 size={16} aria-hidden="true" /> {codeOk}</p>}
+            {applied && hasPro && <p className="tp-muted-line">You already have Pro, so the {applied.code} code isn’t needed right now.</p>}
+          </div>
+        )}
       </section>
 
+      {/* ── add-ons ── */}
       {addons && addons.addons.length > 0 && (
-        <section style={{ marginTop: "1.5rem" }} aria-labelledby="addons-h">
-          <h2 id="addons-h" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}><Sparkles size={20} aria-hidden="true" /> Add-ons</h2>
-          <p className="th-small th-muted">One-time payments, no subscription. Buying again adds more days.</p>
-          <div className="th-dash-grid">
+        <section className="tp-addons" aria-labelledby="addons-h">
+          <div className="tp-section-head">
+            <h2 id="addons-h"><Sparkles size={22} aria-hidden="true" /> Add-ons</h2>
+            <p>One-time payments — no subscription. Buying again adds more days.</p>
+          </div>
+          <div className="tp-addon-grid">
             {addons.addons.map((a) => {
               const mine = activeAddon(a.key);
               return (
-                <section key={a.key} className="th-panel">
-                  <h3 style={{ marginTop: 0 }}>{a.name}</h3>
-                  <p className="th-kpi-val">
-                    {formatPrice(a.amount, addons.currency)}
-                    <span className="th-small th-muted"> {a.durationDays ? `for ${a.durationDays} days` : "lifetime"}</span>
-                  </p>
-                  <p className="th-small">{a.description}</p>
+                <section key={a.key} className={`tp-addon${mine ? " tp-addon-owned" : ""}`} aria-labelledby={`addon-${a.key}`}>
+                  <div className="tp-addon-top">
+                    <span className="tp-addon-icon" aria-hidden="true">{addonIcon(a.key, a.unlocks)}</span>
+                    <span className="tp-chip">{a.durationDays ? `${a.durationDays} days` : "Lifetime"}</span>
+                  </div>
+                  <h3 id={`addon-${a.key}`}>{a.name}</h3>
+                  <p className="tp-addon-price">{formatPrice(a.amount, addons.currency)}<span> one-time</span></p>
+                  <p className="tp-addon-desc">{a.description}</p>
                   {a.unlocks.length > 0 && (
-                    <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: "0.3rem" }}>
-                      {a.unlocks.map((u) => <li key={u} className="th-small"><Check size={14} aria-hidden="true" /> {u}</li>)}
+                    <ul className="tp-features tp-features-sm">
+                      {a.unlocks.map((u) => <li key={u}><Check size={14} aria-hidden="true" /><span>{u}</span></li>)}
                     </ul>
                   )}
-                  {mine && <p><span className="th-badge th-badge-pass">Active{mine.endsAt ? ` until ${fmtDay(mine.endsAt)}` : " for life"}</span></p>}
-                  {user ? (
-                    (!mine || mine.endsAt) && (
-                      <button className={mine ? "th-btn th-btn-sm" : "th-btn th-btn-primary"} disabled={!!buying} onClick={() => buyAddon(a.key)}>
-                        <CreditCard size={16} aria-hidden="true" /> {buying === a.key ? "Opening…" : mine ? "Add more days" : `Buy — ${formatPrice(a.amount, addons.currency)}`}
-                      </button>
-                    )
-                  ) : (
-                    <a className="th-btn th-btn-sm" href="/user/auth/login?next=/user/subscription">Sign in to buy</a>
-                  )}
+                  <div className="tp-addon-foot">
+                    {mine && <p className="tp-owned"><CheckCircle2 size={16} aria-hidden="true" /> Active{mine.endsAt ? ` until ${fmtDay(mine.endsAt)}` : " for life"}</p>}
+                    {user ? (
+                      (!mine || mine.endsAt) && (
+                        <button className={`th-btn ${mine ? "" : "th-btn-primary"} tp-cta`} disabled={!!buying} onClick={() => buyAddon(a.key)}>
+                          {buying === a.key ? "Opening…" : mine ? "Add more days" : `Buy for ${formatPrice(a.amount, addons.currency)}`}
+                        </button>
+                      )
+                    ) : (
+                      <a className="th-btn tp-cta" href={LOGIN}>Sign in to buy</a>
+                    )}
+                  </div>
                 </section>
               );
             })}
           </div>
         </section>
       )}
-    </>
+
+      {/* ── questions ── */}
+      <section className="tp-faq" aria-labelledby="faq-h">
+        <h2 id="faq-h">Questions</h2>
+        <details>
+          <summary>Does the free plan stay free?</summary>
+          <p>Yes. Every typing test, exam preset and game stays free. Pro only removes ads and adds extras.</p>
+        </details>
+        <details>
+          <summary>Can I cancel Pro?</summary>
+          <p>Yes, any time from this page. You keep Pro until the end of the period you have paid for, and you are not charged again.</p>
+        </details>
+        <details>
+          <summary>How do I pay?</summary>
+          <p>{plans.provider === "razorpay" ? "Through Razorpay’s secure page: UPI, debit and credit cards or net banking. We never see your card details." : "Through Stripe’s secure checkout. We never see your card details."}</p>
+        </details>
+        <details>
+          <summary>What are add-ons?</summary>
+          <p>Small extras you buy once for a fixed number of days — no subscription and nothing renews automatically.</p>
+        </details>
+      </section>
+    </div>
   );
 }

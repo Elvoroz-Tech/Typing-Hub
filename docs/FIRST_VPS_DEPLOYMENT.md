@@ -189,7 +189,12 @@ partly masked. Variable *names*, IP addresses, file names and command output wit
 - New: store set-up (admin card + `scripts/ops/store.mjs status|setup`), 12 premium starter passages, starter codes
   LAUNCH20 / TRY7 / YEARLY15 (paused), Exam Mock Pack only on sale with ≥ 10 premium passages; `/user/subscription`
   gets "Have a code?" and Add-ons. Tests 109/109, production build OK, checked in headless Chrome.
-- Result: _pending._
+- Applied, `app typingyatra update` → `deployed d329719 v2.9.0`. `store.mjs status` → plans MISSING, 0 premium
+  passages; `store.mjs setup` → 12 passages added, 4 plans created (monthly INR `plan_U7xmfCB6LMzRKM`, monthly USD
+  `plan_U7xmfbpfIyFaPB`, yearly INR `plan_U7xmfugiLUVDHN`, yearly USD `plan_U7xmgFYLwURWhQ` — USD accepted), starter
+  codes created paused. "Ready to sell in India: yes"; only the webhook secret left (R7).
+- Owner: the Plans page looked broken / old → v2.9.1 redesign of `/user/subscription` (owner asked for it).
+- Result: v2.9.0 done; _v2.9.1 pending._
 
 ### Step 9 — Staging tests (the list; tick and note results)
 Admin panel

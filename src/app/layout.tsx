@@ -23,6 +23,7 @@ import "@/styles/ads.css";
 import "@/styles/pages.css";
 import "@/styles/games.css";
 import "@/styles/admin.css";
+import "@/styles/plans.css";
 import "@/styles/a11y.css";
 import "@/styles/features.css";
 import "@/styles/brand.css";

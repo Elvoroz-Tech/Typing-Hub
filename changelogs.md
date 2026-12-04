@@ -2,6 +2,16 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-04 — v2.9.1: Plans page redesigned
+
+Owner: "subscriptions plan is looking very bad, its css is not working at many places, please make this page modern."
+- `/user/subscription` rebuilt with its own stylesheet `src/styles/plans.css` (prefix `tp-`, site tokens → light, dark
+  and high-contrast work): centred header, Monthly / Yearly switch with "Save %", Free and Pro cards side by side (Pro
+  highlighted, "Recommended" / "Your plan", per-month price for yearly), tick lists aligned, applied-code panel inside
+  the Pro card, trust line, compact "Have a code?" bar, add-on cards with icon, length, one-time price and aligned
+  buttons, four short questions, loading skeleton, clear coloured messages, mobile layout (Pro first).
+- Same logic and server checks as v2.9.0; nothing else on the member side changed.
+
 ## 2026-12-04 — v2.9.0: store set-up script, member code box and add-ons
 
 - **Store set-up** (`src/lib/server/store.ts`): creates only what is missing and is safe to repeat — 12 original
