@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DrillsClient } from "@/components/drills/DrillsClient";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const metadata: Metadata = {
   title: "Finger Drills — Home Row, Number Row, Hindi Inscript & Weak Keys",
@@ -15,6 +16,7 @@ export default function DrillsPage() {
       <p className="th-muted" style={{ maxWidth: "64ch" }}>
         Two-minute drills that build the finger memory exams demand. Strict mode won’t move on until you press the right key — the fastest way to fix a bad habit.
       </p>
+      <AdSlot id="drills.top" />
       <Suspense fallback={<div className="th-test-skel" />}>
         <DrillsClient />
       </Suspense>

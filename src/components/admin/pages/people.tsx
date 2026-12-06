@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Gift, Ban, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
+import { Gift, Ban, CheckCircle2, RefreshCw, XCircle, Users } from "lucide-react";
+import { features } from "@/config/site";
+import type { AdminSection } from "../types";
 import { api } from "@/lib/client/api";
 import { toast, confirmBox } from "@/lib/client/alerts";
 import {
@@ -288,3 +290,9 @@ export function GrantsPage() {
     </>
   );
 }
+
+// ── navbar registry (auto-discovered, see ../types.ts) ─────────────────────────────────────────────────
+export const adminSections: AdminSection[] = [
+  { id: "users", label: "Members", group: "People", order: 10, icon: Users, description: "Every member: filters, block / unblock, free access, subscription.", keywords: ["users", "accounts", "block"], render: () => <UsersPage /> },
+  { id: "grants", label: "Free access", group: "People", order: 20, icon: Gift, description: "Pro or add-ons given by admins, gift codes and purchases.", keywords: ["grant", "gift"], when: () => features.paidPlans, render: () => <GrantsPage /> },
+];

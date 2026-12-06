@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2, Sparkles, Check, X, Crown, ExternalLink, Mail } from "lucide-react";
+import { Plus, Trash2, Sparkles, Check, X, Crown, ExternalLink, Mail, CalendarDays, FileText, Award } from "lucide-react";
+import type { AdminSection } from "../types";
 import { api } from "@/lib/client/api";
 import { toast, confirmBox } from "@/lib/client/alerts";
 import { EXAMS } from "@/data/exams";
@@ -255,3 +256,15 @@ export function CertificatesPage() {
     </>
   );
 }
+
+// ── navbar registry (auto-discovered, see ../types.ts) ─────────────────────────────────────────────────
+export const adminSections: AdminSection[] = [
+  { id: "calendar", label: "Exam calendar", group: "Content", order: 10, icon: CalendarDays, description: "Dates shown on the public exam calendar.", keywords: ["events", "dates"], render: () => <CalendarPage /> },
+  { id: "passages", label: "Passages", group: "Content", order: 20, icon: FileText, description: "Typing passages: approve, reject, premium, AI generate.", keywords: ["text", "content"], render: () => <PassagesPage /> },
+  { id: "certificates", label: "Certificates", group: "Content", order: 30, icon: Award, description: "Issued certificates: revoke / restore, verify.", render: () => <CertificatesPage /> },
+  {
+    id: "enquiries", label: "Enquiries", group: "Inbox & security", order: 10, icon: Mail, description: "Messages from the contact form.", keywords: ["contact", "inbox", "messages"],
+    badge: { url: "/api/admin/enquiries?limit=10", pick: (d) => Number((d.counts as Record<string, number> | undefined)?.new || 0) },
+    render: () => <EnquiriesPage />,
+  },
+];

@@ -33,7 +33,7 @@ export default function GamesPage() {
           </li>
         ))}
       </ul>
-      <AdSlot placement="games" />
+      <AdSlot id="games.hub" />
     </div>
   );
 }

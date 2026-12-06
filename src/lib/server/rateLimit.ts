@@ -67,4 +67,10 @@ export const LIMITS = {
   admin: { name: "admin", limit: 120, windowSec: 60 },
   adminLogin: { name: "admin-login", limit: 5, windowSec: 15 * 60 },
   checkout: { name: "checkout", limit: 10, windowSec: 60 * 60 },
+  /** Ad impression/click beacons (v2.10.0), per IP. */
+  adTrack: { name: "ad-track", limit: 240, windowSec: 60 },
+  /** Ad image/video uploads by admins (v2.10.0). */
+  adUpload: { name: "ad-upload", limit: 30, windowSec: 60 * 60 },
+  /** Visitor analytics page views (v2.10.0), per IP. */
+  presence: { name: "presence", limit: 120, windowSec: 60 },
 } satisfies Record<string, LimitRule>;

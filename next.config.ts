@@ -29,15 +29,21 @@ const gaConnect = googleTag
   ? " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com"
   : "";
 const gaImg = googleTag ? " https://*.google-analytics.com https://*.googletagmanager.com" : "";
+/**
+ * Ads (v2.10.0): admins add images and videos by upload (Cloudinary) or by pasting any https:// address, so while
+ * ads are on, images and media may load from any https host. Images/videos can't run code; scripts stay locked down.
+ */
+const adsOn = ["1", "true", "yes", "on"].includes((process.env.NEXT_PUBLIC_ENABLE_ADS || "").trim().toLowerCase());
+const adMedia = adsOn ? " https:" : "";
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${paidPlans ? " https://js.stripe.com" : ""}${cfAnalytics ? " https://static.cloudflareinsights.com" : ""}${gaScript}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com${gaImg}`,
+  `img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com${gaImg}${adMedia}`,
   "font-src 'self' data:",
   `connect-src 'self'${isDev ? " ws: wss:" : ""}${paidPlans ? " https://api.stripe.com" : ""}${cfAnalytics ? " https://cloudflareinsights.com" : ""}${gaConnect}`,
   `frame-src 'self'${paidPlans ? " https://js.stripe.com https://checkout.stripe.com" : ""}`,
-  "media-src 'self' blob: data:",
+  `media-src 'self' blob: data: https://res.cloudinary.com${adMedia}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

@@ -85,7 +85,7 @@ export function ExamRunner({ examId }: { examId: string }) {
   const extendN = useRef(0);
   const save = useSaveResult();
   const click = useClickSound(opts.sound);
-  const { gate, modal } = useInterstitial("exam-start");
+  const { gate, modal } = useInterstitial("exam.start");
   const { likelyPhoneOnly, device } = useInputDevice(phase === "running" || phase === "mock");
 
   const required = isCustom ? customWpm : rule.wpm;
@@ -461,7 +461,7 @@ export function ExamRunner({ examId }: { examId: string }) {
             <ReadinessCard examId={exam.id} lang={lang} refresh={historyTick} />
             {device === "touch" && <p className="th-small th-faint">{L("Typed on a phone keyboard — exam speed on a real keyboard may differ.", "फोन कीबोर्ड पर टाइप किया — असली कीबोर्ड पर परीक्षा गति अलग हो सकती है।")}</p>}
           </ResultsPanel>
-          <AdSlot placement="results" />
+          <AdSlot id="exam.results" />
         </>
       )}
     </section>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Users, UserPlus, Activity, Keyboard, CalendarDays, Mail, IndianRupee, Crown, Gift, Ticket, Undo2, ShieldAlert, RefreshCw } from "lucide-react";
+import { Users, UserPlus, Activity, Keyboard, CalendarDays, Mail, IndianRupee, Crown, Gift, Ticket, Undo2, ShieldAlert, RefreshCw, LayoutDashboard } from "lucide-react";
+import type { AdminSection } from "../types";
 import { EXAMS } from "@/data/exams";
 import { PageHeader, Kpi, Bars, fmtMoney, fmtNum, fmtDateTime, useLoad, ErrorNote, Loading } from "../ui";
 
@@ -105,3 +106,8 @@ export function OverviewPage({ go, name }: { go: (page: string) => void; name?: 
     </>
   );
 }
+
+// ── navbar registry (auto-discovered, see ../types.ts) ─────────────────────────────────────────────────
+export const adminSections: AdminSection[] = [
+  { id: "overview", label: "Overview", group: "Overview", order: 0, icon: LayoutDashboard, description: "Members, tests, revenue and recent security events at a glance.", keywords: ["dashboard", "home", "stats"], render: (c) => <OverviewPage go={c.go} name={c.me.name} /> },
+];

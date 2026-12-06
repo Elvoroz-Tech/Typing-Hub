@@ -29,6 +29,25 @@ Legacy fields (old `tokens` array, plaintext `otp`, B2B fields) remain in old do
 ## TestResult
 `user, kind(practice|exam|drill|daily|game), examId, mode, language, durationSec, wpm, rawWpm, netWpm, accuracy, consistency, correctChars, errorChars, totalChars, passed, mistakes{full,half}, problemKeys, createdAt` — indexes `{user,createdAt}` and `{user,kind,createdAt}`.
 
+## Advertising (v2.10.0)
+| Model | Holds |
+|---|---|
+| `AdCampaign` | one ad: creative, design, timing, targeting, schedule, weight / priority, caps (validated by `adCampaignSchema`, nested parts stored as plain objects), `seedKey` for the starter ads |
+| `AdPlacement` | `placementId` + saved `config` (no document = defaults from `src/data/adPlacements.ts`) |
+| `AdSettings` | key `main`: site-wide settings + `seeded` |
+| `AdStat` | daily counters per day × ad × placement (impressions, clicks, skips, completes); TTL 400 days; no visitor data |
+
+## Visitor analytics (v2.10.0, doc 36)
+| Model | Holds |
+|---|---|
+| `Visitor` | one browser (random id): first / last seen, visits, pages, time, member link, place, device, first source — TTL 400 days after last visit |
+| `VisitSession` | one visit (30-min idle rule): start / end, pages, entry / exit, new?, source, UTM, place, device — TTL 400 days |
+| `PageView` | page, title, time, time spent — TTL 400 days |
+| `BotHit` | day × bot × page counts — TTL 180 days |
+| `VisitSettings` | key `main`: enabled, excludeAdmins, ignorePaths |
+
+No IP addresses or cookies are stored.
+
 ## Indexes worth knowing
 * Users: `{email,isDeleted}`, `{isDeleted,deletedAt}`, sparse `subscription.stripeCustomerId` and `subscription.razorpaySubscriptionId`.
 * Leaderboard: unique `{user,examId,language}`, sort index `{examId,language,wpm}`.

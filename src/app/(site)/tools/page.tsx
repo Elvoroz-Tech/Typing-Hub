@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ToolsGrid, ToolsHeading } from "@/components/tools/ToolsGrid";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const metadata: Metadata = {
   title: "Free Typing Tools — Keyboard Check, Steno Dictation, Hindi Keyboard, 10-Key Test",
@@ -12,6 +13,7 @@ export default function ToolsPage() {
     <div className="th-container th-page">
       <ToolsHeading />
       <ToolsGrid />
+      <AdSlot id="tools.hub" />
     </div>
   );
 }

@@ -328,7 +328,7 @@ export function TypingTest() {
             {s.mode === "gk" && (s.language === "english" || s.language === "hindi") && <GkQuiz text={result.text} typedLength={result.typed.length} lang={s.language} />}
             {result.timeline && result.timeline.length > 5 && <ReplayPlayer timeline={result.timeline} text={result.text} hindi={hindi} />}
           </ResultsPanel>
-          <AdSlot placement="results" />
+          <AdSlot id="home.results" />
         </>
       ) : (
         <>

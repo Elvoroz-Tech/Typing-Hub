@@ -1,12 +1,14 @@
 {
   "name": "typingyatra",
-  "version": "2.9.5",
+  "version": "2.10.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "predev": "node scripts/env-setup.mjs --dir . --quiet",
+    "predev": "node scripts/env-setup.mjs --dir . --quiet && node scripts/gen-system-map.mjs --quiet",
+    "prebuild": "node scripts/gen-system-map.mjs --quiet",
     "build": "next build",
+    "system-map": "node scripts/gen-system-map.mjs",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

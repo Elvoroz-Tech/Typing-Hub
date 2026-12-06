@@ -39,7 +39,7 @@ export function GameLauncher({ slug }: { slug: string }) {
   }, []);
   useEffect(() => lsSet(PREFS_KEY, { difficulty, pace } satisfies GamePrefs), [difficulty, pace]);
   useTypingLangPref((l) => setHindi(l === "hindi"));
-  const { gate, modal } = useInterstitial("game-start");
+  const { gate, modal } = useInterstitial("game.start");
   const best = useMemo(() => (typeof window === "undefined" ? {} : lsGet<Record<string, number>>(LS.games, {})), [playing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const exam = examById(examId)!;

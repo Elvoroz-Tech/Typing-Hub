@@ -26,15 +26,36 @@ panel shows everyone as "Admin".) The panel is protected instead by:
 * 2FA: Security tab → "Set up 2FA" → **scan the QR code** with an authenticator app (Google/Microsoft Authenticator, Authy, 1Password) → enter the 6-digit code. "Can't scan?" shows the key in groups of four with a Copy button; it uses only A–Z and 2–7 (no 0, 1, 8, 9 — typing a zero for the letter O is what makes apps say "illegal character"). The QR is made on the server (`qrcode` package), never by an outside QR service. Each "Set up 2FA" makes a new key; only the one confirmed with a code becomes active.
 * Lost phone: another admin can't reset your 2FA (on purpose). If you are the only admin, the recovery is on the server: remove the admin's 2FA in the database (doc 03 "Reset a lost 2FA") — that needs server access, which an attacker on the website doesn't have.
 
-## Layout (v2.8.0 redesign)
-Grouped sidebar — **Overview** · **People** (Members, Free access, Admins) · **Money** (Subscriptions, Payments, Codes;
-only when paid plans are on) · **Content** (Exam calendar, Passages, Certificates, AI status, Institutes) · **Inbox &
-security** (Enquiries with a "new" counter, Audit log, Security). The page is in the address (`#users`, `#payments` …),
-so refresh and the back button keep your place. On phones the sidebar opens from a Menu button. Styles live only in
-`src/styles/admin.css` (`.th-admin` / `.tya-*`), so the public site is never affected. **Admin class names use the
-`tya-` prefix, never `ad-`**: ad blockers hide elements whose classes start with `ad-` (in v2.8.0/2.8.1 dialogs and whole
-pages were invisible for an owner with an ad blocker; `tests/admin-ui.test.ts` blocks the prefix). Code: shell
-`src/components/admin/AdminDashboard.tsx`, pages `src/components/admin/pages/*`, shared kit `src/components/admin/ui.tsx`.
+## Layout and the automatic navbar (v2.10.0)
+**The navbar is generated from the code — nobody edits a list.** `scripts/gen-system-map.mjs` runs before every
+`npm run dev` and `npm run build` (and with `npm run system-map`) and writes `src/generated/system-map.ts` from:
+
+| Category in the navbar | Discovered from |
+|---|---|
+| **Admin** sections, grouped (Overview · People · Money · Growth · Content · Inbox & security · System; new group names are added after these) | every `src/components/admin/pages/*.tsx` that exports `adminSections` |
+| **Site pages**, by category (Practice, Exams, Tools, Guides, Games, Account …; dynamic pages like `/exams/[slug]` expanded from the data files) + SEO / system files | every `src/app/**/page.tsx` (title from its metadata; category from the first path segment, or a `// @nav-category: Name` comment) |
+| **Features** with on/off | `features` in `src/config/site.ts` (+ AI) |
+| **Ad placements**, by page | `src/data/adPlacements.ts` |
+| **API endpoints**, by area (Public, Members, Sign-in, Admin, Webhooks, Cron) with methods | every `src/app/api/**/route.ts` |
+| **Data** collections | every `src/models/*.ts` |
+
+Navbar: **search everything** (`/` or Ctrl/⌘+K; Enter opens the first result), category pills with counts, collapsible
+groups (remembered per browser), section tabs as sub-items (e.g. Advertising › Placements), **"new" dots** for anything
+added since the admin last looked (+ "Mark all seen"), counters (new enquiries). Clicking a page opens it on the site;
+a placement opens its settings; an endpoint / model opens the System map.
+
+**Add an admin page:** create `src/components/admin/pages/reports.tsx` with
+`export const adminSections: AdminSection[] = [{ id: "reports", label: "Reports", group: "Content", icon: BarChart3, description: "…", render: (ctx) => <ReportsPage /> }]`
+(types in `src/components/admin/types.ts`: `when` for feature flags, `badge`, `tabs`, `keywords`, `order`). That's all —
+it appears in the navbar, the router and the System map. `tests/system-map.test.ts` fails if the generated file is
+stale, a page module has no `adminSections`, or two sections share an id.
+
+The address holds the place, including tabs (`#users`, `#promotions/placements/exam.start`), so refresh and the back
+button keep it. On phones the sidebar opens from a Menu button. Styles live only in `src/styles/admin.css`
+(`.th-admin` / `.tya-*`). **Admin class names use the `tya-` prefix, never `ad-`**, and ad-related admin files/addresses
+avoid the words "ads"/"advertising" (`pages/promotions.tsx`, `/api/admin/campaigns`): ad blockers hide such elements and
+block such addresses (`tests/admin-ui.test.ts`, `tests/ads.test.ts`). Code: shell `AdminDashboard.tsx`, navbar
+`AdminNav.tsx`, registry `registry.ts`, pages `pages/*`, shared kit `ui.tsx`.
 
 **Every list works the same way** (`useList` + `DataTable` + `Pager`, server side `src/lib/server/listing.ts`):
 search box, filters for that list, "Reset (n)" when filters are on, click a column title to sort (▲/▼), page size
@@ -59,6 +80,9 @@ bulk actions have row checkboxes and a selection bar. Clicking a row opens a sid
 | Enquiries | Status chips with counts; search; received range; side panel with the message, reply by email (marks replied), status buttons; opening a new one marks it read |
 | Audit log | Area (admin & content / billing / all), actor, date range, search action or IP |
 | Security | Set up 2FA (QR code) / turn it off (password + code); how the panel is protected |
+| **Advertising** (v2.10.0) | Overview (impressions, clicks, CTR, skips, watched; per day / ad / placement) · Ads (image / video / text, design, timing, targeting, schedule, caps; live preview; duplicate, pause, delete) · Placements (every ad position on every page: on/off, rotation, timing, cap, pages, pinned ads) · Settings. Details in doc 12 |
+| **Visitors** (v2.10.0) | Our own visitor analytics: unique / new / returning visitors, visits, page views, time, bounce, members vs guests; per day, frequency, hours; pages, sources (incl. AI assistants), places, devices; every visitor and their journey; live now; bots kept out. Doc 36 |
+| **System map** (v2.10.0) | Everything the site has, found from the code: admin sections (and ones hidden by a switched-off feature), site pages, features on/off, ad placements, API endpoints, data collections — with source files |
 
 **Confirmed window:** money and access actions (prices, add-ons, codes, free access, revoke, refunds, cancellations,
 bulk block, admins) ask for your authenticator code; after a correct code you are not asked again for **5 minutes in

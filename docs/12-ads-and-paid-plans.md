@@ -15,20 +15,77 @@ Plain editorial links, not ads:
 
 Keep them few and relevant. Repeated sitewide links between sites with the same owner carry little SEO weight and can look manipulative. Never add hidden or keyword-stuffed links.
 
-## Ads (when enabled)
-Creatives: `src/data/ads.ts` — copy taken from reforix.org's real offering (verified experience, Reforix Check, Layoff Kit). Images: `public/ads/reforix-home.webp` (the supplied homepage screenshot) and `public/ads/reforix-verified-card.webp` (crop of its "verified" card). Styled to Reforix's dark indigo/teal brand (`src/styles/ads.css`). All ad links use **`rel="sponsored noopener"`** and UTM tags (`utm_source=<site>`, `utm_medium=display`, `utm_campaign=<placement>`).
+## Ads — admin-managed (v2.10.0)
+Everything about ads is controlled in **Admin → Advertising** (`#promotions`). Nothing is hard-coded any more; the three
+former Reforix creatives are created **once** as normal ads (`src/data/ads.ts`, `STARTER_ADS`) the first time the system
+is used, so the site looks the same until an admin changes it. Deleting them is permanent (`AdSettings.seeded`).
 
-### Placements
-| Type | Where | Rule |
-|---|---|---|
-| Interstitial, **15 s unskippable** | Before an exam test starts | Once per 30 min |
-| Interstitial, **5 s unskippable** | Before a game starts | Once per 15 min |
-| Interstitial, **5 s unskippable** | Before the daily challenge | Once per 60 min |
-| Interstitial, 10 s, **skippable after 5 s** | Switching drills | Once per 20 min |
-| Interstitial, 15 s, skippable after 5 s | `test-break` (defined, unused — for future use) | |
-| Inline card | Under results (home + exam), in the exam catalog, on the games hub | Static |
+**Two switches:** `NEXT_PUBLIC_ENABLE_ADS=true` (build time — **rebuild** after changing it; a restart is not enough) and
+Advertising → Settings → **Show ads** (runtime, within 30 s). The admin page warns when the build switch is off.
+Pro / Ad-free members never see ads (checked once, in `AdsProvider`).
 
-Interstitials (`components/ads/Interstitial.tsx`) only count down while the tab is visible, show a progress ring, and are frequency-capped in `localStorage` (`th.ads.v1`). Rules live in `INTERSTITIALS` in `src/data/ads.ts`. Use `const { gate, modal } = useInterstitial("placement")` and wrap the action: `gate(() => start())`.
+### An ad (`AdCampaign`, editor with live preview)
+| Part | Options |
+|---|---|
+| Basics | name (admin only), status active / paused / draft, internal note |
+| Creative | **image**, **video** (MP4/WebM; autoplay, muted, loop, controls, *must watch to the end*) or **text only**; upload to Cloudinary (image ≤ 5 MB, video ≤ 40 MB, real file type checked) or paste an `https://` / `/path` address; alt text, poster; brand, headline, text, button text, link (new tab, UTM tags), label ("Sponsored" by default) |
+| Design | layout (media beside text / above text / **text over media** / text only), **text position** (9-point grid), alignment, font, headline colour / size / weight, text colour / size, **text background colour + opacity + padding**, card background (plain or gradient), border, corner radius, button colours and shape, media shape (16:9, 1:1 …), fit, focus |
+| Timing (full-screen placements) | use the placement's timing, or the ad's own: **3 / 5 / 10 / 15 / 20 / 30 / 45 / 60 s or any 1–120 s**, **skippable or not**, skip unlocks after N s, countdown ring on/off |
+| Where | placements (tick any, or **every placement** incl. future ones), only-on / never-on page patterns, devices (desktop / tablet / mobile), audience (everyone / guests / signed-in free members) |
+| When & how often | start / end date-time, weekdays, hours (overnight windows work), **priority** (higher first) and **weight** (share among equals), max per visitor per day, minutes between showings, stop after N impressions / clicks |
+
+Preview: inline card, compact, banner, sticky bar, floating, full-screen; light / dark; desktop / tablet / mobile width —
+rendered by the same component visitors get (`src/components/ads/AdCreative.tsx`).
+
+### Placements (`src/data/adPlacements.ts`)
+| Id | Where | Type | Default |
+|---|---|---|---|
+| `site.top-banner` | every page, under the header | banner (closable) | off |
+| `site.before-footer` | every page, above the footer | inline | off |
+| `site.bottom-sticky` | every page, fixed bottom bar | sticky (closable, delay) | off |
+| `site.floating` | every page, bottom-left card | floating (closable, delay) | off |
+| `site.page-entry` | every page, when it opens | full-screen | off |
+| `home.results` | home, under the test result | inline | on |
+| `exams.catalog` | /exams, between groups | inline | on |
+| `exam.start` | before an exam test | full-screen 15 s unskippable, once per 30 min | on |
+| `exam.results` | under the exam score | inline | on |
+| `games.hub` | /games, under the list | inline | on |
+| `game.start` | before a game | full-screen 5 s unskippable, once per 15 min | on |
+| `drills.top` | /drills, above the drills | inline | off |
+| `drill.start` | switching drills | full-screen 10 s, skip after 5 s, once per 20 min | on |
+| `daily.start` | before the daily challenge | full-screen 5 s unskippable, once per 60 min | on |
+| `tools.hub` | /tools, under the tools | inline | off |
+| `guides.list` | /guides, under the list | inline | off |
+
+Per placement (Advertising → Placements, click one): on/off; **rotation** — one ad by priority+weight, random, in turn
+(sequence), **several together (stack)** or **carousel** (N ads, S seconds each); full-screen length / skippable / skip
+after; frequency cap (minutes); closable; appear-after delay; only-on / never-on pages (site-wide placements are
+narrowed this way); **pin specific ads**; max width and alignment; reset to defaults.
+
+Page patterns: `/exams` = that page, `/exams/*` = one level below, `/exams/**` = the page and everything below.
+
+**Add a placement:** add an entry to `AD_PLACEMENTS`, then render `<AdSlot id="x.y" />` or
+`const { gate, modal } = useInterstitial("x.y")` + `gate(() => start())` + `{modal}`. It then appears in the admin, the
+ad editor and the navbar by itself. `tests/ads.test.ts` fails if an id is used but not registered, or registered but never rendered.
+
+### Settings (`AdSettings`)
+Show ads (master), label, show to signed-in free members, max full-screen ads per visitor per hour (default 4), seconds
+between two full-screen ads (default 60), pages that never show ads, count impressions/clicks, `utm_source`.
+
+### How it runs
+* `GET /api/campaigns/live` — active ads + enabled placements + display settings; cached 30 s per process and dropped
+  when an admin saves. Never fails a page (no DB → `{enabled:false}`). Named `/campaigns`, not `/ads`, and the admin
+  page file is `promotions.tsx`: ad blockers block addresses containing "ads"/"advertising", which would break the admin
+  for an owner who uses one.
+* The browser picks ads (`src/lib/shared/ads/select.ts`: pages, device, audience, schedule, per-visitor caps, rotation).
+  Per-visitor memory in localStorage `th.ads.v2` (last seen per ad, placement caps, full-screen times); closed banners in
+  sessionStorage for the visit.
+* Counters: `POST /api/campaigns/event` (batched, `sendBeacon`), impression = at least half the ad on screen; clicks,
+  skips, watched-to-end. Stored as **daily totals only** per ad × placement (`AdStat`, kept 400 days) — no visitor id, IP
+  or cookie. Rate-limited per IP (240/min, extra events dropped silently).
+* Reports: Advertising → Overview — impressions, clicks, CTR, skips, completes; per day, per ad, per placement; 7/30/90/365 days.
+* CSP: while `NEXT_PUBLIC_ENABLE_ADS=true`, `img-src` and `media-src` allow any `https:` host (pasted image/video
+  addresses). Scripts stay locked down. Links use `rel="sponsored noopener"`.
 
 ## Paid plans — Razorpay (default) + Stripe (alternative)
 Switch providers with one variable (server env, no code change):

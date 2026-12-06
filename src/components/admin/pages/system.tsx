@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { ShieldCheck, UserPlus, KeyRound, Copy } from "lucide-react";
+import { ShieldCheck, UserPlus, KeyRound, Copy, ScrollText, Sparkles, School } from "lucide-react";
+import { features } from "@/config/site";
 import { api } from "@/lib/client/api";
 import { toast } from "@/lib/client/alerts";
 import { AiTab } from "../AdminExtras";
 import { PageHeader, DataTable, FilterBar, Select, DateRange, useList, useLoad, ErrorNote, Loading, fmtDate, fmtDateTime, Badge, StateBadge, adminCall, type Column } from "../ui";
 
-export interface AdminMe { id: string; name: string; email: string; role: string; mfa: boolean }
+import type { AdminMe, AdminSection } from "../types";
+export type { AdminMe } from "../types";
 
 // ── Security (2FA) ──────────────────────────────────────────────────────────────────────────────────────
 export function SecurityPage({ me, onChange }: { me: AdminMe; onChange: (mfa: boolean) => void }) {
@@ -207,3 +209,12 @@ export function InstitutesPage() {
     </>
   );
 }
+
+// ── navbar registry (auto-discovered, see ../types.ts) ─────────────────────────────────────────────────
+export const adminSections: AdminSection[] = [
+  { id: "admins", label: "Admins", group: "People", order: 30, icon: UserPlus, description: "Admin accounts, invitations, deactivate / reactivate.", keywords: ["invite", "team"], render: () => <AdminsPage /> },
+  { id: "ai", label: "AI status", group: "Content", order: 40, icon: Sparkles, description: "AI providers, budget, cache and limits.", keywords: ["openai", "claude"], render: () => <AiPage /> },
+  { id: "institutes", label: "Institutes", group: "Content", order: 50, icon: School, description: "Coaching-institute batches.", when: () => features.institutes, render: () => <InstitutesPage /> },
+  { id: "audit", label: "Audit log", group: "Inbox & security", order: 20, icon: ScrollText, description: "Every sign-in, failed code and admin action.", keywords: ["log", "history"], render: () => <AuditPage /> },
+  { id: "security", label: "Security", group: "Inbox & security", order: 30, icon: ShieldCheck, description: "Your two-factor authentication.", keywords: ["2fa", "mfa", "password"], render: (c) => <SecurityPage me={c.me} onChange={(m) => c.setMe({ ...c.me, mfa: m })} /> },
+];

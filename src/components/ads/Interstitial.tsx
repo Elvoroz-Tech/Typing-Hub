@@ -1,53 +1,58 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { features } from "@/config/site";
-import { INTERSTITIALS, type InterstitialPlacement } from "@/data/ads";
-import { lsGet, lsSet, LS } from "@/lib/client/storage";
-import { useAuth } from "@/components/providers/AuthProvider";
-import { ReforixCard, pickCreative } from "./ReforixCreative";
+import type { PlacementConfig, PublicAd } from "@/lib/shared/ads/schema";
+import { resolveTiming } from "@/lib/shared/ads/select";
+import { AdCreative } from "./AdCreative";
+import { useAds } from "./AdsProvider";
 
 /**
- * Timed interstitial ads (15 s / 5 s unskippable, or skippable after N s).
- * Frequency-capped per placement so nobody sees the same break twice in a row.
- * When ads are disabled, `gate(fn)` simply runs `fn` immediately.
+ * Timed full-screen ads (v2.10.0). Wrap an action: `const { gate, modal } = useInterstitial("exam.start")`, then
+ * `gate(() => start())` and render `{modal}`. Seconds, skippable / unskippable, "skip after N s", the frequency cap
+ * and which ad shows are set in Admin → Advertising (per placement, and an ad may bring its own timing).
+ * When no ad applies (ads off, Pro, capped, nothing targeted) `gate(fn)` runs `fn` at once.
  */
-export function useInterstitial(placement: InterstitialPlacement) {
-  const [open, setOpen] = useState(false);
+export function useInterstitial(placement: string) {
+  const ads = useAds();
+  const [open, setOpen] = useState<{ ad: PublicAd; cfg: PlacementConfig } | null>(null);
   const pending = useRef<(() => void) | null>(null);
-  const { user } = useAuth();
-  const adFree = !!(user?.subscription?.pro || user?.perks?.adFree); // Pro / Ad-free members never see interstitials
 
   const gate = useCallback(
     (fn: () => void) => {
-      if (!features.ads || adFree) return fn();
-      const cfg = INTERSTITIALS[placement];
-      const seen = lsGet<Record<string, number>>(LS.adsSeen, {});
-      if (seen[placement] && Date.now() - seen[placement] < cfg.capMinutes * 60000) return fn();
+      const cfg = ads.config(placement);
+      if (!ads.active || !cfg || !ads.placementDue(placement, cfg.capMinutes) || !ads.interstitialAllowed()) return fn();
+      const [ad] = ads.pick(placement);
+      if (!ad) return fn();
       pending.current = fn;
-      setOpen(true);
+      ads.markInterstitial(placement);
+      ads.impression(ad, placement);
+      setOpen({ ad, cfg });
     },
-    [placement, adFree],
+    [ads, placement],
   );
 
-  const done = useCallback(() => {
-    const seen = lsGet<Record<string, number>>(LS.adsSeen, {});
-    seen[placement] = Date.now();
-    lsSet(LS.adsSeen, seen);
-    setOpen(false);
-    const fn = pending.current;
-    pending.current = null;
-    fn?.();
-  }, [placement]);
+  const done = useCallback(
+    (how: "s" | "f") => {
+      if (open) ads.track(open.ad._id, placement, how);
+      setOpen(null);
+      const fn = pending.current;
+      pending.current = null;
+      fn?.();
+    },
+    [ads, open, placement],
+  );
 
-  const modal = open ? <InterstitialModal placement={placement} onDone={done} /> : null;
+  const modal = open ? <InterstitialModal ad={open.ad} cfg={open.cfg} placement={placement} label={open.ad.label || ads.label} source={ads.source} onClick={() => ads.track(open.ad._id, placement, "c")} onDone={done} /> : null;
   return { gate, modal };
 }
 
-function InterstitialModal({ placement, onDone }: { placement: InterstitialPlacement; onDone: () => void }) {
-  const cfg = INTERSTITIALS[placement];
-  const [left, setLeft] = useState<number>(cfg.seconds);
-  const [creative] = useState(() => pickCreative());
+function InterstitialModal({
+  ad, cfg, placement, label, source, onClick, onDone,
+}: { ad: PublicAd; cfg: PlacementConfig; placement: string; label: string; source: string; onClick: () => void; onDone: (how: "s" | "f") => void }) {
+  const t = resolveTiming(ad, cfg);
+  const [left, setLeft] = useState<number>(t.seconds);
+  const mustWatch = ad.kind === "video" && ad.video.mustFinish;
+  const [videoDone, setVideoDone] = useState(!mustWatch);
   const btn = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -58,29 +63,40 @@ function InterstitialModal({ placement, onDone }: { placement: InterstitialPlace
     return () => window.clearInterval(id);
   }, []);
 
-  const elapsed = cfg.seconds - left;
-  const canSkip = left === 0 || (cfg.skipAfter !== null && elapsed >= cfg.skipAfter);
+  const elapsed = t.seconds - left;
+  const finished = left === 0 && videoDone;
+  const canSkip = finished || (t.skipAfter !== null && elapsed >= t.skipAfter && videoDone);
 
   useEffect(() => {
     if (canSkip) btn.current?.focus();
   }, [canSkip]);
 
+  const status = finished
+    ? "Thanks for supporting free practice."
+    : !videoDone && left === 0
+      ? "Continue unlocks when the video ends."
+      : t.skipAfter !== null && !canSkip
+        ? `You can skip in ${Math.max(0, t.skipAfter - elapsed)}s`
+        : t.skipAfter === null
+          ? `Continues in ${left}s`
+          : "";
+
   return (
-    <div className="th-inter-backdrop" role="dialog" aria-modal="true" aria-label="Sponsored message">
+    <div className="th-inter-backdrop" role="dialog" aria-modal="true" aria-label={label} data-placement={placement}>
       <div className="th-inter">
         <div className="th-inter-top">
-          <span className="th-ad-tag">Sponsored</span>
-          <div className="th-inter-ring" aria-hidden="true" style={{ ["--p" as string]: `${(elapsed / cfg.seconds) * 100}%` }}>
-            {left}
-          </div>
+          <span className="th-ad-tag">{label}</span>
+          {t.showCountdown && (
+            <div className="th-inter-ring" aria-hidden="true" style={{ ["--p" as string]: `${(elapsed / t.seconds) * 100}%` }}>
+              {left}
+            </div>
+          )}
         </div>
-        <ReforixCard variant="full" placement={placement} creative={creative} />
+        <AdCreative ad={ad} variant="full" placement={placement} source={source} onClick={onClick} onVideoEnd={() => setVideoDone(true)} />
         <div className="th-inter-foot">
-          <span className="th-faint" aria-live="polite">
-            {canSkip ? "Thanks for supporting free practice." : cfg.skipAfter !== null ? `You can skip in ${cfg.skipAfter - elapsed}s` : `Your test starts in ${left}s`}
-          </span>
-          <button ref={btn} className="th-btn th-btn-primary" disabled={!canSkip} onClick={onDone}>
-            {left === 0 ? "Continue" : canSkip ? "Skip ad" : `Wait ${left}s`}
+          <span className="th-faint" aria-live="polite">{status}</span>
+          <button ref={btn} className="th-btn th-btn-primary" disabled={!canSkip} onClick={() => onDone(finished ? "f" : "s")}>
+            {finished ? "Continue" : canSkip ? "Skip ad" : `Wait ${left}s`}
           </button>
         </div>
       </div>

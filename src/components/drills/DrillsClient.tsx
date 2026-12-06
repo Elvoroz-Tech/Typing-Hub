@@ -44,7 +44,7 @@ export function DrillsClient() {
   const [flash, setFlash] = useState<{ code: string; id: number } | null>(null);
   const fid = useRef(0);
   const save = useSaveResult();
-  const { gate, modal } = useInterstitial("drill-start");
+  const { gate, modal } = useInterstitial("drill.start");
   const runRef = useRef<HTMLElement>(null);
   const stageInput = useRef<HTMLTextAreaElement>(null);
 

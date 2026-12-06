@@ -2,6 +2,49 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-06 — v2.10.0: admin-managed advertising, automatic admin navbar + System map, own visitor analytics
+
+Owner: ads were enabled in `.env` but there were no ad options anywhere; ads must be fully admin-controlled; the admin
+navbar must list everything automatically and by category; admins must know their visitors (unique / repeat) exactly,
+without bots.
+
+**Advertising (Admin → Advertising, doc 12)**
+- Ads were hard-coded (`src/data/ads.ts`, `INTERSTITIALS`). Now stored in the database (`AdCampaign`, `AdPlacement`,
+  `AdSettings`, `AdStat`) and edited in the admin with a live preview. The three Reforix ads are created once as normal,
+  editable ads, so the site looks the same until changed.
+- Ad: image / video / text; upload (Cloudinary) or URL; headline, text, button, link, label; layout, 9-point text
+  position, text background + opacity, all colours, sizes, radius, media shape; timing 3/5/10/15/20/30/45/60 s or custom,
+  skippable or not, skip after N s, must-watch video; placements, pages, devices, audience; dates, weekdays, hours,
+  priority, weight, per-visitor caps, impression / click budgets. Duplicate, pause, delete.
+- 16 placements (`src/data/adPlacements.ts`), 5 new site-wide ones (top banner, above footer, sticky bottom bar,
+  floating card, page-open interstitial — all off by default) and 3 new inline ones (drills, tools, guides — off).
+  Per placement: on/off, rotation (weighted / random / in turn / several together / carousel), timing, cap, closable,
+  delay, pages, pinned ads, width.
+- Settings: master switch (no rebuild), label, members, interstitials per hour and gap, hidden pages, counters.
+- Reports: impressions (≥ 50 % on screen), clicks, CTR, skips, watched; per day / ad / placement.
+- APIs `/api/campaigns/live`, `/api/campaigns/event`, `/api/admin/campaigns/*` (names avoid ad-blocker words).
+- CSP: while ads are on, `img-src` / `media-src` allow `https:`.
+- **Why no options showed before:** there was no ad admin at all; also `NEXT_PUBLIC_ENABLE_ADS` is read at **build** time,
+  so a rebuild is needed after changing it (now said in `.env.example` and on the admin page).
+
+**Automatic admin navbar + System map (doc 16)**
+- `scripts/gen-system-map.mjs` (runs before dev/build; `npm run system-map`) writes `src/generated/system-map.ts` from
+  admin page modules (`export const adminSections`), `src/app/**/page.tsx`, API routes and models. The shell has no page
+  list any more; a new admin page file appears in the navbar and router by itself.
+- New navbar: search everything (`/`, Ctrl+K), categories (Admin, Site pages, Features, Ad placements, API endpoints,
+  Data) with counts, collapsible groups, section tabs, "new since last visit" dots.
+- New **System map** page listing all of it with source files.
+
+**Visitor analytics (Admin → Visitors, doc 36)**
+- Own first-party counting (Cloudflare untouched): unique / new / returning visitors, visits, page views, time, bounce,
+  members vs guests, sign-ups, frequency, hours, pages, sources incl. AI assistants, places, devices, every visitor's
+  journey, live now; bots detected and counted apart; admins not counted. No cookies, no IPs. Models `Visitor`,
+  `VisitSession`, `PageView`, `BotHit`, `VisitSettings`; APIs `/api/presence`, `/api/admin/audience/*`.
+
+Tests: `tests/ads.test.ts`, `tests/system-map.test.ts`, `tests/visitors.test.ts`; `admin-v28.test.ts` now checks the
+ad-free rule in `AdsProvider`. Docs: 04, 06, 07, 12, 16, 36 (new), README index.
+**Deleted:** `src/components/ads/ReforixCreative.tsx`.
+
 ## 2026-12-04 — v2.9.5: settings fold away while typing (Focus view), hand guide fully visible
 
 Owner: on a big desktop the two settings rows + the stats row pushed the typing box down, so only the top of the hand

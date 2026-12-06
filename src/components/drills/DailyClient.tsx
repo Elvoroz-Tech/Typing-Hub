@@ -31,7 +31,7 @@ export function DailyClient() {
   const [result, setResult] = useState<EngineResult | null>(null);
   const [saved, setSaved] = useState<SaveOutcome | null>(null);
   const save = useSaveResult();
-  const { gate, modal } = useInterstitial("daily-start");
+  const { gate, modal } = useInterstitial("daily.start");
 
   useEffect(() => {
     setToday(dayKey());

@@ -93,8 +93,11 @@ test("each ability is enforced where it matters", () => {
   assert.match(passages, /hasCapability\(me\._id, "premium_mocks"\)/);
   assert.match(passages, /if \(!premium\) filter\.premium = op\(\{ \$ne: true \}\)/);
   assert.match(passages, /private, no-store/, "premium answers must never be cached publicly");
-  assert.match(read("src/components/ads/AdSlot.tsx"), /user\?\.perks\?\.adFree/);
-  assert.match(read("src/components/ads/Interstitial.tsx"), /user\?\.perks\?\.adFree/);
+  // v2.10.0: one check in AdsProvider; every slot and interstitial gets its ads only through it.
+  assert.match(read("src/components/ads/AdsProvider.tsx"), /user\?\.perks\?\.adFree/);
+  assert.match(read("src/components/ads/AdsProvider.tsx"), /user\?\.subscription\?\.pro/);
+  assert.match(read("src/components/ads/AdSlot.tsx"), /useAds\(\)/);
+  assert.match(read("src/components/ads/Interstitial.tsx"), /useAds\(\)/);
 });
 
 // ── admin powers need a fresh code (or the 5-minute window) and are logged ──────────────────────────────

@@ -15,7 +15,7 @@ To move domains, change `NEXT_PUBLIC_SITE_URL` (canonical URLs, sitemap, OAuth r
 ## Feature switches
 | Variable | Default | When `true` |
 |---|---|---|
-| `NEXT_PUBLIC_ENABLE_ADS` | `false` | Reforix ad slots + timed interstitials appear (see doc 12) |
+| `NEXT_PUBLIC_ENABLE_ADS` | `false` | Ads can appear; everything else (ads, placements, timing, pages) is set in Admin → Advertising (doc 12). **Build time:** rebuild after changing. Also allows `https:` images/videos in the CSP |
 | `NEXT_PUBLIC_ENABLE_PAID_PLANS` | `false` | `/user/subscription`, upgrade links, billing APIs for the provider in `PAYMENT_PROVIDER` (Razorpay default, Stripe alternative), Pro gating |
 | `NEXT_PUBLIC_ENABLE_GOOGLE_LOGIN` | `false` | "Continue with Google" button + `/api/user/auth/google` (also needs client id/secret) |
 | `NEXT_PUBLIC_ENABLE_INSTITUTES` | `false` | `/institute` + `/api/institutes/*` (teacher batches). Keep off on Vercel |

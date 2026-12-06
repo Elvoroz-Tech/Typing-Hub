@@ -37,4 +37,5 @@ Start here. Every file describes the code **as it is now**. Keep it that way —
 | 27 | [27-professionals-languages-institutes.md](27-professionals-languages-institutes.md) | Doctors/lawyers/data-entry, regional languages, institute mode |
 | 28 | [28-naming-and-seo-files.md](28-naming-and-seo-files.md) | Name collision, domain change, robots/sitemap/llms/security files |
 | 29 | [29-elvoroz-brand-and-intro.md](29-elvoroz-brand-and-intro.md) | Elvoroz parent brand, logos, door intro + its env switches |
+| 36 | [36-visitor-analytics.md](36-visitor-analytics.md) | Our own visitor counting: unique / new / returning, members, pages, sources, journeys, bots kept out |
 | — | [FILE_DELIVERY.md](FILE_DELIVERY.md) | How changes are delivered (changed files only) + the apply / git commands |

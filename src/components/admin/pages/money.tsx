@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Ticket, Copy, Undo2 } from "lucide-react";
+import { Download, Ticket, Copy, Undo2, Crown, CreditCard } from "lucide-react";
+import { features } from "@/config/site";
+import type { AdminSection } from "../types";
+import { SubscriptionsPage as SubscriptionsView } from "./subscriptions";
 import { api } from "@/lib/client/api";
 import { toast, confirmBox } from "@/lib/client/alerts";
 import {
@@ -272,3 +275,10 @@ function CodeDrawer({ c, onClose, onChanged, onBatch }: { c: CodeRow; onClose: (
   );
 }
 
+
+// ── navbar registry (auto-discovered, see ../types.ts) ─────────────────────────────────────────────────
+export const adminSections: AdminSection[] = [
+  { id: "subscriptions", label: "Subscriptions", group: "Money", order: 10, icon: Crown, description: "Plans & prices, add-ons, subscribers, store set-up.", keywords: ["pricing", "plans", "addons", "razorpay"], when: () => features.paidPlans, render: () => <SubscriptionsView /> },
+  { id: "payments", label: "Payments", group: "Money", order: 20, icon: CreditCard, description: "Every payment through this site; refunds.", keywords: ["refund", "revenue"], when: () => features.paidPlans, render: () => <PaymentsPage /> },
+  { id: "codes", label: "Codes", group: "Money", order: 30, icon: Ticket, description: "Discount, free-trial and gift codes; batches and CSV.", keywords: ["coupons", "discount"], when: () => features.paidPlans, render: () => <CodesPage /> },
+];

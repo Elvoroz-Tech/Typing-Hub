@@ -1,61 +1,81 @@
 import { siteConfig } from "@/config/site";
+import type { AdCampaignInput } from "@/lib/shared/ads/schema";
 
 /**
- * Reforix ad creatives (only rendered when NEXT_PUBLIC_ENABLE_ADS=true).
- * Copy reflects what reforix.org actually offers. Ad links carry
- * rel="sponsored" (Google's required marking for promotional links).
+ * Starter ads (v2.10.0). Before v2.10.0 these three Reforix creatives were hard-coded. They are now created ONCE as
+ * normal ads in the database (Admin → Advertising → Ads) the first time the advertising system is used, so the site
+ * looks the same as before — and admins can edit, pause or delete them like any other ad. Deleting them is
+ * permanent: they are never re-created (AdSettings.seeded).
  */
-export interface Creative {
-  id: string;
-  headline: string;
-  body: string;
-  cta: string;
-  path: string;
-  image: string;
-  imageAlt: string;
+export interface StarterAd {
+  seedKey: string;
+  ad: Partial<AdCampaignInput> & Pick<AdCampaignInput, "name" | "title" | "body" | "cta">;
 }
 
-export const REFORIX_CREATIVES: Creative[] = [
-  {
-    id: "verified-once",
-    headline: "Your experience, verified once.",
-    body: "Upload offer letters, relieving letters and payslips once. Reforix checks them and companies see the proof only when you say yes.",
-    cta: "Get verified free",
-    path: "/",
-    image: "/ads/reforix-verified-card.webp",
-    imageAlt: "Reforix verified relieving letter with a trust score of 82",
-  },
-  {
-    id: "offer-check",
-    headline: "Got a job offer that feels too good?",
-    body: "Reforix Check scans offer messages for common scam warning signs — free, no account needed.",
-    cta: "Check an offer",
-    path: "/check",
-    image: "/ads/reforix-home.webp",
-    imageAlt: "Reforix home page: For people affected by layoffs and the companies hiring them",
-  },
-  {
-    id: "layoff-kit",
-    headline: "Laid off? Start with a 30-day plan.",
-    body: "Calculators, a checklist and ready templates in the free Reforix Layoff Kit — then share verified experience with the companies hiring.",
-    cta: "Open the Layoff Kit",
-    path: "/layoff-kit",
-    image: "/ads/reforix-home.webp",
-    imageAlt: "Reforix — verified careers after layoffs",
-  },
-];
-
-export const adHref = (c: Creative, placement: string) => {
-  const src = siteConfig.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  return `${siteConfig.partner.url}${c.path}?utm_source=${src}&utm_medium=display&utm_campaign=${placement}&utm_content=${c.id}`;
-};
-
-/** Interstitial rules per placement. `skipAfter: null` = unskippable for the full duration. */
-export const INTERSTITIALS = {
-  "exam-start": { seconds: 15, skipAfter: null, capMinutes: 30 },
-  "game-start": { seconds: 5, skipAfter: null, capMinutes: 15 },
-  "daily-start": { seconds: 5, skipAfter: null, capMinutes: 60 },
-  "drill-start": { seconds: 10, skipAfter: 5, capMinutes: 20 },
-  "test-break": { seconds: 15, skipAfter: 5, capMinutes: 20 },
+const reforixDesign = {
+  layout: "beside",
+  textPosition: "bottom-left",
+  textAlign: "left",
+  font: "display",
+  titleColor: "#ffffff",
+  titleSize: 22,
+  titleWeight: 750,
+  bodyColor: "#b9bfe3",
+  bodySize: 14,
+  textBg: "#0c0e1a",
+  textBgOpacity: 0,
+  textPadding: 0,
+  cardBg: "#2a2f6b",
+  cardBg2: "#0c0e1a",
+  borderColor: "#2c3260",
+  radius: 18,
+  ctaBg: "#7c8cff",
+  ctaColor: "#ffffff",
+  ctaShape: "pill",
+  mediaRatio: "auto",
+  mediaFit: "cover",
+  mediaFocus: "top",
 } as const;
-export type InterstitialPlacement = keyof typeof INTERSTITIALS;
+
+/** The placements the old hard-coded ads used. */
+const OLD_PLACEMENTS = ["home.results", "exam.results", "exams.catalog", "games.hub", "exam.start", "game.start", "daily.start", "drill.start"];
+
+const reforix = (seedKey: string, path: string, image: string, alt: string, title: string, body: string, cta: string): StarterAd => ({
+  seedKey,
+  ad: {
+    name: `${siteConfig.partner.name} — ${title}`.slice(0, 80),
+    status: "active",
+    kind: "image",
+    brand: siteConfig.partner.name,
+    title,
+    body,
+    cta,
+    media: { url: image, posterUrl: "", alt },
+    link: { url: `${siteConfig.partner.url}${path}`, newTab: true, utm: true },
+    design: { ...reforixDesign },
+    targeting: { placements: OLD_PLACEMENTS, pagesInclude: [], pagesExclude: [], devices: [], audience: "everyone" },
+    weight: 10,
+    priority: 5,
+  },
+});
+
+export const STARTER_ADS: StarterAd[] = [
+  reforix(
+    "reforix-verified-once", "/", "/ads/reforix-verified-card.webp", "Reforix verified relieving letter with a trust score of 82",
+    "Your experience, verified once.",
+    "Upload offer letters, relieving letters and payslips once. Reforix checks them and companies see the proof only when you say yes.",
+    "Get verified free",
+  ),
+  reforix(
+    "reforix-offer-check", "/check", "/ads/reforix-home.webp", "Reforix home page: For people affected by layoffs and the companies hiring them",
+    "Got a job offer that feels too good?",
+    "Reforix Check scans offer messages for common scam warning signs — free, no account needed.",
+    "Check an offer",
+  ),
+  reforix(
+    "reforix-layoff-kit", "/layoff-kit", "/ads/reforix-home.webp", "Reforix — verified careers after layoffs",
+    "Laid off? Start with a 30-day plan.",
+    "Calculators, a checklist and ready templates in the free Reforix Layoff Kit — then share verified experience with the companies hiring.",
+    "Open the Layoff Kit",
+  ),
+];

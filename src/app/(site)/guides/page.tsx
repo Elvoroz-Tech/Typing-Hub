@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AdSlot } from "@/components/ads/AdSlot";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbLd } from "@/components/seo/schema";
 
@@ -24,6 +25,7 @@ export default function GuidesHub() {
       <ul className="th-guide-list">
         {GUIDES.map((g) => <li key={g.href}><Link href={g.href}><strong>{g.title}</strong>{g.text}</Link></li>)}
       </ul>
+      <AdSlot id="guides.list" />
       <h2>Free calculators</h2>
       <ul>
         <li><Link href="/tools/net-speed-calculator">Net typing speed calculator</Link></li>

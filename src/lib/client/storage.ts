@@ -32,5 +32,6 @@ export const LS = {
   games: "th.games.v2",
   drills: "th.drills.v2",
   daily: "th.daily.v2",
-  adsSeen: "th.ads.v1",
+  /** Ad memory (v2.10.0): last seen per ad, placement caps, interstitial times. */
+  ads: "th.ads.v2",
 } as const;

@@ -127,7 +127,7 @@ export function ExamCatalog() {
                   <li key={e.id}><ExamCard e={e} /></li>
                 ))}
               </ul>
-              {i === 1 && <AdSlot placement="exam-list" />}
+              {i === 1 && <AdSlot id="exams.catalog" />}
             </section>
           ))
         )}
