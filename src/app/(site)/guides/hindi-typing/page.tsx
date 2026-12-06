@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EXAMS } from "@/data/exams";
 import { siteConfig } from "@/config/site";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const metadata: Metadata = {
   title: "Hindi Typing for Government Exams — Inscript vs Remington, Mangal vs Kruti Dev",
@@ -44,6 +45,7 @@ export default function HindiGuide() {
         <li>Half-letters (conjuncts) are typed with the halant ् key between consonants — क + ् + ष makes क्ष.</li>
         <li>Practice official-notice passages; exams rarely use story text.</li>
       </ul>
+      <AdSlot id="guides.article" />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { HindiKeyboardClient } from "@/components/hindi/HindiKeyboardClient";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { absoluteUrl } from "@/config/site";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const metadata: Metadata = {
   title: "Hindi Keyboard Online (No Install) — Remington GAIL, Inscript, Kruti Dev + Kruti to Unicode Converter",
@@ -18,6 +19,7 @@ export default function HindiKeyboardPage() {
         Remington GAIL, Inscript and Kruti Dev — right in your browser. No software, no admin rights. · बिना कुछ इंस्टॉल किए सीधे ब्राउज़र में।
       </p>
       <HindiKeyboardClient />
+      <AdSlot id="tools.page" />
     </div>
   );
 }

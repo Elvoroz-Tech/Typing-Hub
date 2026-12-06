@@ -51,7 +51,7 @@ const reforix = (seedKey: string, path: string, image: string, alt: string, titl
     body,
     cta,
     media: { url: image, posterUrl: "", alt },
-    link: { url: `${siteConfig.partner.url}${path}`, newTab: true, utm: true },
+    link: { url: `${siteConfig.partner.url}${path}`, newTab: true, utm: true, clickArea: "whole" },
     design: { ...reforixDesign },
     targeting: { placements: OLD_PLACEMENTS, pagesInclude: [], pagesExclude: [], devices: [], audience: "everyone" },
     weight: 10,

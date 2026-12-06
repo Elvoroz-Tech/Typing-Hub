@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { StenoClient } from "@/components/steno/StenoClient";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { absoluteUrl } from "@/config/site";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const metadata: Metadata = {
   title: "Free Steno Dictation Online — SSC Stenographer Grade C & D (80/100 WPM) + Transcription Test",
@@ -18,6 +19,7 @@ export default function StenoPage() {
         Free dictation at the exact speed of your exam, then a timed transcription test with SSC-style scoring. · आपकी परीक्षा की सटीक गति पर मुफ़्त डिक्टेशन, फिर SSC जैसी जाँच के साथ ट्रांसक्रिप्शन टेस्ट।
       </p>
       <StenoClient />
+      <AdSlot id="practice.page" />
     </div>
   );
 }

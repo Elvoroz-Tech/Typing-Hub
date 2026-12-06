@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { TenKeyTest } from "@/components/tools/TenKeyTest";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const metadata: Metadata = {
   title: "10-Key Typing Test (Numpad) — Keystrokes per Hour (KPH) for Data Entry",
@@ -13,6 +14,7 @@ export default function TenKeyPage() {
       <h1>10-key numpad test · नमपैड टेस्ट</h1>
       <p className="th-muted" style={{ maxWidth: "64ch" }}>Measure your numeric keypad speed in keystrokes per hour (KPH). · नमपैड की गति प्रति घंटा कुंजियों (KPH) में मापें।</p>
       <TenKeyTest />
+      <AdSlot id="tools.page" />
     </div>
   );
 }

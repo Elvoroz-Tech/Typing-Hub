@@ -4,6 +4,7 @@ import { ExamCatalog } from "@/components/exams/ExamCatalog";
 import { UpcomingDates } from "@/components/exams/UpcomingDates";
 import { EXAMS } from "@/data/exams";
 import { siteConfig } from "@/config/site";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const metadata: Metadata = {
   title: "Government Exam Typing Tests — SSC, RRB, High Court, CPCT & State Exams",
@@ -20,6 +21,7 @@ export default function ExamsPage() {
           {EXAMS.length} presets built from official notices and published rules. Pick yours to practice with the exact speed target, duration, language and mistake model.
         </p>
       </header>
+      <AdSlot id="exams.top" />
       <UpcomingDates />
       <Suspense fallback={<div className="th-test-skel" />}>
         <ExamCatalog />

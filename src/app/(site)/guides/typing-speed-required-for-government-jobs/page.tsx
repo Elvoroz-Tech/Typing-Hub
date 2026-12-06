@@ -4,6 +4,7 @@ import { EXAMS, EXAM_CATEGORIES, examHeadline } from "@/data/exams";
 import { CONTENT_UPDATED } from "@/data/contentDates";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { articleLd, breadcrumbLd } from "@/components/seo/schema";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 const PATH = "/guides/typing-speed-required-for-government-jobs";
 export const metadata: Metadata = {
@@ -50,6 +51,7 @@ export default function SpeedRequiredGuide() {
       </ul>
       <p className="th-faint">Last updated {CONTENT_UPDATED.guides}.</p>
       <JsonLd data={[breadcrumbLd([{ name: "Guides", path: "/guides" }, { name: "Speed required", path: PATH }]), articleLd({ headline: "Typing speed required for government jobs", path: PATH, description: "Required typing speed per government exam.", datePublished: "2026-11-30", dateModified: CONTENT_UPDATED.guides })]} />
+      <AdSlot id="guides.article" />
     </div>
   );
 }

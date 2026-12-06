@@ -36,25 +36,37 @@ export const AD_PLACEMENTS: PlacementDef[] = [
   { id: "site.page-entry", label: "Page-open interstitial", page: "Every page", paths: ["/**"], position: "Full-screen ad shown when a page opens (use page patterns to choose which pages).", type: "interstitial", global: true, defaults: { enabled: false, seconds: 5, skippable: true, skipAfter: 3, capMinutes: 60 } },
 
   // ── Home / typing test ─────────────────────────────────────────────────────────────────────
+  { id: "home.top", label: "Home — above the typing test", page: "Home (typing test)", paths: ["/"], position: "Under the intro and exam chips, just above the typing test box.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 1100 } },
   { id: "home.results", label: "Typing test — under the results", page: "Home (typing test)", paths: ["/"], position: "Below the result panel after a typing test on the home page.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 960 } },
+  { id: "home.after-test", label: "Home — below the typing test", page: "Home (typing test)", paths: ["/"], position: "Right after the typing test, before “Choose your exam”.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 1100 } },
+  { id: "home.mid", label: "Home — middle of the page", page: "Home (typing test)", paths: ["/"], position: "Between “Free tools for exam day” and “What makes this practice different”.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 1100 } },
+  { id: "home.bottom", label: "Home — before the questions", page: "Home (typing test)", paths: ["/"], position: "Above “Common questions” near the end of the home page.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 1100 } },
 
   // ── Exams ─────────────────────────────────────────────────────────────────────────────────
+  { id: "exams.top", label: "Exam list — top", page: "Exams", paths: ["/exams"], position: "Under the “Exam typing tests” heading, above the upcoming dates.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 1100 } },
   { id: "exams.catalog", label: "Exam list — between groups", page: "Exams", paths: ["/exams"], position: "Inside the exam catalogue, after the second exam group.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 960 } },
   { id: "exam.start", label: "Before an exam test starts", page: "Exams", paths: ["/exams/*"], position: "Full-screen ad after the visitor presses Start on an exam test.", type: "interstitial", defaults: { enabled: true, seconds: 15, skippable: false, skipAfter: 0, capMinutes: 30 } },
+  { id: "exam.page", label: "Exam page — end of the page", page: "Exams", paths: ["/exams/*"], position: "At the bottom of every exam page, after the exam details.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 1100 } },
   { id: "exam.results", label: "Exam test — under the results", page: "Exams", paths: ["/exams/*"], position: "Below the score report after an exam test.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 960 } },
 
   // ── Games ─────────────────────────────────────────────────────────────────────────────────
   { id: "games.hub", label: "Games page — under the list", page: "Games", paths: ["/games"], position: "Below the grid of games on the games page.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 960 } },
+  { id: "game.page", label: "Game page — under the game", page: "Games", paths: ["/games/*"], position: "Below the game on every game page (hidden while playing).", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 960 } },
   { id: "game.start", label: "Before a game starts", page: "Games", paths: ["/games/*"], position: "Full-screen ad after the visitor presses Play.", type: "interstitial", defaults: { enabled: true, seconds: 5, skippable: false, skipAfter: 0, capMinutes: 15 } },
 
   // ── Drills / daily ────────────────────────────────────────────────────────────────────────
   { id: "drills.top", label: "Drills page — above the drills", page: "Drills", paths: ["/drills"], position: "Under the page title, above the list of drills.", type: "inline", defaults: { enabled: false, rotation: "weighted", maxWidth: 960 } },
   { id: "drill.start", label: "Switching drills", page: "Drills", paths: ["/drills"], position: "Full-screen ad when the visitor starts a different drill.", type: "interstitial", defaults: { enabled: true, seconds: 10, skippable: true, skipAfter: 5, capMinutes: 20 } },
+  { id: "daily.bottom", label: "Daily challenge — bottom", page: "Daily challenge", paths: ["/daily"], position: "At the bottom of the daily challenge page.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 960 } },
   { id: "daily.start", label: "Before the daily challenge", page: "Daily challenge", paths: ["/daily"], position: "Full-screen ad after pressing Start today's challenge.", type: "interstitial", defaults: { enabled: true, seconds: 5, skippable: false, skipAfter: 0, capMinutes: 60 } },
 
   // ── Tools / guides ────────────────────────────────────────────────────────────────────────
   { id: "tools.hub", label: "Tools page — under the tools", page: "Tools", paths: ["/tools"], position: "Below the grid of tools on the tools page.", type: "inline", defaults: { enabled: false, rotation: "weighted", maxWidth: 960 } },
+  { id: "tools.page", label: "Each tool — under the tool", page: "Tools", paths: ["/tools/*", "/10-key-test", "/keyboard-check", "/hindi-keyboard", "/text-expander", "/study-plan"], position: "At the end of every tool page (speed calculator, KDPH converter, speed finder, 10-key, keyboard check, Hindi keyboard, text expander, study plan).", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 960 } },
+  { id: "practice.page", label: "Steno page — bottom", page: "Practice", paths: ["/steno"], position: "At the end of the steno dictation page.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 960 } },
   { id: "guides.list", label: "Guides page — under the list", page: "Guides", paths: ["/guides"], position: "Below the list of guides.", type: "inline", defaults: { enabled: false, rotation: "weighted", maxWidth: 760 } },
+  { id: "guides.article", label: "Each guide — end of the article", page: "Guides", paths: ["/guides/*", "/methodology"], position: "At the end of every guide article.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 760 } },
+  { id: "profession.page", label: "Profession pages — bottom", page: "Professions", paths: ["/for/*"], position: "At the end of every “typing for doctors / lawyers / …” page.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 960 } },
 ];
 
 export const PLACEMENT_IDS = AD_PLACEMENTS.map((p) => p.id);

@@ -119,12 +119,12 @@ test("timing: placement default or the ad's own; skip never later than the end",
 });
 
 test("links get UTM tags (unless turned off) and keep existing ones", () => {
-  const u = adLink({ _id: "x", name: "Big Sale!", link: { url: "https://shop.example/p?utm_source=keep", newTab: true, utm: true } }, "exam.start", "site");
+  const u = adLink({ _id: "x", name: "Big Sale!", link: { url: "https://shop.example/p?utm_source=keep", newTab: true, utm: true, clickArea: "whole" } }, "exam.start", "site");
   assert.match(u, /utm_source=keep/);
   assert.match(u, /utm_campaign=exam.start/);
   assert.match(u, /utm_content=big-sale-/);
-  assert.equal(adLink({ _id: "x", name: "a", link: { url: "https://a.b/", newTab: true, utm: false } }, "p", "s"), "https://a.b/");
-  assert.match(adLink({ _id: "x", name: "a", link: { url: "/exams", newTab: false, utm: true } }, "p", "s"), /^\/exams\?utm_source=s/);
+  assert.equal(adLink({ _id: "x", name: "a", link: { url: "https://a.b/", newTab: true, utm: false, clickArea: "whole" } }, "p", "s"), "https://a.b/");
+  assert.match(adLink({ _id: "x", name: "a", link: { url: "/exams", newTab: false, utm: true, clickArea: "whole" } }, "p", "s"), /^\/exams\?utm_source=s/);
   assert.equal(deviceFor(375), "mobile");
   assert.equal(deviceFor(800), "tablet");
   assert.equal(deviceFor(1400), "desktop");
@@ -167,4 +167,34 @@ test("ad APIs follow the conventions and avoid ad-blocker words in admin address
   assert.ok(!files(join(process.cwd(), "src/app/api/admin")).some((f) => /[\\/]ads[\\/]/.test(f)), "no /api/admin/ads (ad blockers block it)");
   assert.match(read("src/components/admin/pages/promotions.tsx"), /\/api\/admin\/campaigns/);
   assert.match(read("next.config.ts"), /media-src 'self' blob: data: https:\/\/res\.cloudinary\.com\$\{adMedia\}/);
+});
+
+test("v2.10.1: the admin preview uses neutral class names (ad blockers hid it) with styles in sync with ads.css", async () => {
+  const { execFileSync } = await import("node:child_process");
+  execFileSync(process.execPath, [join(process.cwd(), "scripts/sync-preview-css.mjs"), "--check"], { stdio: "pipe" });
+  const page = read("src/components/admin/pages/promotions-studio.tsx");
+  assert.match(page, /classBase="tya-cv"/);
+  assert.doesNotMatch(page, /th-ad-/);
+  assert.doesNotMatch(read("src/components/admin/pages/promotions.tsx"), /className="th-ad/);
+  const creative = read("src/components/ads/AdCreative.tsx");
+  assert.doesNotMatch(creative.replace(/\/\*[\s\S]*?\*\//g, ""), /className="th-ad/, "creative class names come from classBase");
+  const css = read("src/styles/admin.css");
+  for (const sel of [".tya-cv {", ".tya-cv-l-overlay", ".tya-cvv-full", ".tya-cv-cta", "@container (max-width: 560px)"]) assert.ok(css.includes(sel), sel);
+});
+
+test("v2.10.1: link click area — whole ad or button only; old ads default to the whole ad", () => {
+  assert.equal(adCampaignSchema.parse({ name: "a" }).link.clickArea, "whole");
+  assert.equal(adCampaignSchema.parse({ name: "a", link: { url: "https://x.y/", clickArea: "button" } }).link.clickArea, "button");
+  assert.ok(!adCampaignSchema.safeParse({ name: "a", link: { clickArea: "image" } }).success);
+  const c = read("src/components/ads/AdCreative.tsx");
+  assert.match(c, /wholeClick = linked && ad\.link\.clickArea !== "button" && !controls/);
+});
+
+test("v2.10.1: no ad shows while the visitor is typing", () => {
+  const p = read("src/components/ads/AdsProvider.tsx");
+  assert.match(p, /data-th-typing/);
+  assert.match(read("src/components/ads/AdSlot.tsx"), /data-paused=\{ads\.typing/);
+  assert.match(read("src/components/ads/Interstitial.tsx"), /ads\.typing/);
+  assert.match(read("src/components/ads/GlobalAdSlots.tsx"), /ads\.typing/);
+  assert.match(read("src/styles/ads.css"), /\.th-adslot\[data-paused\] \{ visibility: hidden;/);
 });

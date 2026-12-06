@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CONTENT_UPDATED } from "@/data/contentDates";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { articleLd, breadcrumbLd } from "@/components/seo/schema";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 const PATH = "/guides/full-and-half-mistakes-typing-test";
 export const metadata: Metadata = {
@@ -43,6 +44,7 @@ export default function MistakesGuide() {
       <p>Most candidates lose the test on mistake limits, not raw speed. After every test we show a word-by-word review (red = full, amber = half) so you see exactly which words cost you. Practise with the real rules on the <Link href="/exams">exam pages</Link>, and check the required speeds in <Link href="/guides/typing-speed-required-for-government-jobs">typing speed required for government jobs</Link>.</p>
       <p className="th-faint">Each exam page states its own rule; confirm the official notice for your cycle. Last updated {CONTENT_UPDATED.guides}.</p>
       <JsonLd data={[breadcrumbLd([{ name: "Guides", path: "/guides" }, { name: "Full and half mistakes", path: PATH }]), articleLd({ headline: "Full and half mistakes in typing tests", path: PATH, description: "How full and half mistakes are counted.", datePublished: "2026-11-30", dateModified: CONTENT_UPDATED.guides })]} />
+      <AdSlot id="guides.article" />
     </div>
   );
 }

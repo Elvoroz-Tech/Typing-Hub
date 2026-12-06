@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DailyClient } from "@/components/drills/DailyClient";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const metadata: Metadata = {
   title: "Daily Typing Challenge — One New Passage Every Day",
@@ -11,6 +12,7 @@ export default function DailyPage() {
   return (
     <div className="th-container th-page">
       <DailyClient />
+      <AdSlot id="daily.bottom" />
     </div>
   );
 }

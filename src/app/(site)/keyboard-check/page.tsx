@@ -3,6 +3,7 @@ import { KeyboardCheck } from "@/components/keyboard/KeyboardCheck";
 import { KeyboardGuide, KeyboardCheckHeading } from "@/components/keyboard/KeyboardGuide";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { absoluteUrl } from "@/config/site";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const metadata: Metadata = {
   title: "Keyboard Test Online — Check for Double-Typing, Stuck & Dead Keys Before Your Typing Exam",
@@ -20,6 +21,7 @@ export default function KeyboardCheckPage() {
         <KeyboardCheck />
       </div>
       <KeyboardGuide />
+      <AdSlot id="tools.page" />
     </div>
   );
 }

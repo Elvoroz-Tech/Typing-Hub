@@ -5,6 +5,7 @@ import { EXAMS } from "@/data/exams";
 import { CONTENT_UPDATED } from "@/data/contentDates";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbLd } from "@/components/seo/schema";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const metadata: Metadata = {
   title: "How We Check Typing Exam Rules — Sources & Review Dates",
@@ -32,6 +33,7 @@ export default function MethodologyPage() {
       <p>If a notice has changed, <Link href="/contact-us">contact us</Link> or write to <a href={`mailto:${siteConfig.supportEmail}`}>{siteConfig.supportEmail}</a> with the exam and a link to the notice. We correct the preset and update its review date.</p>
       <p className="th-faint">Published by <a href={siteConfig.publisher.url} rel="noopener">{siteConfig.publisher.name}</a>. Not an official government site.</p>
       <JsonLd data={breadcrumbLd([{ name: "How we check rules", path: "/methodology" }])} />
+      <AdSlot id="guides.article" />
     </div>
   );
 }

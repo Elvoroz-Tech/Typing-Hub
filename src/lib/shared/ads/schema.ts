@@ -23,6 +23,7 @@ export const AUDIENCES = ["everyone", "guests", "members"] as const;
 /** How a placement chooses among the ads that may show there. */
 export const ROTATIONS = ["weighted", "random", "sequence", "stack", "carousel"] as const;
 export const DURATION_PRESETS = [3, 5, 10, 15, 20, 30, 45, 60] as const;
+export const CLICK_AREAS = ["whole", "button"] as const;
 
 export type AdStatus = (typeof AD_STATUSES)[number];
 export type AdKind = (typeof AD_KINDS)[number];
@@ -104,8 +105,14 @@ export const adCampaignSchema = z.object({
   body: z.string().trim().max(500).default(""),
   cta: z.string().trim().max(40).default(""),
   link: z
-    .object({ url: safeUrl.default(""), newTab: z.boolean().default(true), utm: z.boolean().default(true) })
-    .default({ url: "", newTab: true, utm: true }),
+    .object({
+      url: safeUrl.default(""),
+      newTab: z.boolean().default(true),
+      utm: z.boolean().default(true),
+      /** "whole" = a click anywhere on the ad opens the link; "button" = only the button does. */
+      clickArea: z.enum(CLICK_AREAS).default("whole"),
+    })
+    .default({ url: "", newTab: true, utm: true, clickArea: "whole" }),
   /** Small label above the ad. Empty = the default from Advertising → Settings. */
   label: z.string().trim().max(30).default(""),
   design: adDesignSchema.default(adDesignSchema.parse({})),

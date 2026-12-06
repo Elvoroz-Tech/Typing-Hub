@@ -22,6 +22,8 @@ type TrackType = "i" | "c" | "s" | "f";
 interface AdsCtx {
   /** Ads may show on this page for this visitor. */
   active: boolean;
+  /** The visitor is typing (a test / game / drill is running, or keys were pressed in a text box in the last seconds). */
+  typing: boolean;
   label: string;
   source: string;
   config: (placement: string) => PlacementConfig | null;
@@ -54,6 +56,7 @@ export function AdsProvider({ children }: { children: ReactNode }) {
   const [feed, setFeed] = useState<AdFeed | null>(null);
   const queue = useRef<{ a: string; p: string; t: TrackType }[]>([]);
   const isAdmin = path.startsWith("/admin");
+  const typing = useTypingNow();
 
   useEffect(() => {
     if (!features.ads || isAdmin || feed) return;
@@ -107,6 +110,7 @@ export function AdsProvider({ children }: { children: ReactNode }) {
     };
     return {
       active,
+      typing,
       label: s?.label || "Sponsored",
       source: s?.utmSource || "site",
       config,
@@ -148,14 +152,50 @@ export function AdsProvider({ children }: { children: ReactNode }) {
         lsSet(LS.ads, mem);
       },
     };
-  }, [active, feed, s, path, user, flush]);
+  }, [active, typing, feed, s, path, user, flush]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 const OFF: AdsCtx = {
-  active: false, label: "Sponsored", source: "site", config: () => null, pick: () => [], impression: () => {}, track: () => {},
+  active: false, typing: false, label: "Sponsored", source: "site", config: () => null, pick: () => [], impression: () => {}, track: () => {},
   placementDue: () => false, interstitialAllowed: () => false, markInterstitial: () => {},
 };
 
 export const useAds = () => useContext(Ctx) || OFF;
+
+/**
+ * True while the visitor is typing — no ad shows anywhere until the typing is finished (v2.10.1):
+ *  - every typing surface (home test, exams, drills, daily, games, tools) sets `html[data-th-typing]` from the first
+ *    key until the test / game ends (src/lib/client/typingFocus.ts → holdTypingChrome);
+ *  - other text boxes: any key pressed in an input, textarea or typing zone counts for 8 seconds after the last key.
+ */
+const IDLE_AFTER_KEY_MS = 8000;
+function useTypingNow(): boolean {
+  const [held, setHeld] = useState(false);
+  const [keys, setKeys] = useState(false);
+  useEffect(() => {
+    const html = document.documentElement;
+    const read = () => setHeld(html.hasAttribute("data-th-typing"));
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(html, { attributes: true, attributeFilter: ["data-th-typing"] });
+    let timer = 0;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.key.length > 1 && e.key !== "Backspace" && e.key !== "Enter" && e.key !== "Process")) return;
+      const t = e.target as HTMLElement | null;
+      const editable = !!t && (t.isContentEditable || /^(INPUT|TEXTAREA)$/.test(t.tagName) || !!t.closest("[data-typing-zone], .th-test, .th-game, .th-examview"));
+      if (!editable || t.closest("[role=search], .th-cmd, .th-header")) return;
+      setKeys(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setKeys(false), IDLE_AFTER_KEY_MS);
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => {
+      mo.disconnect();
+      window.removeEventListener("keydown", onKey, { capture: true });
+      window.clearTimeout(timer);
+    };
+  }, []);
+  return held || keys;
+}

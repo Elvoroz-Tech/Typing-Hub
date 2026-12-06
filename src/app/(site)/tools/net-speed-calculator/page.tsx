@@ -5,6 +5,7 @@ import { CONTENT_UPDATED } from "@/data/contentDates";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbLd, webAppLd } from "@/components/seo/schema";
 import { NetSpeedCalculator } from "@/components/tools/NetSpeedCalculator";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 const PATH = "/tools/net-speed-calculator";
 export const metadata: Metadata = {
@@ -37,6 +38,7 @@ export default function NetSpeedCalculatorPage() {
       <p>AIIMS-style tests charge a 50-keystroke penalty per mistake, and some tests count characters or gross speed only. The calculator above covers the word-mistake model used by SSC, RRB and most courts; each <Link href="/exams">exam page</Link> states its own rule. Read <Link href="/guides/full-and-half-mistakes-typing-test">how full and half mistakes are counted</Link> for the details, or convert key depressions with the <Link href="/tools/kdph-wpm-converter">KDPH ⇄ WPM converter</Link>.</p>
       <p className="th-faint">Practice presets only — confirm speed and mistake limits in your official notification. Last updated {CONTENT_UPDATED.tools}.</p>
       <JsonLd data={[breadcrumbLd([{ name: "Tools", path: "/tools" }, { name: "Net speed calculator", path: PATH }]), webAppLd({ name: "Net typing speed calculator", path: PATH, description: "Net WPM from gross words, full and half mistakes and minutes." })]} />
+      <AdSlot id="tools.page" />
     </div>
   );
 }

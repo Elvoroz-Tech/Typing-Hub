@@ -7,6 +7,7 @@ import { siteConfig } from "@/config/site";
 import { Tx } from "@/components/ui/Tx";
 import { ToolsGrid } from "@/components/tools/ToolsGrid";
 import { webAppLd } from "@/components/seo/schema";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 // Canonical + search-box discovery live here (not in the root layout) so a page that forgets
 // its own canonical can never silently canonicalise to the home page.
@@ -54,8 +55,10 @@ export default function HomePage() {
         </nav>
       </section>
 
+      <AdSlot id="home.top" />
       <TypingTest />
 
+      <AdSlot id="home.after-test" />
       <section className="th-home-section" aria-labelledby="th-home-exams-title">
         <div className="th-home-section-head">
           <h2 id="th-home-exams-title"><Tx en="Choose your exam" hi="अपनी परीक्षा चुनें" /></h2>
@@ -82,6 +85,7 @@ export default function HomePage() {
         <ToolsGrid />
       </section>
 
+      <AdSlot id="home.mid" />
       <section className="th-home-section th-home-how" aria-labelledby="th-home-how-title">
         <h2 id="th-home-how-title"><Tx en="What makes this practice different" hi="यह अभ्यास अलग क्यों है" /></h2>
         <div className="th-home-how-grid">
@@ -104,6 +108,7 @@ export default function HomePage() {
         </div>
       </section>
 
+      <AdSlot id="home.bottom" />
       <section className="th-home-section" aria-labelledby="th-home-faq-title">
         <h2 id="th-home-faq-title">Common questions</h2>
         <div className="th-faq">

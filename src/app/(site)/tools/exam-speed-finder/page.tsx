@@ -5,6 +5,7 @@ import { CONTENT_UPDATED } from "@/data/contentDates";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbLd, webAppLd } from "@/components/seo/schema";
 import { ExamSpeedFinder } from "@/components/tools/ExamSpeedFinder";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 const PATH = "/tools/exam-speed-finder";
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default function ExamSpeedFinderPage() {
       <p>Prefer a full table? See <Link href="/guides/typing-speed-required-for-government-jobs">typing speed required for government jobs</Link>. Not sure of your net speed? Use the <Link href="/tools/net-speed-calculator">net speed calculator</Link>.</p>
       <p className="th-faint">Speed is only one condition — each exam also limits mistakes. Practice presets; confirm in your notification. Last updated {CONTENT_UPDATED.tools}.</p>
       <JsonLd data={[breadcrumbLd([{ name: "Tools", path: "/tools" }, { name: "Exam speed finder", path: PATH }]), webAppLd({ name: "Exam speed finder", path: PATH, description: "Find government typing tests that match your typing speed." })]} />
+      <AdSlot id="tools.page" />
     </div>
   );
 }

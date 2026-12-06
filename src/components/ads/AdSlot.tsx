@@ -59,15 +59,18 @@ export function AdSlot({ id, variant, className = "" }: { id: string; variant?: 
     return () => window.clearTimeout(t);
   }, [cfg?.delaySeconds, path]);
 
-  // Carousel.
+  // Carousel (paused while the visitor types).
   useEffect(() => {
-    if (cfg?.rotation !== "carousel" || chosen.length < 2) return;
+    if (cfg?.rotation !== "carousel" || chosen.length < 2 || ads.typing) return;
     const t = window.setInterval(() => document.visibilityState === "visible" && setIndex((i) => (i + 1) % chosen.length), (cfg.carouselSeconds || 8) * 1000);
     return () => window.clearInterval(t);
-  }, [cfg?.rotation, cfg?.carouselSeconds, chosen.length]);
+  }, [cfg?.rotation, cfg?.carouselSeconds, chosen.length, ads.typing]);
 
   if (!def || !cfg || !chosen.length || hidden || !ready) return null;
   const type = def.type;
+  // While typing no ad is visible anywhere: fixed ones are removed, inline ones keep their space (no page jump) but
+  // are invisible and not counted.
+  if (ads.typing && (type === "sticky" || type === "floating")) return null;
   const v: CreativeVariant = variant || (type === "sticky" ? "sticky" : type === "floating" ? "floating" : type === "banner" ? "banner" : "card");
   const shown = cfg.rotation === "stack" ? chosen : [chosen[Math.min(index, chosen.length - 1)]];
   const closeBtn = cfg.closable && (type === "sticky" || type === "floating" || type === "banner") && (
@@ -82,6 +85,8 @@ export function AdSlot({ id, variant, className = "" }: { id: string; variant?: 
       aria-label={ads.label}
       style={{ maxWidth: type === "inline" || type === "banner" ? cfg.maxWidth : undefined, textAlign: cfg.align }}
       data-placement={id}
+      data-paused={ads.typing || undefined}
+      aria-hidden={ads.typing || undefined}
     >
       <div className="th-adslot-top">
         <span className="th-ad-tag">{shown[0].label || ads.label}</span>
@@ -89,7 +94,7 @@ export function AdSlot({ id, variant, className = "" }: { id: string; variant?: 
       </div>
       <div className="th-adslot-items">
         {shown.map((ad) => (
-          <Seen key={ad._id} onSeen={() => ads.impression(ad, id)}>
+          <Seen key={ad._id} paused={ads.typing} onSeen={() => ads.impression(ad, id)}>
             <AdCreative ad={ad} variant={v} placement={id} source={ads.source} onClick={() => ads.track(ad._id, id, "c")} />
           </Seen>
         ))}
@@ -106,12 +111,12 @@ export function AdSlot({ id, variant, className = "" }: { id: string; variant?: 
 }
 
 /** Calls onSeen once when at least half of the child has been visible. */
-function Seen({ children, onSeen }: { children: React.ReactNode; onSeen: () => void }) {
+function Seen({ children, onSeen, paused }: { children: React.ReactNode; onSeen: () => void; paused: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const done = useRef(false);
   useEffect(() => {
     const el = ref.current;
-    if (!el || done.current) return;
+    if (!el || done.current || paused) return;
     if (typeof IntersectionObserver === "undefined") {
       done.current = true;
       onSeen();
@@ -129,6 +134,6 @@ function Seen({ children, onSeen }: { children: React.ReactNode; onSeen: () => v
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [paused]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div ref={ref} className="th-adslot-item">{children}</div>;
 }

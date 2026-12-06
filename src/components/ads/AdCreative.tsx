@@ -34,8 +34,10 @@ export function AdCreative({
   placement = "preview",
   source = "site",
   preview = false,
+  classBase = "th-ad",
   onClick,
   onVideoEnd,
+  onMediaError,
 }: {
   ad: CreativeAd;
   variant?: CreativeVariant;
@@ -43,8 +45,15 @@ export function AdCreative({
   source?: string;
   /** Admin preview: the link doesn't navigate. */
   preview?: boolean;
+  /**
+   * Class-name base. Public site: "th-ad". The admin preview passes "tya-cv" (same styles, copied in admin.css) because
+   * ad blockers / browser shields hide elements with ad-like class names — the preview would show only its label.
+   */
+  classBase?: string;
   onClick?: () => void;
   onVideoEnd?: () => void;
+  /** The image or video failed to load (wrong address, or blocked). */
+  onMediaError?: () => void;
 }) {
   const d = ad.design;
   const layout = ad.kind === "text" || !ad.media.url ? "text-only" : d.layout;
@@ -73,7 +82,7 @@ export function AdCreative({
   const controls = ad.kind === "video" && ad.video.controls;
   const media =
     layout === "text-only" ? null : ad.kind === "video" ? (
-      <span className="th-ad-media">
+      <span className={`${classBase}-media`}>
         <video
           src={ad.media.url}
           poster={ad.media.posterUrl || undefined}
@@ -85,35 +94,45 @@ export function AdCreative({
           preload="metadata"
           aria-label={ad.media.alt || ad.title || "Video"}
           onEnded={onVideoEnd}
+          onError={onMediaError}
         />
       </span>
     ) : (
-      <span className="th-ad-media">
+      <span className={`${classBase}-media`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={ad.media.url} alt={ad.media.alt || ""} loading="lazy" decoding="async" />
+        <img src={ad.media.url} alt={ad.media.alt || ""} loading="lazy" decoding="async" onError={onMediaError} />
       </span>
     );
 
-  const hasText = !!(ad.brand || ad.title || ad.body || ad.cta);
-  const cta = ad.cta ? (
-    <span className="th-ad-cta">
-      {ad.cta} {ad.link.url && ad.link.newTab && <ExternalLink size={14} aria-hidden="true" />}
-    </span>
-  ) : null;
+  // Where a click goes: the whole ad (default) or only the button. A video with its own player controls can't sit
+  // inside a link (pressing play would open it), so then only the button links.
+  const linked = !!ad.link.url;
+  const wholeClick = linked && ad.link.clickArea !== "button" && !controls;
+  const buttonLink = linked && !wholeClick;
+  const target = ad.link.newTab ? "_blank" : undefined;
+  const ctaLabel = ad.cta || (buttonLink ? "Learn more" : "");
+  const ctaInner = (
+    <>
+      {ctaLabel} {linked && ad.link.newTab && <ExternalLink size={14} aria-hidden="true" />}
+    </>
+  );
+  const cta = !ctaLabel ? null : buttonLink && !preview ? (
+    <a className={`${classBase}-cta`} href={href} target={target} rel="sponsored noopener" onClick={onClick}>{ctaInner}</a>
+  ) : (
+    <span className={`${classBase}-cta`}>{ctaInner}</span>
+  );
+  const hasText = !!(ad.brand || ad.title || ad.body || cta);
   const copy = hasText ? (
-    <span className="th-ad-copy">
-      {ad.brand && <span className="th-ad-brand">{ad.brand}</span>}
-      {ad.title && <strong className="th-ad-head">{ad.title}</strong>}
-      {ad.body && <span className="th-ad-body">{ad.body}</span>}
-      {controls && ad.link.url && !preview ? (
-        <a className="th-ad-cta" href={href} target={ad.link.newTab ? "_blank" : undefined} rel="sponsored noopener" onClick={onClick}>
-          {ad.cta || "Learn more"} <ExternalLink size={14} aria-hidden="true" />
-        </a>
-      ) : cta}
+    <span className={`${classBase}-copy`}>
+      {ad.brand && <span className={`${classBase}-brand`}>{ad.brand}</span>}
+      {ad.title && <strong className={`${classBase}-head`}>{ad.title}</strong>}
+      {ad.body && <span className={`${classBase}-body`}>{ad.body}</span>}
+      {cta}
     </span>
   ) : null;
 
-  const className = `th-ad th-adv-${variant} th-ad-l-${layout} th-ad-pos-${d.textPosition} th-ad-a-${d.textAlign}`;
+  const b = classBase;
+  const className = `${b} ${b}v-${variant} ${b}-l-${layout} ${b}-pos-${d.textPosition} ${b}-a-${d.textAlign}${wholeClick ? ` ${b}-click` : ""}`;
   const inner: ReactNode = (
     <>
       {media}
@@ -121,16 +140,15 @@ export function AdCreative({
     </>
   );
 
-  // A video with its own controls can't sit inside a link (pressing play would open the link).
-  if (controls || !ad.link.url || preview) {
+  if (!wholeClick || preview) {
     return (
-      <div className={className} style={vars} onClick={preview ? undefined : !ad.link.url ? undefined : onClick}>
+      <div className={className} style={vars} title={preview && linked ? `${wholeClick ? "Whole ad" : "Button"} opens ${ad.link.url}` : undefined}>
         {inner}
       </div>
     );
   }
   return (
-    <a className={className} style={vars} href={href} target={ad.link.newTab ? "_blank" : undefined} rel="sponsored noopener" onClick={onClick}>
+    <a className={className} style={vars} href={href} target={target} rel="sponsored noopener" onClick={onClick} aria-label={[ad.brand, ad.title, ad.cta].filter(Boolean).join(" — ") || ad.media.alt || "Sponsored link"}>
       {inner}
     </a>
   );

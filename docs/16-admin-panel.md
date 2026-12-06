@@ -80,7 +80,7 @@ bulk actions have row checkboxes and a selection bar. Clicking a row opens a sid
 | Enquiries | Status chips with counts; search; received range; side panel with the message, reply by email (marks replied), status buttons; opening a new one marks it read |
 | Audit log | Area (admin & content / billing / all), actor, date range, search action or IP |
 | Security | Set up 2FA (QR code) / turn it off (password + code); how the panel is protected |
-| **Advertising** (v2.10.0) | Overview (impressions, clicks, CTR, skips, watched; per day / ad / placement) · Ads (image / video / text, design, timing, targeting, schedule, caps; live preview; duplicate, pause, delete) · Placements (every ad position on every page: on/off, rotation, timing, cap, pages, pinned ads) · Settings. Details in doc 12 |
+| **Advertising** (v2.10.0) | Overview (impressions, clicks, CTR, skips, watched; per day / ad / placement) · Ads (list shows timing and click area; full-screen editor with steps and a live preview — doc 12; duplicate, pause, delete) · Placements (every ad position on every page: on/off, rotation, timing, cap, pages, pinned ads) · Settings. Details in doc 12 |
 | **Visitors** (v2.10.0) | Our own visitor analytics: unique / new / returning visitors, visits, page views, time, bounce, members vs guests; per day, frequency, hours; pages, sources (incl. AI assistants), places, devices; every visitor and their journey; live now; bots kept out. Doc 36 |
 | **System map** (v2.10.0) | Everything the site has, found from the code: admin sections (and ones hidden by a switched-off feature), site pages, features on/off, ad placements, API endpoints, data collections — with source files |
 

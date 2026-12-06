@@ -2,6 +2,27 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-06 — v2.10.1: ad editor redesign, live preview fixed, click area, more placements, no ads while typing
+
+Owner: the editor's preview showed only "Sponsored"; the editor looked bad; skip / unskippable options were hard to
+find; wanted the whole ad clickable, more ad places, and no ads while someone is typing.
+- **Preview fix:** ad blockers / browser shields hide elements with `th-ad…` classes, so only the label was left. The
+  creative's class names are now configurable (`AdCreative classBase`); the admin preview uses `tya-cv-*` with styles
+  copied from `ads.css` by `scripts/sync-preview-css.mjs` (prebuild / predev; test keeps them in sync). The editor warns
+  if the preview is still hidden or an image fails (e.g. `/ads/` paths blocked).
+- **New editor ("studio", `pages/promotions-studio.tsx`):** full screen, six steps with summaries, large synced
+  preview incl. playable full-screen countdown, behaviour summary, quick themes, layout / position pickers, drag-and-drop
+  upload, skip timeline, unsaved-changes guard, Ctrl/⌘+S.
+- **Timing up front:** Timing & skip is its own step (length chips + custom, Skippable / Not skippable tiles, skip-after
+  slider); the ads list has a "Full-screen timing" column; full-screen placement rows edit length / skippable / skip
+  after / show-again directly.
+- **Click area:** `link.clickArea` = `whole` (default — a click anywhere opens the link) or `button`.
+- **13 new placements:** home (above test, below test, middle, before FAQ), exams top, every exam page, every game page,
+  daily, every tool page, steno, every guide, profession pages (28 in total).
+- **No ads while typing:** every ad hides from the first key until the test / game ends (`html[data-th-typing]`), or for
+  8 s after a key in any text box; no full-screen ad opens meanwhile; hidden ads aren't counted.
+Docs: 12, 16. Tests: ads (click area, typing, preview sync).
+
 ## 2026-12-06 — v2.10.0: admin-managed advertising, automatic admin navbar + System map, own visitor analytics
 
 Owner: ads were enabled in `.env` but there were no ad options anywhere; ads must be fully admin-controlled; the admin

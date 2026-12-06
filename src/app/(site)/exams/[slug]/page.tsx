@@ -10,6 +10,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { siteConfig, absoluteUrl } from "@/config/site";
 import { CONTENT_UPDATED } from "@/data/contentDates";
 import { breadcrumbLd, webAppLd } from "@/components/seo/schema";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -183,6 +184,7 @@ export default async function ExamPage({ params }: { params: Promise<{ slug: str
           breadcrumbLd([{ name: "Exams", path: "/exams" }, { name: e.shortName, path: `/exams/${e.slug}` }]),
         ]}
       />
+      <AdSlot id="exam.page" />
     </div>
   );
 }

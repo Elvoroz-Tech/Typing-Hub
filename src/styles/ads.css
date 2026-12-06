@@ -4,6 +4,8 @@
    src/components/ads/AdCreative.tsx. The admin preview uses these same rules.
    ════════════════════════════════════════════════════════════════════════ */
 .th-adslot { position: relative; margin: 1rem auto 0; width: 100%; }
+/* While the visitor types (v2.10.1): invisible, space kept so the page doesn't jump. */
+.th-adslot[data-paused] { visibility: hidden; pointer-events: none; }
 .th-adslot-global { padding-inline: clamp(1rem, 3vw, 1.5rem); margin-top: 1rem; }
 .th-adslot-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 1.2rem; }
 .th-ad-tag {
@@ -41,7 +43,9 @@
   overflow: hidden;
   text-align: var(--thv-align, left);
 }
-a.th-ad:hover { filter: brightness(1.06); }
+a.th-ad:hover, .th-ad-click:hover { filter: brightness(1.06); }
+.th-ad-click { cursor: pointer; }
+a.th-ad-cta:hover { filter: brightness(1.08); }
 .th-ad-media { display: block; min-width: 0; }
 .th-ad-media img, .th-ad-media video {
   display: block; width: 100%; height: 100%; border-radius: calc(var(--thv-radius, 18px) * 0.66);

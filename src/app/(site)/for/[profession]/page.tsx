@@ -4,6 +4,7 @@ import { PROFESSIONS, professionBySlug } from "@/data/professions";
 import { ProIntro, ProPractice, ProTools } from "@/components/pro/ProPractice";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { absoluteUrl, siteConfig } from "@/config/site";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -39,6 +40,7 @@ export default async function ProfessionPage({ params }: { params: Promise<{ pro
           </details>
         ))}
       </section>
+      <AdSlot id="profession.page" />
     </div>
   );
 }

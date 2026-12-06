@@ -22,13 +22,13 @@ export function FloatingAdSlots() {
 
   // Page-open interstitial: at most once per page view, after the feed has loaded.
   useEffect(() => {
-    if (!ads.active || last.current === path) return;
+    if (!ads.active || ads.typing || last.current === path) return;
     const t = window.setTimeout(() => {
       last.current = path;
       gate(() => {});
     }, 600);
     return () => window.clearTimeout(t);
-  }, [ads.active, path, gate]);
+  }, [ads.active, ads.typing, path, gate]);
 
   return (
     <>

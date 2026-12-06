@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { StudyPlan } from "@/components/tools/StudyPlan";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const metadata: Metadata = {
   title: "Typing Test Study Plan — Day-by-Day Plan to Your Exam Date (SSC, RRB, Courts, CPCT)",
@@ -13,6 +14,7 @@ export default function StudyPlanPage() {
       <h1>Study plan · पढ़ाई योजना</h1>
       <p className="th-muted" style={{ maxWidth: "64ch" }}>Tell us your exam and date — get a simple daily plan. · अपनी परीक्षा और तिथि बताएँ — रोज़ की आसान योजना पाएँ।</p>
       <StudyPlan />
+      <AdSlot id="tools.page" />
     </div>
   );
 }

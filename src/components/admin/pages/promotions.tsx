@@ -8,17 +8,17 @@
  * duplicate, pause, delete) · Placements (every place on the site; on/off, rotation, timing, caps, pages, pinned ads)
  * · Settings (master switch, label, members, interstitial limits, hidden pages, counters).
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Megaphone, Plus, Copy, Trash2, Upload, Eye, Image as ImageIcon, Film, Type, RotateCcw, Save, AlertTriangle, MousePointerClick, BarChart3, SkipForward, CheckCircle2, Monitor, Tablet, Smartphone } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Megaphone, Plus, Copy, Trash2, Eye, Film, Type, RotateCcw, Save, AlertTriangle, MousePointerClick, BarChart3, SkipForward, CheckCircle2 } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { toast, confirmBox } from "@/lib/client/alerts";
 import { AD_PLACEMENTS, PLACEMENT_TYPE_LABEL, placementById, type PlacementDef } from "@/data/adPlacements";
 import {
-  adCampaignSchema, AD_LAYOUTS, TEXT_POSITIONS, TEXT_ALIGNS, MEDIA_RATIOS, CTA_SHAPES, FONTS, DEVICES, AUDIENCES, ROTATIONS, DURATION_PRESETS,
-  type AdCampaignInput, type AdSettings, type PlacementConfig,
+  adCampaignSchema, TEXT_ALIGNS, ROTATIONS, DURATION_PRESETS,
+  type AdSettings, type PlacementConfig,
 } from "@/lib/shared/ads/schema";
-import { AdCreative, type CreativeVariant } from "@/components/ads/AdCreative";
-import { PageHeader, DataTable, FilterBar, Select, useList, useLoad, Modal, Drawer, Badge, Chips, Kpi, Bars, ErrorNote, Loading, fmtNum, fmtDateTime, type Column } from "../ui";
+import { AdStudio, type Draft } from "./promotions-studio";
+import { PageHeader, DataTable, FilterBar, Select, useList, useLoad, Drawer, Badge, Chips, Kpi, Bars, ErrorNote, Loading, fmtNum, fmtDateTime, type Column } from "../ui";
 import type { AdminCtx, AdminSection } from "../types";
 
 const TABS = [
@@ -29,7 +29,6 @@ const TABS = [
 ];
 
 type Stats = { impressions: number; clicks: number; skips: number; completes: number };
-type Draft = Omit<AdCampaignInput, "schedule"> & { _id?: string; schedule: Omit<AdCampaignInput["schedule"], "startAt" | "endAt"> & { startAt: string | null; endAt: string | null } };
 type AdRow = Draft & { _id: string; valid: boolean; updatedAt: string; createdAt: string; seedKey: string | null; stats: Stats };
 interface SettingsResp { settings: AdSettings; buildEnabled: boolean; uploads: boolean; defaultSource: string }
 
@@ -39,12 +38,6 @@ const newDraft = (): Draft => {
   return { ...a, schedule: { ...a.schedule, startAt: null, endAt: null } };
 };
 const lines = (v: string) => v.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
-const toLocalInput = (iso: string | null) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const off = d.getTimezoneOffset() * 60000;
-  return new Date(d.getTime() - off).toISOString().slice(0, 16);
-};
 const STATUS_TONE = { active: "green", paused: "amber", draft: undefined } as const;
 
 // ── page ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -78,7 +71,7 @@ function PromotionsPage({ ctx }: { ctx: AdminCtx }) {
       {tab === "ads" && <AdsTab key={reload} onEdit={setEditing} onNew={() => setEditing(newDraft())} />}
       {tab === "placements" && <PlacementsTab key={reload} focus={ctx.sub[1]} go={ctx.go} />}
       {tab === "settings" && <SettingsTab state={settings} />}
-      {editing && <AdEditor draft={editing} uploads={!!s?.uploads} source={s?.defaultSource || "site"} label={s?.settings.label || "Sponsored"} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setReload((n) => n + 1); }} />}
+      {editing && <AdStudio draft={editing} uploads={!!s?.uploads} source={s?.defaultSource || "site"} label={s?.settings.label || "Sponsored"} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setReload((n) => n + 1); }} />}
     </>
   );
 }
@@ -179,6 +172,12 @@ function AdsTab({ onEdit, onNew }: { onEdit: (d: Draft) => void; onNew: () => vo
     },
     { key: "k", label: "Type", render: (a) => <span className="tya-small">{a.kind}</span> },
     { key: "pl", label: "Shows in", render: (a) => <span className="tya-small">{a.targeting?.placements?.includes("*") ? "All placements" : `${a.targeting?.placements?.length || 0} placement${a.targeting?.placements?.length === 1 ? "" : "s"}`}</span> },
+    {
+      key: "tm", label: "Full-screen timing", render: (a) => a.timing?.mode === "custom"
+        ? <span className="tya-small tya-nowrap">{a.timing.seconds}s · {a.timing.skippable ? `skip after ${Math.min(a.timing.skipAfter, a.timing.seconds)}s` : <strong>can’t skip</strong>}</span>
+        : <span className="tya-small tya-muted">per placement</span>,
+    },
+    { key: "lk", label: "Click", render: (a) => <span className="tya-small">{!a.link?.url ? "—" : a.link.clickArea === "button" ? "Button only" : "Whole ad"}</span> },
     { key: "p", label: "Priority / weight", sort: "priority", render: (a) => <span className="tya-small">{a.priority} / {a.weight}</span> },
     { key: "i", label: "Impr.", align: "right", render: (a) => fmtNum(a.stats.impressions) },
     { key: "c", label: "Clicks", align: "right", render: (a) => fmtNum(a.stats.clicks) },
@@ -206,27 +205,6 @@ function AdsTab({ onEdit, onNew }: { onEdit: (d: Draft) => void; onNew: () => vo
 }
 
 // ── editor ────────────────────────────────────────────────────────────────────────────────────────────
-function Section({ title, children, open = true }: { title: string; children: ReactNode; open?: boolean }) {
-  return (
-    <details className="tya-promo-sec" open={open}>
-      <summary>{title}</summary>
-      <div className="tya-form">{children}</div>
-    </details>
-  );
-}
-
-function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <label className="tya-field">
-      {label}
-      <span className="tya-promo-color">
-        <input type="color" value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#000000"} onChange={(e) => onChange(e.target.value)} aria-label={`${label} colour`} />
-        <input value={value} onChange={(e) => onChange(e.target.value)} maxLength={7} placeholder="#rrggbb" />
-      </span>
-    </label>
-  );
-}
-
 function Num({ label, value, onChange, min, max, suffix }: { label: string; value: number; onChange: (n: number) => void; min: number; max: number; suffix?: string }) {
   return (
     <label className="tya-field">
@@ -255,286 +233,6 @@ function Seconds({ value, onChange, label = "Length" }: { value: number; onChang
         <label className="tya-row tya-small">custom <input type="number" min={1} max={120} value={value} onChange={(e) => onChange(Math.max(1, Math.min(120, Number(e.target.value) || 1)))} style={{ width: 70 }} aria-label="Custom seconds" />{!preset && <Badge tone="blue">custom</Badge>}</label>
       </div>
     </div>
-  );
-}
-
-function PlacementPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
-  const all = value.includes("*");
-  const groups = [...new Set(AD_PLACEMENTS.map((p) => p.page))];
-  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value.filter((x) => x !== "*"), id]);
-  return (
-    <div className="tya-promo-places">
-      <label className="tya-row"><input type="checkbox" checked={all} onChange={() => onChange(all ? [] : ["*"])} /> <strong>Every placement</strong> <span className="tya-small tya-muted">(including ones added later)</span></label>
-      {!all && groups.map((g) => (
-        <fieldset key={g}>
-          <legend>{g}</legend>
-          {AD_PLACEMENTS.filter((p) => p.page === g).map((p) => (
-            <label key={p.id} className="tya-promo-place" title={p.position}>
-              <input type="checkbox" checked={value.includes(p.id)} onChange={() => toggle(p.id)} />
-              <span>{p.label}<small>{PLACEMENT_TYPE_LABEL[p.type]} · {p.position}</small></span>
-            </label>
-          ))}
-        </fieldset>
-      ))}
-    </div>
-  );
-}
-
-function AdEditor({ draft, uploads, source, label, onClose, onSaved }: { draft: Draft; uploads: boolean; source: string; label: string; onClose: () => void; onSaved: () => void }) {
-  const [a, setA] = useState<Draft>(() => JSON.parse(JSON.stringify(draft)));
-  const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [variant, setVariant] = useState<CreativeVariant>("card");
-  const [stage, setStage] = useState<"light" | "dark">("light");
-  const [width, setWidth] = useState<"desktop" | "tablet" | "mobile">("desktop");
-  const file = useRef<HTMLInputElement>(null);
-  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setA((x) => ({ ...x, [k]: v }));
-  const sub = <K extends "media" | "video" | "link" | "design" | "timing" | "targeting" | "schedule" | "caps">(k: K, patch: Partial<Draft[K]>) => setA((x) => ({ ...x, [k]: { ...x[k], ...patch } }));
-  const d = a.design;
-
-  const parsed = useMemo(() => adCampaignSchema.safeParse(a), [a]);
-  const problem = parsed.success ? "" : `${parsed.error.issues[0]?.path.join(".")}: ${parsed.error.issues[0]?.message}`;
-  const noPlacement = !a.targeting.placements.length;
-
-  const save = async () => {
-    if (!parsed.success) return toast(problem, "error");
-    setSaving(true);
-    const { _id, ...body } = a;
-    const r = _id ? await api(`/api/admin/campaigns/${_id}`, { method: "PUT", body }) : await api("/api/admin/campaigns", { body });
-    setSaving(false);
-    if (r.ok) { toast("Ad saved"); onSaved(); } else toast(r.data.message || "Couldn't save", "error");
-  };
-
-  const upload = async (f: File) => {
-    const form = new FormData();
-    form.set("file", f);
-    setUploading(true);
-    const r = await api<{ url: string; kind: "image" | "video" }>("/api/admin/campaigns/upload", { form });
-    setUploading(false);
-    if (r.ok) {
-      setA((x) => ({ ...x, kind: r.data.kind, media: { ...x.media, url: r.data.url } }));
-      toast("Uploaded");
-    } else toast(r.data.message || "Upload failed", "error");
-  };
-
-  const previewAd = { ...a, _id: a._id, label: a.label || label };
-  return (
-    <Modal title={a._id ? `Edit ad — ${draft.name}` : "New ad"} onClose={onClose} wide>
-      <div className="tya-promo-editor">
-        <div className="tya-promo-form">
-          <Section title="1 · Basics">
-            <div className="tya-form-row">
-              <label className="tya-field">Name (only admins see it)<input value={a.name} maxLength={80} onChange={(e) => set("name", e.target.value)} /></label>
-              <label className="tya-field">Status<select value={a.status} onChange={(e) => set("status", e.target.value as Draft["status"])}><option value="active">Active — showing</option><option value="paused">Paused</option><option value="draft">Draft</option></select></label>
-            </div>
-            <label className="tya-field">Internal note<input value={a.notes} maxLength={300} onChange={(e) => set("notes", e.target.value)} placeholder="e.g. Partner deal until March" /></label>
-          </Section>
-
-          <Section title="2 · Creative — image, video or text">
-            <div className="tya-filter-chips" role="group" aria-label="Type">
-              {([["image", "Image", ImageIcon], ["video", "Video", Film], ["text", "Text only", Type]] as const).map(([k, l, I]) => (
-                <button type="button" key={k} className="tya-chip" aria-pressed={a.kind === k} onClick={() => set("kind", k)}><I size={13} /> {l}</button>
-              ))}
-            </div>
-            {a.kind !== "text" && (
-              <>
-                <div className="tya-form-row">
-                  <label className="tya-field" style={{ gridColumn: "1 / -1" }}>{a.kind === "video" ? "Video address (MP4 / WebM)" : "Image address"}
-                    <span className="tya-row" style={{ flexWrap: "nowrap" }}>
-                      <input value={a.media.url} onChange={(e) => sub("media", { url: e.target.value })} placeholder="https://… or /ads/file.webp" style={{ flex: 1 }} />
-                      <input ref={file} type="file" hidden accept={a.kind === "video" ? "video/mp4,video/webm" : "image/jpeg,image/png,image/webp,image/gif"} onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
-                      <button type="button" className="th-btn th-btn-sm" disabled={!uploads || uploading} title={uploads ? "Upload to Cloudinary" : "Uploads need Cloudinary (CLOUDINARY_* in .env)"} onClick={() => file.current?.click()}><Upload size={14} /> {uploading ? "Uploading…" : "Upload"}</button>
-                    </span>
-                  </label>
-                </div>
-                {!uploads && <p className="tya-small tya-muted">Uploading needs Cloudinary (CLOUDINARY_* in .env). You can always paste an https:// address.</p>}
-                <div className="tya-form-row">
-                  <label className="tya-field">Description for screen readers<input value={a.media.alt} maxLength={160} onChange={(e) => sub("media", { alt: e.target.value })} /></label>
-                  {a.kind === "video" && <label className="tya-field">Poster image (before play)<input value={a.media.posterUrl} onChange={(e) => sub("media", { posterUrl: e.target.value })} placeholder="https://…" /></label>}
-                </div>
-                {a.kind === "video" && (
-                  <div className="tya-promo-toggles">
-                    <Toggle label="Autoplay" on={a.video.autoplay} onChange={(v) => sub("video", { autoplay: v })} hint="Browsers only autoplay muted videos" />
-                    <Toggle label="Muted" on={a.video.muted} onChange={(v) => sub("video", { muted: v })} />
-                    <Toggle label="Loop" on={a.video.loop} onChange={(v) => sub("video", { loop: v })} />
-                    <Toggle label="Show player controls" on={a.video.controls} onChange={(v) => sub("video", { controls: v })} hint="The button becomes the link" />
-                    <Toggle label="Must watch to the end" on={a.video.mustFinish} onChange={(v) => sub("video", { mustFinish: v })} hint="Full-screen ads: Continue waits for the video" />
-                  </div>
-                )}
-              </>
-            )}
-            <div className="tya-form-row">
-              <label className="tya-field">Brand (small line above)<input value={a.brand} maxLength={40} onChange={(e) => set("brand", e.target.value)} /></label>
-              <label className="tya-field">Label above the ad<input value={a.label} maxLength={30} onChange={(e) => set("label", e.target.value)} placeholder={`Default: ${label}`} /></label>
-            </div>
-            <label className="tya-field">Headline<input value={a.title} maxLength={140} onChange={(e) => set("title", e.target.value)} /></label>
-            <label className="tya-field">Text<textarea rows={3} value={a.body} maxLength={500} onChange={(e) => set("body", e.target.value)} /></label>
-            <div className="tya-form-row">
-              <label className="tya-field">Button text<input value={a.cta} maxLength={40} onChange={(e) => set("cta", e.target.value)} placeholder="Empty = no button" /></label>
-              <label className="tya-field">Link (where a click goes)<input value={a.link.url} onChange={(e) => sub("link", { url: e.target.value })} placeholder="https://… or /page (empty = not clickable)" /></label>
-            </div>
-            <div className="tya-promo-toggles">
-              <Toggle label="Open in a new tab" on={a.link.newTab} onChange={(v) => sub("link", { newTab: v })} />
-              <Toggle label="Add UTM tags" on={a.link.utm} onChange={(v) => sub("link", { utm: v })} hint="utm_source / medium / campaign (placement) / content" />
-            </div>
-          </Section>
-
-          <Section title="3 · Design — layout, text position, colours" open={false}>
-            <div className="tya-form-row">
-              <Select label="Layout" value={d.layout} onChange={(v) => sub("design", { layout: v as typeof d.layout })} options={AD_LAYOUTS.map((l) => [l, { beside: "Media beside text", stacked: "Media above text", overlay: "Text over the media", "text-only": "Text only" }[l]] as [string, string])} />
-              <Select label="Text alignment" value={d.textAlign} onChange={(v) => sub("design", { textAlign: v as typeof d.textAlign })} options={TEXT_ALIGNS.map((x) => [x, x] as [string, string])} />
-              <Select label="Font" value={d.font} onChange={(v) => sub("design", { font: v as typeof d.font })} options={FONTS.map((x) => [x, x] as [string, string])} />
-            </div>
-            <div className="tya-field">
-              Text position {d.layout === "overlay" ? "(on the media)" : d.layout === "beside" ? "(left / right side, top / middle / bottom)" : d.layout === "stacked" ? "(top = text above media)" : ""}
-              <div className="tya-promo-pos" role="group" aria-label="Text position">
-                {TEXT_POSITIONS.map((p) => <button type="button" key={p} aria-pressed={d.textPosition === p} title={p} onClick={() => sub("design", { textPosition: p })}><span /></button>)}
-              </div>
-            </div>
-            <div className="tya-form-row">
-              <ColorField label="Headline colour" value={d.titleColor} onChange={(v) => sub("design", { titleColor: v })} />
-              <Num label="Headline size" suffix="px" value={d.titleSize} min={10} max={56} onChange={(n) => sub("design", { titleSize: n })} />
-              <Num label="Headline weight" value={d.titleWeight} min={300} max={900} onChange={(n) => sub("design", { titleWeight: Math.round(n / 50) * 50 })} />
-            </div>
-            <div className="tya-form-row">
-              <ColorField label="Text colour" value={d.bodyColor} onChange={(v) => sub("design", { bodyColor: v })} />
-              <Num label="Text size" suffix="px" value={d.bodySize} min={10} max={28} onChange={(n) => sub("design", { bodySize: n })} />
-            </div>
-            <div className="tya-form-row">
-              <ColorField label="Text background" value={d.textBg} onChange={(v) => sub("design", { textBg: v })} />
-              <Num label="Text background opacity" suffix="%" value={d.textBgOpacity} min={0} max={100} onChange={(n) => sub("design", { textBgOpacity: n })} />
-              <Num label="Text padding" suffix="px" value={d.textPadding} min={0} max={48} onChange={(n) => sub("design", { textPadding: n })} />
-            </div>
-            <div className="tya-form-row">
-              <ColorField label="Card background" value={d.cardBg} onChange={(v) => sub("design", { cardBg: v })} />
-              <ColorField label="Gradient to (empty = plain)" value={d.cardBg2} onChange={(v) => sub("design", { cardBg2: v })} />
-              <ColorField label="Border" value={d.borderColor} onChange={(v) => sub("design", { borderColor: v })} />
-              <Num label="Corner radius" suffix="px" value={d.radius} min={0} max={40} onChange={(n) => sub("design", { radius: n })} />
-            </div>
-            <div className="tya-form-row">
-              <ColorField label="Button background" value={d.ctaBg} onChange={(v) => sub("design", { ctaBg: v })} />
-              <ColorField label="Button text" value={d.ctaColor} onChange={(v) => sub("design", { ctaColor: v })} />
-              <Select label="Button shape" value={d.ctaShape} onChange={(v) => sub("design", { ctaShape: v as typeof d.ctaShape })} options={CTA_SHAPES.map((x) => [x, x] as [string, string])} />
-            </div>
-            {a.kind !== "text" && (
-              <div className="tya-form-row">
-                <Select label="Media shape" value={d.mediaRatio} onChange={(v) => sub("design", { mediaRatio: v as typeof d.mediaRatio })} options={MEDIA_RATIOS.map((x) => [x, x === "auto" ? "Original" : x.replace("/", ":")] as [string, string])} />
-                <Select label="Media fit" value={d.mediaFit} onChange={(v) => sub("design", { mediaFit: v as typeof d.mediaFit })} options={[["cover", "Fill (crop)"], ["contain", "Fit (no crop)"]]} />
-                <Select label="Media focus" value={d.mediaFocus} onChange={(v) => sub("design", { mediaFocus: v as typeof d.mediaFocus })} options={[["top", "Top"], ["center", "Centre"], ["bottom", "Bottom"]]} />
-              </div>
-            )}
-          </Section>
-
-          <Section title="4 · Timing — full-screen ads (seconds, skippable)" open={false}>
-            <p className="tya-small tya-muted">Used when this ad shows in a full-screen (timed) placement. Inline cards and banners have no timer.</p>
-            <div className="tya-filter-chips" role="group">
-              <button type="button" className="tya-chip" aria-pressed={a.timing.mode === "placement"} onClick={() => sub("timing", { mode: "placement" })}>Use each placement’s timing</button>
-              <button type="button" className="tya-chip" aria-pressed={a.timing.mode === "custom"} onClick={() => sub("timing", { mode: "custom" })}>This ad’s own timing</button>
-            </div>
-            {a.timing.mode === "custom" && (
-              <>
-                <Seconds value={a.timing.seconds} onChange={(n) => sub("timing", { seconds: n, skipAfter: Math.min(a.timing.skipAfter, n) })} />
-                <div className="tya-promo-toggles">
-                  <Toggle label="Skippable" on={a.timing.skippable} onChange={(v) => sub("timing", { skippable: v })} hint={a.timing.skippable ? "Skip button unlocks after the time below" : "Visitors must wait the full time"} />
-                  <Toggle label="Show countdown ring" on={a.timing.showCountdown} onChange={(v) => sub("timing", { showCountdown: v })} />
-                </div>
-                {a.timing.skippable && <Num label="Skip unlocks after" suffix="seconds" value={a.timing.skipAfter} min={0} max={a.timing.seconds} onChange={(n) => sub("timing", { skipAfter: n })} />}
-              </>
-            )}
-          </Section>
-
-          <Section title="5 · Where — placements, pages, devices, audience">
-            <PlacementPicker value={a.targeting.placements} onChange={(v) => sub("targeting", { placements: v })} />
-            {noPlacement && <p className="tya-small" style={{ color: "var(--th-ribbon)" }}>Choose at least one placement, or the ad never shows (unless a placement pins it).</p>}
-            <div className="tya-form-row">
-              <label className="tya-field">Only on these pages (one per line, empty = all)<textarea rows={3} value={a.targeting.pagesInclude.join("\n")} onChange={(e) => sub("targeting", { pagesInclude: lines(e.target.value) })} placeholder={"/exams/**\n/games\n/"} /></label>
-              <label className="tya-field">Never on these pages<textarea rows={3} value={a.targeting.pagesExclude.join("\n")} onChange={(e) => sub("targeting", { pagesExclude: lines(e.target.value) })} placeholder={"/user/**"} /></label>
-            </div>
-            <p className="tya-small tya-muted"><code>/exams</code> = that page only · <code>/exams/*</code> = one level below · <code>/exams/**</code> = the page and everything below.</p>
-            <div className="tya-form-row">
-              <div className="tya-field">Devices (none ticked = all)
-                <div className="tya-filter-chips" role="group">
-                  {DEVICES.map((dv) => {
-                    const I = dv === "desktop" ? Monitor : dv === "tablet" ? Tablet : Smartphone;
-                    const on = a.targeting.devices.includes(dv);
-                    return <button type="button" key={dv} className="tya-chip" aria-pressed={on} onClick={() => sub("targeting", { devices: on ? a.targeting.devices.filter((x) => x !== dv) : [...a.targeting.devices, dv] })}><I size={13} /> {dv}</button>;
-                  })}
-                </div>
-              </div>
-              <Select label="Who sees it" value={a.targeting.audience} onChange={(v) => sub("targeting", { audience: v as typeof a.targeting.audience })} options={AUDIENCES.map((x) => [x, { everyone: "Everyone", guests: "Only visitors not signed in", members: "Only signed-in free members" }[x]] as [string, string])} />
-            </div>
-          </Section>
-
-          <Section title="6 · When & how often — schedule, rotation, caps" open={false}>
-            <div className="tya-form-row">
-              <label className="tya-field">Starts<input type="datetime-local" value={toLocalInput(a.schedule.startAt)} onChange={(e) => sub("schedule", { startAt: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
-              <label className="tya-field">Ends<input type="datetime-local" value={toLocalInput(a.schedule.endAt)} onChange={(e) => sub("schedule", { endAt: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
-            </div>
-            <div className="tya-field">Days (visitor’s local time; none = every day)
-              <div className="tya-filter-chips" role="group">
-                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((n, i) => {
-                  const on = a.schedule.days.includes(i);
-                  return <button type="button" key={n} className="tya-chip" aria-pressed={on} onClick={() => sub("schedule", { days: on ? a.schedule.days.filter((x) => x !== i) : [...a.schedule.days, i].sort() })}>{n}</button>;
-                })}
-              </div>
-            </div>
-            <div className="tya-form-row">
-              <Num label="From hour" suffix="0–23" value={a.schedule.hourFrom} min={0} max={23} onChange={(n) => sub("schedule", { hourFrom: n })} />
-              <Num label="Until hour" suffix="1–24" value={a.schedule.hourTo} min={1} max={24} onChange={(n) => sub("schedule", { hourTo: n })} />
-            </div>
-            <div className="tya-form-row">
-              <Num label="Priority" suffix="0–10, higher first" value={a.priority} min={0} max={10} onChange={(n) => set("priority", n)} />
-              <Num label="Weight" suffix="share among equals" value={a.weight} min={1} max={100} onChange={(n) => set("weight", n)} />
-            </div>
-            <div className="tya-form-row">
-              <Num label="Max per visitor per day" suffix="0 = no limit" value={a.caps.perVisitorPerDay} min={0} max={500} onChange={(n) => sub("caps", { perVisitorPerDay: n })} />
-              <Num label="Minutes between showings" suffix="per visitor" value={a.caps.minGapMinutes} min={0} max={1440} onChange={(n) => sub("caps", { minGapMinutes: n })} />
-            </div>
-            <div className="tya-form-row">
-              <Num label="Stop after impressions" suffix="0 = never" value={a.caps.maxImpressions} min={0} max={100000000} onChange={(n) => sub("caps", { maxImpressions: n })} />
-              <Num label="Stop after clicks" suffix="0 = never" value={a.caps.maxClicks} min={0} max={10000000} onChange={(n) => sub("caps", { maxClicks: n })} />
-            </div>
-          </Section>
-        </div>
-
-        <aside className="tya-promo-preview">
-          <div className="tya-row" style={{ justifyContent: "space-between" }}>
-            <strong className="tya-small">Live preview</strong>
-            <div className="tya-filter-chips" role="group" aria-label="Preview background">
-              <button type="button" className="tya-chip" aria-pressed={stage === "light"} onClick={() => setStage("light")}>Light</button>
-              <button type="button" className="tya-chip" aria-pressed={stage === "dark"} onClick={() => setStage("dark")}>Dark</button>
-            </div>
-          </div>
-          <div className="tya-filter-chips" role="group" aria-label="Preview as">
-            {([["card", "Inline card"], ["compact", "Compact"], ["banner", "Banner"], ["sticky", "Sticky bar"], ["floating", "Floating"], ["full", "Full-screen"]] as const).map(([v, l]) => (
-              <button type="button" key={v} className="tya-chip" aria-pressed={variant === v} onClick={() => setVariant(v)}>{l}</button>
-            ))}
-          </div>
-          <div className="tya-filter-chips" role="group" aria-label="Screen width">
-            {([["desktop", Monitor], ["tablet", Tablet], ["mobile", Smartphone]] as const).map(([w, I]) => <button type="button" key={w} className="tya-chip" aria-pressed={width === w} onClick={() => setWidth(w)}><I size={13} /> {w}</button>)}
-          </div>
-          <div className={`tya-promo-stage tya-promo-stage-${stage}`} data-width={width}>
-            <div className="tya-promo-frame" style={{ width: width === "mobile" ? 360 : width === "tablet" ? 600 : variant === "floating" ? 300 : "100%" }}>
-              <span className="th-ad-tag">{previewAd.label}</span>
-              <AdCreative ad={previewAd} variant={variant} placement="preview" source={source} preview />
-              {variant === "full" && (
-                <div className="tya-small tya-muted" style={{ marginTop: "0.5rem" }}>
-                  {a.timing.mode === "custom"
-                    ? `${a.timing.seconds}s · ${a.timing.skippable ? `skippable after ${a.timing.skipAfter}s` : "not skippable"}`
-                    : "Timing comes from each placement"}
-                  {a.kind === "video" && a.video.mustFinish ? " · must watch the whole video" : ""}
-                </div>
-              )}
-            </div>
-          </div>
-          {problem && <p className="tya-small" style={{ color: "var(--th-ribbon)" }}>{problem}</p>}
-          <div className="tya-row" style={{ justifyContent: "flex-end" }}>
-            <button className="th-btn" onClick={onClose}>Cancel</button>
-            <button className="th-btn th-btn-primary" disabled={saving || !parsed.success} onClick={save}><Save size={15} /> {saving ? "Saving…" : "Save ad"}</button>
-          </div>
-        </aside>
-      </div>
-    </Modal>
   );
 }
 
@@ -577,6 +275,7 @@ function PlacementsTab({ focus, go }: { focus?: string; go: (t: string) => void 
                     <span title="Impressions, last 30 days">{fmtNum(p.stats30.impressions)} impr.</span>
                     <span title="Click rate, last 30 days">{ctr(p.stats30)}</span>
                   </span>
+                  {p.type === "interstitial" && <QuickTiming p={p} onSaved={r.reload} />}
                   {p.config.enabled && live === 0 && <span className="tya-small" style={{ color: "var(--th-ribbon)" }}>On, but no active ad targets it</span>}
                 </div>
               );
@@ -586,6 +285,37 @@ function PlacementsTab({ focus, go }: { focus?: string; go: (t: string) => void 
       ))}
       {open && <PlacementDrawer p={open} allAds={r.data.allAds} onClose={() => go("promotions/placements")} onSaved={r.reload} />}
     </>
+  );
+}
+
+/** Length / skippable / skip-after right on a full-screen placement's row — saved as soon as it changes. */
+function QuickTiming({ p, onSaved }: { p: PlacementRow; onSaved: () => void }) {
+  const c = p.config;
+  const save = async (patch: Partial<PlacementConfig>) => {
+    const next = { ...stripSaved(c), ...patch };
+    next.skipAfter = Math.min(next.skipAfter, next.seconds);
+    const r = await api(`/api/admin/campaigns/placements/${p.id}`, { method: "PUT", body: next });
+    if (r.ok) { toast("Timing saved"); onSaved(); } else toast(r.data.message || "Failed", "error");
+  };
+  const lengths = [...new Set([...DURATION_PRESETS, c.seconds])].sort((x, y) => x - y);
+  return (
+    <div className="tya-promo-quick" onClick={(e) => e.stopPropagation()}>
+      <label>Length
+        <select value={c.seconds} onChange={(e) => save({ seconds: Number(e.target.value) })}>{lengths.map((n) => <option key={n} value={n}>{n} s</option>)}</select>
+      </label>
+      <div className="tya-promo-quick-seg" role="group" aria-label="Skippable">
+        <button type="button" aria-pressed={c.skippable} onClick={() => !c.skippable && save({ skippable: true, skipAfter: Math.min(c.skipAfter || 3, c.seconds) })}>Skippable</button>
+        <button type="button" aria-pressed={!c.skippable} onClick={() => c.skippable && save({ skippable: false })}>Can’t skip</button>
+      </div>
+      {c.skippable && (
+        <label>Skip after
+          <select value={Math.min(c.skipAfter, c.seconds)} onChange={(e) => save({ skipAfter: Number(e.target.value) })}>{Array.from({ length: c.seconds + 1 }, (_, n) => <option key={n} value={n}>{n} s</option>)}</select>
+        </label>
+      )}
+      <label>Show again after
+        <select value={c.capMinutes} onChange={(e) => save({ capMinutes: Number(e.target.value) })}>{[...new Set([0, 5, 10, 15, 20, 30, 60, 120, 240, 1440, c.capMinutes])].sort((x, y) => x - y).map((n) => <option key={n} value={n}>{n === 0 ? "every time" : n < 60 ? `${n} min` : `${n / 60} h`}</option>)}</select>
+      </label>
+    </div>
   );
 }
 

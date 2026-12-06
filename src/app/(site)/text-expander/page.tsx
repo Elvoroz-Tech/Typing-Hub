@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TextExpander } from "@/components/tools/TextExpander";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const metadata: Metadata = {
   title: "Text Expander Trainer — Typing Shortcuts for Doctors, Lawyers & Office Clerks",
@@ -18,6 +19,7 @@ export default function TextExpanderPage() {
       <Suspense fallback={<div className="th-test-skel" />}>
         <TextExpander />
       </Suspense>
+      <AdSlot id="tools.page" />
     </div>
   );
 }

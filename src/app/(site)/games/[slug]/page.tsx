@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GAMES, gameBySlug } from "@/data/games";
 import { GameLauncher } from "@/components/games/GameLauncher";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -20,6 +21,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
   return (
     <div className="th-container th-page">
       <GameLauncher slug={g.slug} />
+      <AdSlot id="game.page" />
     </div>
   );
 }

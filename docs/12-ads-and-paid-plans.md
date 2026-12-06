@@ -24,10 +24,31 @@ is used, so the site looks the same until an admin changes it. Deleting them is 
 Advertising → Settings → **Show ads** (runtime, within 30 s). The admin page warns when the build switch is off.
 Pro / Ad-free members never see ads (checked once, in `AdsProvider`).
 
-### An ad (`AdCampaign`, editor with live preview)
+### No ads while typing (v2.10.1)
+As soon as a visitor starts typing — a test, exam, drill, daily challenge, game or tool (`html[data-th-typing]`, set by
+`holdTypingChrome` from the first key until the test ends), or any key in a text box (8 s after the last key) — every ad
+on the page disappears: inline ones turn invisible but keep their space (no page jump) and are not counted, sticky and
+floating ones are removed, and no full-screen ad opens. They come back when the typing is finished (`useTypingNow` in
+`AdsProvider.tsx`).
+
+### The ad editor (v2.10.1 "studio", `pages/promotions-studio.tsx`)
+Full screen: six steps on the left (Content · Link & clicks · Design · Timing & skip · Where it shows · When & limits),
+each with a one-line summary and a warning mark when something is missing; one form in the middle; a large live
+preview on the right that follows every change (card, compact, banner, sticky bar, floating, **full-screen with a
+playable countdown**; desktop / tablet / phone width — the phone width uses the real phone layout; light / dark page)
+and a "How it will behave" summary (what is clickable, timing, placements, schedule). Status and Save are always in the
+top bar (Ctrl/⌘+S; Esc asks before discarding changes). Drag-and-drop upload, quick colour themes, visual layout and
+text-position pickers, a skip timeline.
+The preview uses neutral class names (`tya-cv-*`, copied from `ads.css` into `admin.css` by
+`scripts/sync-preview-css.mjs`, run before dev/build and checked by a test): ad blockers and browser shields hide
+`th-ad…` elements, which left only the "Sponsored" label visible in v2.10.0. If anything still hides it — or an image
+under `/ads/` is blocked — the editor says so.
+
+### An ad (`AdCampaign`)
 | Part | Options |
 |---|---|
 | Basics | name (admin only), status active / paused / draft, internal note |
+| Link & clicks | link address (https:// or a site path), **what is clickable: the whole ad (default) or only the button**, new tab, UTM tags (the exact final link is shown), always `rel="sponsored"`. With video player controls on, only the button links |
 | Creative | **image**, **video** (MP4/WebM; autoplay, muted, loop, controls, *must watch to the end*) or **text only**; upload to Cloudinary (image ≤ 5 MB, video ≤ 40 MB, real file type checked) or paste an `https://` / `/path` address; alt text, poster; brand, headline, text, button text, link (new tab, UTM tags), label ("Sponsored" by default) |
 | Design | layout (media beside text / above text / **text over media** / text only), **text position** (9-point grid), alignment, font, headline colour / size / weight, text colour / size, **text background colour + opacity + padding**, card background (plain or gradient), border, corner radius, button colours and shape, media shape (16:9, 1:1 …), fit, focus |
 | Timing (full-screen placements) | use the placement's timing, or the ad's own: **3 / 5 / 10 / 15 / 20 / 30 / 45 / 60 s or any 1–120 s**, **skippable or not**, skip unlocks after N s, countdown ring on/off |
@@ -45,7 +66,19 @@ rendered by the same component visitors get (`src/components/ads/AdCreative.tsx`
 | `site.bottom-sticky` | every page, fixed bottom bar | sticky (closable, delay) | off |
 | `site.floating` | every page, bottom-left card | floating (closable, delay) | off |
 | `site.page-entry` | every page, when it opens | full-screen | off |
+| `home.top` | home, above the typing test | inline | on* |
 | `home.results` | home, under the test result | inline | on |
+| `home.after-test` | home, right after the typing test | inline | on* |
+| `home.mid` | home, between tools and "what makes this different" | inline | on* |
+| `home.bottom` | home, above the FAQ | inline | on* |
+| `exams.top` | /exams, under the heading | inline | on* |
+| `exam.page` | every exam page, at the end | inline | on* |
+| `game.page` | every game page, under the game | inline | on* |
+| `daily.bottom` | /daily, bottom | inline | on* |
+| `tools.page` | every tool page, at the end | inline | on* |
+| `practice.page` | /steno, bottom | inline | on* |
+| `guides.article` | every guide + /methodology, at the end | inline | on* |
+| `profession.page` | every /for/… page, at the end | inline | on* |
 | `exams.catalog` | /exams, between groups | inline | on |
 | `exam.start` | before an exam test | full-screen 15 s unskippable, once per 30 min | on |
 | `exam.results` | under the exam score | inline | on |
@@ -57,7 +90,10 @@ rendered by the same component visitors get (`src/components/ads/AdCreative.tsx`
 | `tools.hub` | /tools, under the tools | inline | off |
 | `guides.list` | /guides, under the list | inline | off |
 
-Per placement (Advertising → Placements, click one): on/off; **rotation** — one ad by priority+weight, random, in turn
+\* on, but empty until an ad chooses it (or an ad uses "Every placement").
+
+**Full-screen placements show length, skippable / can't skip, skip after and "show again after" right on their row**
+(saved at once). Per placement (Advertising → Placements, click one): on/off; **rotation** — one ad by priority+weight, random, in turn
 (sequence), **several together (stack)** or **carousel** (N ads, S seconds each); full-screen length / skippable / skip
 after; frequency cap (minutes); closable; appear-after delay; only-on / never-on pages (site-wide placements are
 narrowed this way); **pin specific ads**; max width and alignment; reset to defaults.

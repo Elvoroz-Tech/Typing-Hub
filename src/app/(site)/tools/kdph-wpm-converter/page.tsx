@@ -5,6 +5,7 @@ import { CONTENT_UPDATED } from "@/data/contentDates";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbLd, webAppLd } from "@/components/seo/schema";
 import { KdphConverter } from "@/components/tools/KdphConverter";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 const PATH = "/tools/kdph-wpm-converter";
 export const metadata: Metadata = {
@@ -31,6 +32,7 @@ export default function KdphPage() {
       <p>Key depressions count every key press, including Shift, Space and Enter, which is why KDPH figures look large. Practise numbers with the <Link href="/10-key-test">10-key test</Link>, and see the <Link href="/for/data-entry">data-entry passages</Link>.</p>
       <p className="th-faint">The 5-per-word rule is the standard convention; a notice that defines key depressions differently overrides it. Last updated {CONTENT_UPDATED.tools}.</p>
       <JsonLd data={[breadcrumbLd([{ name: "Tools", path: "/tools" }, { name: "KDPH to WPM converter", path: PATH }]), webAppLd({ name: "KDPH to WPM converter", path: PATH, description: "Convert key depressions per hour to words per minute." })]} />
+      <AdSlot id="tools.page" />
     </div>
   );
 }

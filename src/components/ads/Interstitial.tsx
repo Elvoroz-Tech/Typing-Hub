@@ -20,7 +20,8 @@ export function useInterstitial(placement: string) {
   const gate = useCallback(
     (fn: () => void) => {
       const cfg = ads.config(placement);
-      if (!ads.active || !cfg || !ads.placementDue(placement, cfg.capMinutes) || !ads.interstitialAllowed()) return fn();
+      // Never interrupt someone who is typing.
+      if (!ads.active || ads.typing || !cfg || !ads.placementDue(placement, cfg.capMinutes) || !ads.interstitialAllowed()) return fn();
       const [ad] = ads.pick(placement);
       if (!ad) return fn();
       pending.current = fn;
