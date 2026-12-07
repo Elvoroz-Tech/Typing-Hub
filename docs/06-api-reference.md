@@ -41,7 +41,7 @@ Auth: **U** = signed-in user, **A** = admin (role in brackets), **—** = public
 | POST | `/api/contact` | `{name,email,subject,message,website(honeypot)}` |
 | GET | `/api/health` | `{ok, db}` — 503 when the DB is down |
 | GET | `/api/campaigns/live` | Ad feed (v2.10.0): active ads, enabled placements, display settings; `{enabled:false}` when ads are off or the DB is down; cached 30 s |
-| POST | `/api/presence` | Visitor analytics beacon (v2.10.0, doc 36): `{t:"view",vid,sid,path,…}` → `{pv}` or `{t:"leave",pv,sid,ms}`; 120/min per IP; bots counted apart |
+| POST | `/api/presence` | Visitor analytics beacon (v2.10.0, doc 36), sent by the inline script (v2.11.0): `{t:"view",vid,sid,path,…}` → `{pv}` or `{t:"leave",pv,sid,ms,a}`; 120/min per IP; bots counted apart; always 200 — every view is recorded by outcome in `VisitCheck` |
 | POST | `/api/campaigns/event` | `{events:[{a:adId,p:placement,t:"i"|"c"|"s"|"f"}] ≤30}` — ad counters (daily totals only); 240/min per IP, extra dropped silently |
 | GET | `/api/user/auth/me` | `{user}`; guests without session cookies get `200 {user:null}` (401 only for an expired session) |
 | POST | `/api/certificates` | **U** `{resultId}` — issue a signed certificate (rules in doc 32); 201 new, 200 existing/reused |

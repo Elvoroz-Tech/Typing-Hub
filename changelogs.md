@@ -2,6 +2,47 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-07 — v2.11.0: admin search in the top bar, visitor counter fixed, ad sizes, side rails, new ad editor
+
+Owner: the admin search sat in the sidebar; Visitors showed ~3–4 people a day while Cloudflare Web Analytics showed
+60–70; admins must control the size of ad images / videos (exact px or % of the real size) with a more realistic
+preview in several places; the home page showed an ad in the middle of the page; the add / edit ad window looked old and
+its inputs ran into each other.
+
+**Admin top-bar search (doc 16)**
+- New `src/components/admin/AdminSearch.tsx` in the top bar: search everything (`/`, Ctrl/⌘+K), the category filter with
+  counts inside the drop-down, grouped results ("See all n"), ↑/↓/Enter/Esc, full-width search on phones.
+- `AdminNav.tsx` (sidebar) keeps only the lists, "new" dots and counters; `markNavSeen()` shared by both.
+
+**Visitor counting (doc 36)**
+- New inline counter `src/lib/client/visitScript.ts` (plain ES5, in the `<head>` of every page): counts the page while
+  the HTML loads instead of after the whole app has started (+0.3 s) — visitors on slow phones who leave early and
+  browsers that can't run the app were not counted before. `VisitTracker.tsx` now only reports client-side page changes.
+- Leave beacon says whether the app had started (`a`); duplicate-key race between two tabs retried.
+- **Counting check** (new model `VisitCheck`, Admin → Visitors → Overview): every page load received and what happened
+  to it — counted, bots, admin browsers, ignored pages, counting off, too many from one network, rejected (bad data /
+  other website), server errors, pages where the app never started — with how to compare with Cloudflare (its Page views
+  / Visits vs our Unique visitors; your own admin visits; JS-running bots; UTC vs India days).
+- `/api/presence` checks origin and data itself so rejected beacons are counted (still always answers 200).
+
+**Ads (doc 12)**
+- **Image / video size** per ad: automatic, **width × height in px** (lock to keep the real shape, common IAB sizes,
+  "Real size"), or **% of the real size**; alignment. The real size is measured by the editor and saved
+  (`media.width` / `media.height`); `design.mediaSize`; `mediaDisplaySize()`; `-sized` rules in `ads.css` (synced to the
+  preview). Never wider than the screen; sticky / compact thumbnails unchanged.
+- Home page: **removed `home.top`** (between the intro and the typing test). New **side rails** `site.rail-left` /
+  `site.rail-right` (type `rail`): only in the empty space beside the page on wide screens (≥ 120 px gap), fade near the
+  footer and while typing; on for the home page by default.
+- Calmer pages: **most ads on one page** (default 4) and **same ad only once per page** (default on) in Advertising →
+  Settings; slots are filled in rank order (rails, below the test / under the result first) — `AdsProvider.request`.
+- **Ad editor redesigned**: a large window with titled sections, consistent 44 px inputs, slider values in a small box
+  on the label row, one-piece colour fields, switch rows, radio cards; **realistic preview** — the ad inside a mock page
+  at real width (desktop / tablet / phone, rails at 1600 px) for every kind of place it uses ("All places" or one large),
+  light / dark. New `pages/promotions-preview.tsx`.
+
+Tests: visitors (ES5 inline counter run in a VM: view, client page change, leave, admin pages, no storage / fetch;
+counting-check outcomes), ads (media size maths, rails, home.top removed, per-page settings). Docs: 06, 07, 12, 16, 36.
+
 ## 2026-12-06 — v2.10.1: ad editor redesign, live preview fixed, click area, more placements, no ads while typing
 
 Owner: the editor's preview showed only "Sponsored"; the editor looked bad; skip / unskippable options were hard to

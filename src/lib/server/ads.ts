@@ -163,6 +163,7 @@ export async function liveAdFeed(): Promise<AdFeed> {
         label: settings.label, showToMembers: settings.showToMembers, maxInterstitialsPerHour: settings.maxInterstitialsPerHour,
         interstitialGapSeconds: settings.interstitialGapSeconds, hidePaths: settings.hidePaths, trackStats: settings.trackStats,
         utmSource: settings.utmSource || defaultSource(),
+        maxPerPage: settings.maxPerPage, oncePerPage: settings.oncePerPage,
       },
       placements,
       ads,

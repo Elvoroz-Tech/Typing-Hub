@@ -35,7 +35,11 @@ const reforixDesign = {
   mediaRatio: "auto",
   mediaFit: "cover",
   mediaFocus: "top",
+  mediaSize: { mode: "auto", width: 0, height: 0, widthPct: 100, heightPct: 100, lockRatio: true, align: "center" },
 } as const;
+
+/** Real sizes of the starter images (v2.11.0 — used by "% of the real size"). */
+const SIZES: Record<string, [number, number]> = { "/ads/reforix-home.webp": [1282, 882], "/ads/reforix-verified-card.webp": [522, 500] };
 
 /** The placements the old hard-coded ads used. */
 const OLD_PLACEMENTS = ["home.results", "exam.results", "exams.catalog", "games.hub", "exam.start", "game.start", "daily.start", "drill.start"];
@@ -50,9 +54,9 @@ const reforix = (seedKey: string, path: string, image: string, alt: string, titl
     title,
     body,
     cta,
-    media: { url: image, posterUrl: "", alt },
+    media: { url: image, posterUrl: "", alt, width: SIZES[image]?.[0] || 0, height: SIZES[image]?.[1] || 0 },
     link: { url: `${siteConfig.partner.url}${path}`, newTab: true, utm: true, clickArea: "whole" },
-    design: { ...reforixDesign },
+    design: { ...reforixDesign, mediaSize: { ...reforixDesign.mediaSize } },
     targeting: { placements: OLD_PLACEMENTS, pagesInclude: [], pagesExclude: [], devices: [], audience: "everyone" },
     weight: 10,
     priority: 5,

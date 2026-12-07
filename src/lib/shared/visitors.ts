@@ -113,6 +113,8 @@ export const presenceSchema = z.discriminatedUnion("t", [
     pv: z.string().regex(/^[a-f0-9]{24}$/),
     sid: z.string().regex(/^[a-zA-Z0-9_-]{16,40}$/),
     ms: z.number().int().min(0).max(6 * 3600 * 1000),
+    /** The app (React) had started on that page. false = slow phone / old browser: only the inline script ran. */
+    a: z.boolean().optional(),
   }),
 ]);
 export type PresenceInput = z.infer<typeof presenceSchema>;
@@ -125,6 +127,26 @@ export const visitSettingsSchema = z.object({
   ignorePaths: z.array(z.string().trim().max(120).regex(/^\/[\w\-./*[\]]*$/)).max(50).default([]),
 });
 export type VisitSettings = z.infer<typeof visitSettingsSchema>;
+
+/**
+ * Counting check (v2.11.0): what happened to every beacon, per India day — so an admin can see why the numbers
+ * differ from Cloudflare (bots, admins, blocked, errors) instead of guessing.
+ */
+export const VISIT_CHECKS = {
+  counted: "Counted (real visitors)",
+  bot: "Bots (kept out)",
+  admin: "Admin browsers (not counted)",
+  ignored: "Ignored pages (Settings)",
+  off: "Counting switched off",
+  limited: "Too many from one network",
+  invalid: "Rejected (bad data)",
+  foreign: "Rejected (other website)",
+  error: "Server errors",
+  noapp: "Pages where the app never started",
+} as const;
+export type VisitCheckKey = keyof typeof VISIT_CHECKS;
+/** Outcomes of a `view` beacon — together they are every page load the counter received. */
+export const VIEW_OUTCOMES: VisitCheckKey[] = ["counted", "bot", "admin", "ignored", "off", "limited", "invalid", "foreign", "error"];
 
 /** Calendar day in India (the site's audience) — reports group by IST days. */
 export const REPORT_TZ = "Asia/Kolkata";

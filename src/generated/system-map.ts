@@ -1072,7 +1072,7 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     ],
     "area": "Public",
     "file": "src/app/api/presence/route.ts",
-    "note": "Visitor analytics beacon (v2.10.0): `view` when a page opens (answers `{pv}`), `leave` with the time spent."
+    "note": "Visitor counter beacon (v2.11.0): `view` when a page opens (answers `{pv}`), `leave` with the time spent."
   },
   {
     "path": "/api/subscription/cancel",
@@ -1461,6 +1461,11 @@ export const DATA_MODELS: DataModel[] = [
     "name": "User",
     "file": "src/models/User.ts",
     "note": "User model — field names are kept compatible with the legacy Express"
+  },
+  {
+    "name": "VisitCheck",
+    "file": "src/models/VisitCheck.ts",
+    "note": "Counting check (v2.11.0): what happened to every visitor-counter beacon, per India day and outcome"
   },
   {
     "name": "VisitSession",

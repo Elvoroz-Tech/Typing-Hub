@@ -55,7 +55,6 @@ export default function HomePage() {
         </nav>
       </section>
 
-      <AdSlot id="home.top" />
       <TypingTest />
 
       <AdSlot id="home.after-test" />

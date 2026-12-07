@@ -9,7 +9,7 @@ import { join } from "node:path";
  * is current and that every admin page module registers itself (so nothing silently goes missing from the navbar).
  */
 const root = process.cwd();
-const HELPERS = ["subscriptions.tsx", "promotions-studio.tsx"];
+const HELPERS = ["subscriptions.tsx", "promotions-studio.tsx", "promotions-preview.tsx"];
 
 test("src/generated/system-map.ts is up to date (run: npm run system-map)", () => {
   execFileSync(process.execPath, [join(root, "scripts/gen-system-map.mjs"), "--check"], { stdio: "pipe" });

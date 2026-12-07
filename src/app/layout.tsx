@@ -37,6 +37,7 @@ import { AuthProvider } from "@/components/providers/AuthProvider";
 import { A11yProvider } from "@/components/providers/A11yProvider";
 import { a11yScript } from "@/lib/client/a11y";
 import { brandIntroScript } from "@/lib/client/brandIntro";
+import { visitScript } from "@/lib/client/visitScript";
 import { BrandIntro } from "@/components/brand/BrandIntro";
 import { CloudflareAnalytics } from "@/components/analytics/CloudflareAnalytics";
 import { AppChrome } from "@/components/layout/AppChrome";
@@ -86,6 +87,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-IN" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript + a11yScript + brandIntroScript }} />
+        {/* Own visitor counting (v2.11.0): counts the page while the HTML loads, before the app starts (doc 36). */}
+        <script dangerouslySetInnerHTML={{ __html: visitScript }} />
         <JsonLd
           data={[
             {

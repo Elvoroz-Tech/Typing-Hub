@@ -8,8 +8,9 @@ import { VisitSession } from "@/models/VisitSession";
 import { PageView } from "@/models/PageView";
 import { BotHit } from "@/models/BotHit";
 import { VisitSettingsModel } from "@/models/VisitSettings";
+import { VisitCheck } from "@/models/VisitCheck";
 import { User } from "@/models/User";
-import { classifySource, detectBot, istDay, parseUa, REPORT_TZ, visitSettingsSchema, type PresenceInput, type VisitSettings } from "@/lib/shared/visitors";
+import { classifySource, detectBot, istDay, parseUa, REPORT_TZ, VISIT_CHECKS, visitSettingsSchema, type PresenceInput, type VisitCheckKey, type VisitSettings } from "@/lib/shared/visitors";
 import { matchAny } from "@/lib/shared/ads/select";
 
 /**
@@ -45,6 +46,30 @@ function decodeCity(v: string) {
   }
 }
 
+/** Counting check (v2.11.0): +1 for an outcome today. Never throws (the page must never see an error). */
+export async function bumpCheck(key: VisitCheckKey, by = 1) {
+  try {
+    await connectDB();
+    await VisitCheck().updateOne(
+      { day: istDay(new Date()), key },
+      { $inc: { n: by }, $setOnInsert: { expiresAt: new Date(Date.now() + 180 * 86_400_000) } },
+      { upsert: true },
+    );
+  } catch {
+    /* best effort */
+  }
+}
+
+/** Upsert that survives two tabs creating the same new visitor / visit at the same moment (duplicate key → retry). */
+async function upsertOnce<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (e) {
+    if ((e as { code?: number })?.code === 11000) return run();
+    throw e;
+  }
+}
+
 export type RecordResult = { counted: false; reason: string } | { counted: true; pv: string };
 
 /** A page was opened. */
@@ -76,7 +101,7 @@ export async function recordView(req: NextRequest, b: Extract<PresenceInput, { t
   const expiresAt = new Date(now.getTime() + KEEP_MS);
 
   // Visitor first (so we know whether this browser is new), then the visit, then the page.
-  const before = await Visitor().findOneAndUpdate(
+  const before = await upsertOnce(() => Visitor().findOneAndUpdate(
     { vid: b.vid },
     {
       $setOnInsert: { vid: b.vid, firstSeen: now, firstSource: src.type, firstSourceHost: src.host, firstLanding: path },
@@ -84,8 +109,8 @@ export async function recordView(req: NextRequest, b: Extract<PresenceInput, { t
       $inc: { pageviews: 1 },
     },
     { upsert: true, new: false, lean: true },
-  );
-  const sessBefore = await VisitSession().findOneAndUpdate(
+  ));
+  const sessBefore = await upsertOnce(() => VisitSession().findOneAndUpdate(
     { sid: b.sid },
     {
       $setOnInsert: {
@@ -97,7 +122,7 @@ export async function recordView(req: NextRequest, b: Extract<PresenceInput, { t
       $inc: { pages: 1 },
     },
     { upsert: true, new: false, lean: true },
-  );
+  ));
   if (!sessBefore) await Visitor().updateOne({ vid: b.vid }, { $inc: { visits: 1 } });
   const pv = await PageView().create({ vid: b.vid, sid: b.sid, userId, path, title: b.title.slice(0, 200), at: now, expiresAt });
   return { counted: true, pv: String(pv._id) };
@@ -108,6 +133,7 @@ export async function recordLeave(b: Extract<PresenceInput, { t: "leave" }>) {
   await connectDB();
   const pv = await PageView().findOneAndUpdate({ _id: b.pv, sid: b.sid, durationMs: 0 }, { $set: { durationMs: b.ms } }, { new: true, lean: true });
   if (!pv) return;
+  if (b.a === false) await bumpCheck("noapp");
   const leftAt = new Date(pv.at.getTime() + b.ms);
   await Promise.all([
     VisitSession().updateOne({ sid: b.sid }, { $max: { end: leftAt } }),
@@ -248,6 +274,7 @@ export async function visitorReport(r: Range) {
     BotHit().aggregate<{ _id: string; hits: number }>([{ $match: { day: op({ $gte: istDay(r.from), $lt: istDay(r.to) }) } }, { $group: { _id: "$bot", hits: { $sum: "$hits" } } }, { $sort: { hits: -1 } }]),
   ]);
 
+  const checks = await visitChecks(r);
   const dayMap = new Map(perDay.map((d) => [d._id, d]));
   const newMap = new Map(newPerDay.map((d) => [d._id, d.n]));
   const pvMap = new Map(pvPerDay.map((d) => [d._id, d.n]));
@@ -276,7 +303,19 @@ export async function visitorReport(r: Range) {
     weekdays: wdNames.map((n, i) => ({ key: n, visits: weekdays.find((x) => x._id === i + 1)?.n || 0 })),
     frequency,
     bots: botRows.map((b) => ({ key: b._id, hits: b.hits })),
+    checks,
   };
+}
+
+/** Counting check totals for a range (India days), every known outcome (0 when none). */
+export async function visitChecks(r: Range) {
+  const rows = await VisitCheck().aggregate<{ _id: string; n: number }>([
+    { $match: { day: op({ $gte: istDay(r.from), $lt: istDay(r.to) }) } },
+    { $group: { _id: "$key", n: { $sum: "$n" } } },
+  ]);
+  const [since] = await VisitCheck().find({}).sort({ day: 1 }).limit(1).select("day").lean();
+  const totals = Object.fromEntries(Object.keys(VISIT_CHECKS).map((k) => [k, rows.find((x) => x._id === k)?.n || 0])) as Record<VisitCheckKey, number>;
+  return { totals, since: since?.day || null };
 }
 
 /** Visitors active in the last 5 minutes. */

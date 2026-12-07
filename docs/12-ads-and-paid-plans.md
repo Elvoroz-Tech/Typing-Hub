@@ -31,14 +31,20 @@ on the page disappears: inline ones turn invisible but keep their space (no page
 floating ones are removed, and no full-screen ad opens. They come back when the typing is finished (`useTypingNow` in
 `AdsProvider.tsx`).
 
-### The ad editor (v2.10.1 "studio", `pages/promotions-studio.tsx`)
-Full screen: six steps on the left (Content · Link & clicks · Design · Timing & skip · Where it shows · When & limits),
-each with a one-line summary and a warning mark when something is missing; one form in the middle; a large live
-preview on the right that follows every change (card, compact, banner, sticky bar, floating, **full-screen with a
-playable countdown**; desktop / tablet / phone width — the phone width uses the real phone layout; light / dark page)
-and a "How it will behave" summary (what is clickable, timing, placements, schedule). Status and Save are always in the
-top bar (Ctrl/⌘+S; Esc asks before discarding changes). Drag-and-drop upload, quick colour themes, visual layout and
-text-position pickers, a skip timeline.
+### The ad editor (v2.10.1 "studio", redesigned v2.11.0 — `pages/promotions-studio.tsx`, `pages/promotions-preview.tsx`)
+A large window over the admin (full screen below 1100 px): six steps on the left (Content · Link & clicks · Design &
+size · Timing & skip · Where it shows · When & limits), each with a one-line summary and a warning mark when something
+is missing; the form in the middle in titled sections; the preview on the right. Status and Save are always in the top
+bar (Ctrl/⌘+S; Esc or a click outside asks before discarding changes).
+v2.11.0 controls: every text box is the same height with a clear border and focus ring; sliders have their exact value
+in a small box (with the unit) on the label row instead of a cramped box beside the slider; colours are one field
+(swatch + hex, "None" where allowed); on/off switches are full rows; radio cards show a tick.
+
+**Realistic preview (v2.11.0):** the ad is shown inside a mock page of this site at the **real width** (desktop
+1280 px, side rails on 1600 px, tablet 820 px, phone 390 px), scaled down to fit — px sizes look exactly as visitors
+see them. "All places" shows one mock for each kind of place the ad uses — in the page (e.g. under the typing test),
+side rails, top banner, sticky bottom bar, floating corner card, full-screen (playable countdown) — each can be opened
+large; light / dark page. Plus a "How it will behave" summary.
 The preview uses neutral class names (`tya-cv-*`, copied from `ads.css` into `admin.css` by
 `scripts/sync-preview-css.mjs`, run before dev/build and checked by a test): ad blockers and browser shields hide
 `th-ad…` elements, which left only the "Sponsored" label visible in v2.10.0. If anything still hides it — or an image
@@ -51,12 +57,13 @@ under `/ads/` is blocked — the editor says so.
 | Link & clicks | link address (https:// or a site path), **what is clickable: the whole ad (default) or only the button**, new tab, UTM tags (the exact final link is shown), always `rel="sponsored"`. With video player controls on, only the button links |
 | Creative | **image**, **video** (MP4/WebM; autoplay, muted, loop, controls, *must watch to the end*) or **text only**; upload to Cloudinary (image ≤ 5 MB, video ≤ 40 MB, real file type checked) or paste an `https://` / `/path` address; alt text, poster; brand, headline, text, button text, link (new tab, UTM tags), label ("Sponsored" by default) |
 | Design | layout (media beside text / above text / **text over media** / text only), **text position** (9-point grid), alignment, font, headline colour / size / weight, text colour / size, **text background colour + opacity + padding**, card background (plain or gradient), border, corner radius, button colours and shape, media shape (16:9, 1:1 …), fit, focus |
+| **Image / video size** (v2.11.0) | **Automatic** (fills its part of the ad, as before) · **Width × height in px** (0 = automatic for that side; a lock keeps the file's real shape; common sizes 300×250, 336×280, 728×90, 970×250, 160×600, 300×600, 320×100, 468×60, "Real size") · **% of the real size** (1–400 %, same % for both sides or separate). Alignment left / centre / right. The editor measures the file's real size when it loads and saves it with the ad (`media.width` / `media.height`); the site also measures it if missing. Always shrinks to fit a smaller screen (keeps its shape). The sticky-bar and compact thumbnails keep their small size. `design.mediaSize`, `mediaDisplaySize()` in `select.ts`, `-sized` rules in `ads.css` |
 | Timing (full-screen placements) | use the placement's timing, or the ad's own: **3 / 5 / 10 / 15 / 20 / 30 / 45 / 60 s or any 1–120 s**, **skippable or not**, skip unlocks after N s, countdown ring on/off |
 | Where | placements (tick any, or **every placement** incl. future ones), only-on / never-on page patterns, devices (desktop / tablet / mobile), audience (everyone / guests / signed-in free members) |
 | When & how often | start / end date-time, weekdays, hours (overnight windows work), **priority** (higher first) and **weight** (share among equals), max per visitor per day, minutes between showings, stop after N impressions / clicks |
 
-Preview: inline card, compact, banner, sticky bar, floating, full-screen; light / dark; desktop / tablet / mobile width —
-rendered by the same component visitors get (`src/components/ads/AdCreative.tsx`).
+Preview: mock pages for each kind of place (see above) — rendered by the same component visitors get
+(`src/components/ads/AdCreative.tsx`).
 
 ### Placements (`src/data/adPlacements.ts`)
 | Id | Where | Type | Default |
@@ -65,8 +72,8 @@ rendered by the same component visitors get (`src/components/ads/AdCreative.tsx`
 | `site.before-footer` | every page, above the footer | inline | off |
 | `site.bottom-sticky` | every page, fixed bottom bar | sticky (closable, delay) | off |
 | `site.floating` | every page, bottom-left card | floating (closable, delay) | off |
+| `site.rail-left` / `site.rail-right` (v2.11.0) | empty space left / right of the page on wide screens (gap ≥ 120 px, about 1540 px+); fade near the footer; never on tablets / phones | rail (closable, 2 s delay) | on — **home page only** (`/`); add pages in the placement |
 | `site.page-entry` | every page, when it opens | full-screen | off |
-| `home.top` | home, above the typing test | inline | on* |
 | `home.results` | home, under the test result | inline | on |
 | `home.after-test` | home, right after the typing test | inline | on* |
 | `home.mid` | home, between tools and "what makes this different" | inline | on* |
@@ -92,6 +99,10 @@ rendered by the same component visitors get (`src/components/ads/AdCreative.tsx`
 
 \* on, but empty until an ad chooses it (or an ad uses "Every placement").
 
+**Removed in v2.11.0:** `home.top` (between the intro and the typing test) — it pushed the test down the page. The home
+page now shows ads in the side rails (wide screens), right below the typing test, under the result, and between later
+sections. Ads that targeted only `home.top` show nowhere until another place is ticked.
+
 **Full-screen placements show length, skippable / can't skip, skip after and "show again after" right on their row**
 (saved at once). Per placement (Advertising → Placements, click one): on/off; **rotation** — one ad by priority+weight, random, in turn
 (sequence), **several together (stack)** or **carousel** (N ads, S seconds each); full-screen length / skippable / skip
@@ -107,6 +118,15 @@ ad editor and the navbar by itself. `tests/ads.test.ts` fails if an id is used b
 ### Settings (`AdSettings`)
 Show ads (master), label, show to signed-in free members, max full-screen ads per visitor per hour (default 4), seconds
 between two full-screen ads (default 60), pages that never show ads, count impressions/clicks, `utm_source`.
+v2.11.0: **most ads on one page** (`maxPerPage`, default 4, 0 = no limit; full-screen ads don't count) and **same ad only
+once per page** (`oncePerPage`, default on).
+
+### Calmer pages (v2.11.0)
+Slots on a page ask for ads together (`AdsProvider.request`, answered ~0.1 s later) and are filled in **rank order** —
+side rails first, then "below the typing test" / "under the result", then other inline places, banners, sticky,
+floating (`rank` in `AdPlacement`, `placementRank()`). With "once per page", an ad already on the page isn't picked again;
+when ads run out or the page limit is reached, lower-ranked slots stay empty (no blank box). Closing a slot frees its
+share.
 
 ### How it runs
 * `GET /api/campaigns/live` — active ads + enabled placements + display settings; cached 30 s per process and dropped

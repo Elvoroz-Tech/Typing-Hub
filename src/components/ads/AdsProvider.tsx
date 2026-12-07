@@ -7,6 +7,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { lsGet, lsSet, LS } from "@/lib/client/storage";
 import type { AdFeed, PlacementConfig, PublicAd } from "@/lib/shared/ads/schema";
 import { deviceFor, matchAny, pickAds } from "@/lib/shared/ads/select";
+import { placementById, placementRank } from "@/data/adPlacements";
 
 /**
  * Loads the ad feed once per visit and decides, in the browser, which ad each placement shows (v2.10.0).
@@ -15,6 +16,9 @@ import { deviceFor, matchAny, pickAds } from "@/lib/shared/ads/select";
  * Per-visitor memory (localStorage, this browser only): when each ad was last seen (24 h, for per-visitor caps),
  * the round-robin position of "sequence" placements, when each placement last showed (frequency caps) and when
  * interstitials were shown (hourly limit). Counters go to the server in small batches (no visitor id).
+ *
+ * v2.11.0 — calmer pages: at most `maxPerPage` ad slots are filled on one page (first come, top of the page first;
+ * full-screen ads don't count) and, with `oncePerPage`, the same ad never shows twice on one page.
  */
 interface Memory { seen: Record<string, number[]>; seq: Record<string, number>; place: Record<string, number>; inter: number[] }
 type TrackType = "i" | "c" | "s" | "f";
@@ -27,8 +31,16 @@ interface AdsCtx {
   label: string;
   source: string;
   config: (placement: string) => PlacementConfig | null;
-  /** Choose ads for a placement now (respects caps, pages, device, schedule). */
+  /** Choose ads for a placement now (respects caps, pages, device, schedule, and the per-page limits). */
   pick: (placement: string) => PublicAd[];
+  /** A slot was closed or removed — its share of the page limit is free again. */
+  release: (placement: string) => void;
+  /**
+   * Ask for ads for a slot. Requests made at about the same moment (a page opening) are answered together in
+   * placement-rank order (side rails and "below the test" first), so the most useful slots get ads first.
+   * Returns a cancel function.
+   */
+  request: (placement: string, done: (ads: PublicAd[]) => void) => () => void;
   impression: (ad: PublicAd, placement: string) => void;
   track: (adId: string, placement: string, t: TrackType) => void;
   placementDue: (placement: string, capMinutes: number) => boolean;
@@ -55,6 +67,10 @@ export function AdsProvider({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const [feed, setFeed] = useState<AdFeed | null>(null);
   const queue = useRef<{ a: string; p: string; t: TrackType }[]>([]);
+  /** Which ads each slot shows on the current page (per-page limit and "once per page"). */
+  const onPage = useRef<{ path: string; slots: Map<string, string[]> }>({ path, slots: new Map() });
+  const pending = useRef<{ p: string; done: (ads: PublicAd[]) => void; off: boolean }[]>([]);
+  const timer = useRef(0);
   const isAdmin = path.startsWith("/admin");
   const typing = useTypingNow();
 
@@ -103,6 +119,7 @@ export function AdsProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AdsCtx>(() => {
     const config = (p: string) => feed?.placements?.[p] || null;
+    let pick: AdsCtx["pick"] = () => [];
     const track = (a: string, p: string, t: TrackType) => {
       if (!s?.trackStats || !/^[a-f0-9]{24}$/.test(a)) return;
       queue.current.push({ a, p, t });
@@ -114,16 +131,46 @@ export function AdsProvider({ children }: { children: ReactNode }) {
       label: s?.label || "Sponsored",
       source: s?.utmSource || "site",
       config,
-      pick: (p) => {
+      pick: (pick = (p) => {
         const cfg = config(p);
         if (!active || !cfg || !feed?.ads?.length) return [];
+        const page = onPage.current;
+        if (page.path !== path) onPage.current = { path, slots: new Map() };
+        const slots = onPage.current.slots;
+        const counts = placementById(p)?.type !== "interstitial";
+        let pool = feed.ads;
+        if (counts) {
+          slots.delete(p);
+          if ((s?.maxPerPage ?? 0) > 0 && slots.size >= (s?.maxPerPage ?? 0)) return [];
+          if (s?.oncePerPage !== false) {
+            const used = new Set([...slots.values()].flat());
+            pool = feed.ads.filter((a) => !used.has(a._id));
+          }
+        }
         const mem = readMem();
-        const chosen = pickAds(feed.ads, cfg, { placement: p, path, device: deviceFor(window.innerWidth), signedIn: !!user, now: new Date(), seen: mem.seen }, Math.random, mem.seq[p] || 0);
+        const chosen = pickAds(pool, cfg, { placement: p, path, device: deviceFor(window.innerWidth), signedIn: !!user, now: new Date(), seen: mem.seen }, Math.random, mem.seq[p] || 0);
         if (cfg.rotation === "sequence" && chosen.length) {
           mem.seq[p] = (mem.seq[p] || 0) + 1;
           lsSet(LS.ads, mem);
         }
+        if (counts && chosen.length) slots.set(p, chosen.map((a) => a._id));
         return chosen;
+      }),
+      request: (p, done) => {
+        const job = { p, done, off: false };
+        pending.current.push(job);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => {
+          const jobs = pending.current.splice(0).filter((j) => !j.off);
+          jobs.sort((a, b) => placementRank(a.p) - placementRank(b.p));
+          for (const j of jobs) j.done(pick(j.p));
+        }, 120);
+        return () => {
+          job.off = true;
+        };
+      },
+      release: (p) => {
+        onPage.current.slots.delete(p);
       },
       impression: (ad, p) => {
         const mem = readMem();
@@ -158,7 +205,7 @@ export function AdsProvider({ children }: { children: ReactNode }) {
 }
 
 const OFF: AdsCtx = {
-  active: false, typing: false, label: "Sponsored", source: "site", config: () => null, pick: () => [], impression: () => {}, track: () => {},
+  active: false, typing: false, label: "Sponsored", source: "site", config: () => null, pick: () => [], release: () => {}, request: () => () => {}, impression: () => {}, track: () => {},
   placementDue: () => false, interstitialAllowed: () => false, markInterstitial: () => {},
 };
 

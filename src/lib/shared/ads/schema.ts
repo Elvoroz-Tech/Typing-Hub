@@ -24,6 +24,8 @@ export const AUDIENCES = ["everyone", "guests", "members"] as const;
 export const ROTATIONS = ["weighted", "random", "sequence", "stack", "carousel"] as const;
 export const DURATION_PRESETS = [3, 5, 10, 15, 20, 30, 45, 60] as const;
 export const CLICK_AREAS = ["whole", "button"] as const;
+/** Image / video size (v2.11.0): auto (fits the ad), fixed width × height in px, or a % of the file's real size. */
+export const MEDIA_SIZE_MODES = ["auto", "fixed", "percent"] as const;
 
 export type AdStatus = (typeof AD_STATUSES)[number];
 export type AdKind = (typeof AD_KINDS)[number];
@@ -68,6 +70,26 @@ export const adDesignSchema = z.object({
   mediaRatio: z.enum(MEDIA_RATIOS).default("auto"),
   mediaFit: z.enum(["cover", "contain"]).default("cover"),
   mediaFocus: z.enum(["top", "center", "bottom"]).default("center"),
+  /**
+   * v2.11.0 — how big the image / video is shown.
+   *  - auto: fills its part of the ad (as before);
+   *  - fixed: width × height in px (0 = automatic for that side, keeping the shape);
+   *  - percent: a % of the file's real width / height (media.width / media.height, measured when it loads).
+   * Never wider than the space on the visitor's screen (it shrinks, keeping the shape). The thumbnails of the sticky
+   * bar and compact cards keep their small size.
+   */
+  mediaSize: z
+    .object({
+      mode: z.enum(MEDIA_SIZE_MODES).default("auto"),
+      width: z.number().int().min(0).max(4000).default(0),
+      height: z.number().int().min(0).max(4000).default(0),
+      widthPct: z.number().int().min(1).max(400).default(100),
+      heightPct: z.number().int().min(1).max(400).default(100),
+      /** percent: height follows width (same %). fixed: typing one side fills the other from the real shape. */
+      lockRatio: z.boolean().default(true),
+      align: z.enum(TEXT_ALIGNS).default("center"),
+    })
+    .default({ mode: "auto", width: 0, height: 0, widthPct: 100, heightPct: 100, lockRatio: true, align: "center" }),
 });
 export type AdDesign = z.infer<typeof adDesignSchema>;
 
@@ -88,8 +110,15 @@ export const adCampaignSchema = z.object({
   notes: z.string().trim().max(300).default(""),
   kind: z.enum(AD_KINDS).default("image"),
   media: z
-    .object({ url: safeUrl.default(""), posterUrl: safeUrl.default(""), alt: z.string().trim().max(160).default("") })
-    .default({ url: "", posterUrl: "", alt: "" }),
+    .object({
+      url: safeUrl.default(""),
+      posterUrl: safeUrl.default(""),
+      alt: z.string().trim().max(160).default(""),
+      /** Real size of the file in px (v2.11.0, measured by the editor when it loads; 0 = not known yet). */
+      width: z.number().int().min(0).max(20000).default(0),
+      height: z.number().int().min(0).max(20000).default(0),
+    })
+    .default({ url: "", posterUrl: "", alt: "", width: 0, height: 0 }),
   video: z
     .object({
       autoplay: z.boolean().default(true),
@@ -192,6 +221,10 @@ export const adSettingsSchema = z.object({
   trackStats: z.boolean().default(true),
   /** Add utm_source/utm_medium/utm_campaign/utm_content to ad links (each ad can turn it off). */
   utmSource: z.string().trim().max(60).regex(/^[\w-]*$/).default(""),
+  /** v2.11.0 — at most this many ad slots filled on one page (0 = no limit). Higher on the page wins. */
+  maxPerPage: z.number().int().min(0).max(20).default(4),
+  /** v2.11.0 — the same ad is shown only once on a page (another ad, or nothing, fills the other slots). */
+  oncePerPage: z.boolean().default(true),
 });
 export type AdSettings = z.infer<typeof adSettingsSchema>;
 
@@ -219,7 +252,7 @@ export interface PublicAd {
 
 export interface AdFeed {
   enabled: boolean;
-  settings?: Pick<AdSettings, "label" | "showToMembers" | "maxInterstitialsPerHour" | "interstitialGapSeconds" | "hidePaths" | "trackStats" | "utmSource">;
+  settings?: Pick<AdSettings, "label" | "showToMembers" | "maxInterstitialsPerHour" | "interstitialGapSeconds" | "hidePaths" | "trackStats" | "utmSource" | "maxPerPage" | "oncePerPage">;
   placements?: Record<string, PlacementConfig>;
   ads?: PublicAd[];
 }

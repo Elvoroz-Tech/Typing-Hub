@@ -1,4 +1,4 @@
-import { placementConfigSchema, type Device, type PlacementConfig, type PublicAd, type Rotation } from "./schema";
+import { placementConfigSchema, type AdDesign, type Device, type PlacementConfig, type PublicAd, type Rotation } from "./schema";
 import { placementById } from "@/data/adPlacements";
 
 /**
@@ -144,4 +144,31 @@ export function adLink(ad: Pick<PublicAd, "_id" | "name" | "link">, placement: s
   } catch {
     return url;
   }
+}
+
+/**
+ * v2.11.0 — the size an image / video is shown at, from the ad's "Image / video size" setting.
+ * Returns null for "auto" (fills its part of the ad) or when a % is asked but the real size isn't known yet.
+ * `natural` = the file's real size in px (stored with the ad, or measured in the browser).
+ */
+export function mediaDisplaySize(
+  size: AdDesign["mediaSize"] | undefined,
+  natural: { width: number; height: number },
+): { w: number | null; h: number | null } | null {
+  if (!size || size.mode === "auto") return null;
+  const nw = natural.width > 0 ? natural.width : 0;
+  const nh = natural.height > 0 ? natural.height : 0;
+  if (size.mode === "percent") {
+    if (!nw || !nh) return null;
+    const hp = size.lockRatio ? size.widthPct : size.heightPct;
+    return { w: Math.max(1, Math.round((nw * size.widthPct) / 100)), h: Math.max(1, Math.round((nh * hp) / 100)) };
+  }
+  let w = size.width > 0 ? size.width : null;
+  let h = size.height > 0 ? size.height : null;
+  if (!w && !h) return null;
+  if (size.lockRatio && nw && nh) {
+    if (w && !h) h = Math.max(1, Math.round((w * nh) / nw));
+    else if (h && !w) w = Math.max(1, Math.round((h * nw) / nh));
+  }
+  return { w, h };
 }

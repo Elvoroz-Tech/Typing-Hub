@@ -13,7 +13,7 @@ import { toast } from "@/lib/client/alerts";
 import { PageHeader, DataTable, FilterBar, Select, DateRange, useList, useLoad, Drawer, Badge, Chips, Kpi, Bars, ErrorNote, Loading, fmtNum, fmtDateTime, type Column } from "../ui";
 import { UserDrawer } from "./people";
 import type { AdminCtx, AdminSection } from "../types";
-import type { VisitSettings } from "@/lib/shared/visitors";
+import { VISIT_CHECKS, VIEW_OUTCOMES, type VisitCheckKey, type VisitSettings } from "@/lib/shared/visitors";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -37,6 +37,7 @@ interface Report {
   campaigns: { source: string; medium: string; campaign: string; visits: number; uniques: number }[];
   countries: K[]; cities: K[]; devices: K[]; browsers: K[]; os: K[]; langs: K[]; screens: K[];
   hours: number[]; weekdays: { key: string; visits: number }[]; frequency: { key: string; visitors: number }[]; bots: { key: string; hits: number }[];
+  checks?: { totals: Record<VisitCheckKey, number>; since: string | null };
 }
 
 export const fmtDur = (ms: number) => {
@@ -146,8 +147,69 @@ function OverviewTab({ r, go }: { r: Report; go: (t: string) => void }) {
           <ShareList rows={r.sources.map((x) => ({ key: x.key, n: x.visits }))} unit="visits" />
         </section>
       </div>
+      {r.checks && <CountingCheck c={r.checks} pageviews={k.pageviews} />}
       {k.botHits > 0 && <p className="tya-small tya-muted"><Bot size={13} /> {fmtNum(k.botHits)} bot page loads were kept out of these numbers — see <a href="#visitors/bots">Bots</a>.</p>}
     </>
+  );
+}
+
+/**
+ * Counting check (v2.11.0): every page load the counter received in this period and what happened to it. Answers
+ * "why does Cloudflare show more?" with numbers instead of guesses.
+ */
+const CHECK_HELP: Partial<Record<VisitCheckKey, string>> = {
+  counted: "Page views by real visitors — these are the numbers on this page.",
+  bot: "Crawlers and automated browsers that ran the page (Google, AI bots, SEO tools …). Cloudflare counts some of these.",
+  admin: "Browsers signed in to this admin panel — you and other admins testing the site. Cloudflare counts these.",
+  ignored: "Pages listed under Settings → pages never counted.",
+  off: "Counting was switched off in Settings.",
+  limited: "More than 120 page loads a minute from one network — usually a bot or a script.",
+  invalid: "Beacons with broken data (very old browsers or tampering).",
+  foreign: "Beacons sent from another website — never counted.",
+  error: "The database didn't answer in time. If this is high, check the server logs.",
+};
+function CountingCheck({ c, pageviews }: { c: NonNullable<Report["checks"]>; pageviews: number }) {
+  const t = c.totals;
+  const received = VIEW_OUTCOMES.reduce((n, k) => n + (t[k] || 0), 0);
+  const notCounted = received - (t.counted || 0);
+  return (
+    <section className="tya-card tya-check">
+      <div className="tya-card-head">
+        <strong>Counting check — every page load received</strong>
+        <span className="tya-small tya-muted">{c.since ? `recorded since ${c.since}` : "starts with this update"}</span>
+      </div>
+      {received === 0 ? (
+        <p className="tya-small tya-muted">Nothing recorded yet for this period. The check started with the v2.11.0 update; open the site in another browser (not signed in to the admin) and refresh this page.</p>
+      ) : (
+        <>
+          <div className="tya-check-sum">
+            <span><b>{fmtNum(received)}</b> page loads reached the counter</span>
+            <span><b>{fmtNum(t.counted || 0)}</b> counted as real visitors</span>
+            <span><b>{fmtNum(notCounted)}</b> kept out (below)</span>
+          </div>
+          <ul className="tya-check-list">
+            {VIEW_OUTCOMES.filter((k) => (t[k] || 0) > 0 || k === "counted" || k === "bot" || k === "admin").map((k) => (
+              <li key={k} className={`tya-check-${k}`}>
+                <span className="tya-check-bar" style={{ width: `${received ? Math.max(2, ((t[k] || 0) / received) * 100) : 0}%` }} aria-hidden="true" />
+                <span><strong>{VISIT_CHECKS[k]}</strong><small>{CHECK_HELP[k]}</small></span>
+                <span className="tya-check-n">{fmtNum(t[k] || 0)}</span>
+              </li>
+            ))}
+          </ul>
+          {(t.noapp || 0) > 0 && <p className="tya-small tya-muted">{fmtNum(t.noapp)} counted page view{t.noapp === 1 ? "" : "s"} ended before the site&apos;s app had started (slow phone or old browser). Before v2.11.0 these visitors were not counted at all.</p>}
+        </>
+      )}
+      <details className="tya-check-cf">
+        <summary>Comparing with Cloudflare Web Analytics</summary>
+        <ul>
+          <li>Compare Cloudflare&apos;s <b>Page views</b> with <b>page loads reached the counter</b> above ({fmtNum(received)}), and its <b>Visits</b> with Visits here — not with <b>Unique visitors</b>. Cloudflare has no unique-visitor number; one person reading 10 pages is 10 page views there and 1 visitor here.</li>
+          <li>Cloudflare counts <b>your own (admin) visits</b> and bots that run JavaScript; here they are kept out (rows above).</li>
+          <li>Cloudflare uses UTC days; this page uses India days (5:30 h later), so a single day can differ.</li>
+          <li>Ad blockers and Brave block Cloudflare&apos;s script more often than this counter, so Cloudflare can also show <i>fewer</i> real visitors.</li>
+          <li>Real-visitor page views here: <b>{fmtNum(pageviews)}</b>.</li>
+        </ul>
+      </details>
+    </section>
   );
 }
 

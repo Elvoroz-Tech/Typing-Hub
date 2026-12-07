@@ -331,7 +331,7 @@ function PlacementDrawer({ p, allAds, onClose, onSaved }: { p: PlacementRow; all
   const set = (patch: Partial<PlacementConfig>) => setC((x) => ({ ...x, ...patch }));
   const def = placementById(p.id)!;
   const inter = def.type === "interstitial";
-  const fixed = def.type === "sticky" || def.type === "floating" || def.type === "banner";
+  const fixed = def.type === "sticky" || def.type === "floating" || def.type === "banner" || def.type === "rail";
   const save = async () => {
     setSaving(true);
     const r = await api(`/api/admin/campaigns/placements/${p.id}`, { method: "PUT", body: c });
@@ -440,6 +440,11 @@ function SettingsTab({ state }: { state: ReturnType<typeof useLoad<SettingsResp>
           <Num label="Full-screen ads per visitor per hour" suffix="0 = no limit" value={s.maxInterstitialsPerHour} min={0} max={60} onChange={(n) => set({ maxInterstitialsPerHour: n })} />
           <Num label="Seconds between two full-screen ads" value={s.interstitialGapSeconds} min={0} max={86400} onChange={(n) => set({ interstitialGapSeconds: n })} />
         </div>
+        <div className="tya-form-row">
+          <Num label="Most ads on one page" suffix="0 = no limit" value={s.maxPerPage} min={0} max={20} onChange={(n) => set({ maxPerPage: n })} />
+          <Toggle label="Same ad only once per page" on={s.oncePerPage} onChange={(v) => set({ oncePerPage: v })} hint="Another ad (or nothing) fills the other places on that page" />
+        </div>
+        <p className="tya-small tya-muted" style={{ margin: 0 }}>Keeps pages usable: slots higher on the page are filled first; full-screen ads don&apos;t count. Side rails count only on wide screens where they show.</p>
         <label className="tya-field">Never show any ad on these pages (one per line)<textarea rows={4} value={s.hidePaths.join("\n")} onChange={(e) => set({ hidePaths: lines(e.target.value) })} placeholder={"/user/subscription\n/privacy"} /></label>
         <div className="tya-row" style={{ justifyContent: "flex-end" }}><button className="th-btn th-btn-primary" disabled={saving} onClick={save}><Save size={15} /> {saving ? "Saving…" : "Save settings"}</button></div>
       </div>

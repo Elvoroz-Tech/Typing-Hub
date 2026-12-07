@@ -172,7 +172,8 @@ test("ad APIs follow the conventions and avoid ad-blocker words in admin address
 test("v2.10.1: the admin preview uses neutral class names (ad blockers hid it) with styles in sync with ads.css", async () => {
   const { execFileSync } = await import("node:child_process");
   execFileSync(process.execPath, [join(process.cwd(), "scripts/sync-preview-css.mjs"), "--check"], { stdio: "pipe" });
-  const page = read("src/components/admin/pages/promotions-studio.tsx");
+  // v2.11.0: the preview (with the creative) lives in promotions-preview.tsx.
+  const page = read("src/components/admin/pages/promotions-studio.tsx") + read("src/components/admin/pages/promotions-preview.tsx");
   assert.match(page, /classBase="tya-cv"/);
   assert.doesNotMatch(page, /th-ad-/);
   assert.doesNotMatch(read("src/components/admin/pages/promotions.tsx"), /className="th-ad/);
@@ -197,4 +198,42 @@ test("v2.10.1: no ad shows while the visitor is typing", () => {
   assert.match(read("src/components/ads/Interstitial.tsx"), /ads\.typing/);
   assert.match(read("src/components/ads/GlobalAdSlots.tsx"), /ads\.typing/);
   assert.match(read("src/styles/ads.css"), /\.th-adslot\[data-paused\] \{ visibility: hidden;/);
+});
+
+// ── v2.11.0 ──────────────────────────────────────────────────────────────────────────────────────────────
+test("v2.11.0: image / video size — exact px or % of the real size, never for thumbnails", async () => {
+  const { mediaDisplaySize } = await import("../src/lib/shared/ads/select");
+  const d = adCampaignSchema.parse({ name: "x" }).design;
+  assert.equal(d.mediaSize.mode, "auto");
+  assert.equal(mediaDisplaySize(d.mediaSize, { width: 1282, height: 882 }), null);
+  const fixed = { ...d.mediaSize, mode: "fixed" as const, width: 300, height: 0, lockRatio: true };
+  assert.deepEqual(mediaDisplaySize(fixed, { width: 1200, height: 600 }), { w: 300, h: 150 });
+  assert.deepEqual(mediaDisplaySize({ ...fixed, height: 250, lockRatio: false }, { width: 1200, height: 600 }), { w: 300, h: 250 });
+  assert.deepEqual(mediaDisplaySize({ ...fixed, width: 0, height: 100 }, { width: 1200, height: 600 }), { w: 200, h: 100 });
+  assert.equal(mediaDisplaySize({ ...fixed, width: 0, height: 0 }, { width: 1200, height: 600 }), null);
+  const pct = { ...d.mediaSize, mode: "percent" as const, widthPct: 50, heightPct: 20, lockRatio: true };
+  assert.deepEqual(mediaDisplaySize(pct, { width: 1282, height: 882 }), { w: 641, h: 441 });
+  assert.deepEqual(mediaDisplaySize({ ...pct, lockRatio: false }, { width: 1000, height: 500 }), { w: 500, h: 100 });
+  assert.equal(mediaDisplaySize(pct, { width: 0, height: 0 }), null, "% waits for the real size");
+  assert.ok(!adCampaignSchema.safeParse({ name: "x", design: { mediaSize: { mode: "fixed", width: 99999 } } }).success);
+  const c = read("src/components/ads/AdCreative.tsx");
+  assert.match(c, /THUMB_VARIANTS: CreativeVariant\[\] = \["sticky", "compact"\]/);
+  assert.ok(read("src/styles/ads.css").includes(".th-ad-sized .th-ad-media img"));
+  assert.ok(read("src/styles/admin.css").includes(".tya-cv-sized .tya-cv-media img"), "preview styles synced");
+});
+
+test("v2.11.0: home page — no ad between the intro and the test; side rails; calmer pages", () => {
+  assert.ok(!PLACEMENT_IDS.includes("home.top"));
+  assert.doesNotMatch(read("src/app/(site)/page.tsx"), /home\.top/);
+  for (const id of ["site.rail-left", "site.rail-right"]) {
+    const p = AD_PLACEMENTS.find((x) => x.id === id)!;
+    assert.equal(p.type, "rail");
+    assert.deepEqual(p.defaults.pagesInclude, ["/"]);
+  }
+  const s = adSettingsSchema.parse({});
+  assert.equal(s.maxPerPage, 4);
+  assert.equal(s.oncePerPage, true);
+  const g = read("src/components/ads/GlobalAdSlots.tsx");
+  assert.match(g, /RAIL_MIN = 120/);
+  assert.match(read("src/components/ads/AdsProvider.tsx"), /placementRank\(a\.p\) - placementRank\(b\.p\)/);
 });

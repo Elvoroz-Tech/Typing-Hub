@@ -47,10 +47,16 @@ export function AdSlot({ id, variant, className = "" }: { id: string; variant?: 
       setChosen([]);
       return;
     }
-    setChosen(ads.pick(id));
-    setIndex(0);
-    setHidden(false);
+    // v2.11.0: answered together with the page's other slots, most useful places first.
+    const cancel = ads.request(id, (list) => {
+      setChosen(list);
+      setIndex(0);
+      setHidden(false);
+    });
+    return cancel;
   }, [ads.active, cfg, id, path]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Free this slot's share of the page limit when it goes away (v2.11.0).
+  useEffect(() => () => ads.release(id), [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Delay (sticky / floating).
   useEffect(() => {
@@ -71,10 +77,10 @@ export function AdSlot({ id, variant, className = "" }: { id: string; variant?: 
   // While typing no ad is visible anywhere: fixed ones are removed, inline ones keep their space (no page jump) but
   // are invisible and not counted.
   if (ads.typing && (type === "sticky" || type === "floating")) return null;
-  const v: CreativeVariant = variant || (type === "sticky" ? "sticky" : type === "floating" ? "floating" : type === "banner" ? "banner" : "card");
+  const v: CreativeVariant = variant || (type === "sticky" ? "sticky" : type === "floating" ? "floating" : type === "banner" ? "banner" : type === "rail" ? "rail" : "card");
   const shown = cfg.rotation === "stack" ? chosen : [chosen[Math.min(index, chosen.length - 1)]];
-  const closeBtn = cfg.closable && (type === "sticky" || type === "floating" || type === "banner") && (
-    <button className="th-adslot-close" aria-label="Close" onClick={() => { close(id); setHidden(true); }}>
+  const closeBtn = cfg.closable && (type === "sticky" || type === "floating" || type === "banner" || type === "rail") && (
+    <button className="th-adslot-close" aria-label="Close" onClick={() => { close(id); setHidden(true); ads.release(id); }}>
       <X size={14} />
     </button>
   );

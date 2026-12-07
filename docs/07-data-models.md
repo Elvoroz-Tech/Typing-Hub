@@ -32,9 +32,9 @@ Legacy fields (old `tokens` array, plaintext `otp`, B2B fields) remain in old do
 ## Advertising (v2.10.0)
 | Model | Holds |
 |---|---|
-| `AdCampaign` | one ad: creative, design, timing, targeting, schedule, weight / priority, caps (validated by `adCampaignSchema`, nested parts stored as plain objects), `seedKey` for the starter ads |
+| `AdCampaign` | one ad: creative, design, timing, targeting, schedule, weight / priority, caps (validated by `adCampaignSchema`, nested parts stored as plain objects), `seedKey` for the starter ads. v2.11.0: `media.width` / `media.height` (real file size) and `design.mediaSize` (auto / fixed px / % of real size) — older ads get the defaults when read |
 | `AdPlacement` | `placementId` + saved `config` (no document = defaults from `src/data/adPlacements.ts`) |
-| `AdSettings` | key `main`: site-wide settings + `seeded` |
+| `AdSettings` | key `main`: site-wide settings + `seeded` (v2.11.0: `maxPerPage`, `oncePerPage`) |
 | `AdStat` | daily counters per day × ad × placement (impressions, clicks, skips, completes); TTL 400 days; no visitor data |
 
 ## Visitor analytics (v2.10.0, doc 36)
@@ -44,6 +44,7 @@ Legacy fields (old `tokens` array, plaintext `otp`, B2B fields) remain in old do
 | `VisitSession` | one visit (30-min idle rule): start / end, pages, entry / exit, new?, source, UTM, place, device — TTL 400 days |
 | `PageView` | page, title, time, time spent — TTL 400 days |
 | `BotHit` | day × bot × page counts — TTL 180 days |
+| `VisitCheck` (v2.11.0) | Counting check: day × outcome (counted, bot, admin, ignored, off, limited, invalid, foreign, error, noapp) counts — TTL 180 days |
 | `VisitSettings` | key `main`: enabled, excludeAdmins, ignorePaths |
 
 No IP addresses or cookies are stored.

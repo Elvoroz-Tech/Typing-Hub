@@ -39,10 +39,16 @@ panel shows everyone as "Admin".) The panel is protected instead by:
 | **API endpoints**, by area (Public, Members, Sign-in, Admin, Webhooks, Cron) with methods | every `src/app/api/**/route.ts` |
 | **Data** collections | every `src/models/*.ts` |
 
-Navbar: **search everything** (`/` or Ctrl/⌘+K; Enter opens the first result), category pills with counts, collapsible
+**Top bar search (v2.11.0, `AdminSearch.tsx`)** — moved out of the sidebar into the top bar: search everything (`/` or
+Ctrl/⌘+K), the category filter with counts (All · Admin · Site pages · Features · Ad placements · API endpoints · Data)
+inside its drop-down, results grouped by category (8 each, "See all n"), ↑ / ↓ to move, Enter to open, Esc to close.
+Without words it browses the chosen category. On phones it is an icon that opens a full-width search.
+
+**Sidebar** (`AdminNav.tsx`): the plain lists — admin sections always open, the other categories fold; collapsible
 groups (remembered per browser), section tabs as sub-items (e.g. Advertising › Placements), **"new" dots** for anything
-added since the admin last looked (+ "Mark all seen"), counters (new enquiries). Clicking a page opens it on the site;
-a placement opens its settings; an endpoint / model opens the System map.
+added since the admin last looked (+ "Mark all seen"; opening something from the search also clears its dot), counters
+(new enquiries). Clicking a page opens it on the site; a placement opens its settings; an endpoint / model opens the
+System map.
 
 **Add an admin page:** create `src/components/admin/pages/reports.tsx` with
 `export const adminSections: AdminSection[] = [{ id: "reports", label: "Reports", group: "Content", icon: BarChart3, description: "…", render: (ctx) => <ReportsPage /> }]`

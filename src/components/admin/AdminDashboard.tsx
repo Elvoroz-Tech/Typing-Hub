@@ -5,6 +5,7 @@
  * src/components/admin/pages/*.tsx that exports `adminSections` is discovered by scripts/gen-system-map.mjs, so a new
  * admin page needs no change here. The address holds the place (#users, #promotions/placements …) so refresh and the
  * back button keep it. 2FA lock: until it is on, only Security is shown. Nothing on the public site changes.
+ * v2.11.0: the search (with its category filter) lives in the top bar (AdminSearch); the sidebar keeps the lists.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -12,6 +13,7 @@ import { LogOut, Menu } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { api } from "@/lib/client/api";
 import { AdminNav } from "./AdminNav";
+import { AdminSearch } from "./AdminSearch";
 import { adminSections } from "./registry";
 import type { AdminMe } from "./types";
 
@@ -67,6 +69,7 @@ export function AdminDashboard() {
             <strong>{section?.label || "Overview"}</strong>
             {tab && <><span aria-hidden="true">/</span><span>{tab.label}</span></>}
           </div>
+          <AdminSearch go={go} locked={!me.mfa} />
           <div className="tya-appbar-right">
             <span className="tya-row tya-small tya-muted" title={host}><span className="tya-status-dot" aria-hidden="true" />{host.startsWith("staging.") ? "Staging" : host.includes("localhost") ? "Local" : "Live site"}</span>
             <a className="th-btn th-btn-sm th-btn-ghost" href="/" target="_blank" rel="noopener">Open site</a>

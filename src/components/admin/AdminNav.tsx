@@ -1,16 +1,16 @@
 "use client";
 
 /**
- * Advanced admin navbar (v2.10.0). Built entirely from the registry (./registry.ts), so new admin pages, site pages,
- * features, ad placements, API endpoints and data models appear here by themselves.
+ * Admin sidebar navigation (v2.10.0, search moved to the top bar in v2.11.0 — see ./AdminSearch.tsx). Built entirely
+ * from the registry (./registry.ts), so new admin pages, site pages, features, ad placements, API endpoints and data
+ * models appear here by themselves.
  *
- * - Search everything (press "/" or Ctrl/⌘+K); results across all categories.
- * - Category pills: All · Admin · Site pages · Features · Ad placements · API · Data, with counts.
+ * - Admin sections always open; the other categories (Site pages, Features, Ad placements, API, Data) fold.
  * - Collapsible groups (remembered in this browser).
  * - "New" dots for anything added since this admin last looked (remembered in this browser); "Mark all seen".
  */
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, ExternalLink, Search, X, Sparkle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronRight, ExternalLink, Sparkle } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { navCatalog, type NavEntry, type NavCategory } from "./registry";
 
@@ -31,15 +31,21 @@ const write = (k: string, v: unknown) => {
     /* private mode */
   }
 };
+const SEEN_EVENT = "tya-nav-seen";
+
+/** Mark entries as seen (clears their "new" dot) — used by the sidebar and the top-bar search. */
+export function markNavSeen(keys: string[]) {
+  const stored = read<string[] | null>(KNOWN_KEY, null);
+  if (!stored) return;
+  write(KNOWN_KEY, [...new Set([...stored, ...keys])]);
+  window.dispatchEvent(new Event(SEEN_EVENT));
+}
 
 export function AdminNav({ current, go, locked, onNavigate }: { current: string; go: (target: string) => void; locked: boolean; onNavigate?: () => void }) {
   const catalog = useMemo<NavCategory[]>(() => navCatalog(), []);
-  const [q, setQ] = useState("");
-  const [cat, setCat] = useState("all");
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [known, setKnown] = useState<Set<string> | null>(null);
   const [badges, setBadges] = useState<Record<string, number>>({});
-  const box = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setOpen(read(OPEN_KEY, { "cat:admin": true }));
@@ -49,6 +55,9 @@ export function AdminNav({ current, go, locked, onNavigate }: { current: string;
       write(KNOWN_KEY, all); // first visit: everything counts as known
       setKnown(new Set(all));
     } else setKnown(new Set(stored));
+    const sync = () => setKnown(new Set(read<string[]>(KNOWN_KEY, [])));
+    window.addEventListener(SEEN_EVENT, sync);
+    return () => window.removeEventListener(SEEN_EVENT, sync);
   }, [catalog]);
 
   // Counters (e.g. new enquiries) — reloaded when the page changes.
@@ -60,18 +69,6 @@ export function AdminNav({ current, go, locked, onNavigate }: { current: string;
       api<Record<string, unknown>>(b.url).then((r) => r.ok && setBadges((x) => ({ ...x, [e.key]: b.pick(r.data) })));
     }
   }, [catalog, current, locked]);
-
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName || "") || (e.target as HTMLElement)?.isContentEditable;
-      if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing)) {
-        e.preventDefault();
-        box.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, []);
 
   const isNew = (e: NavEntry) => !!known && !known.has(e.key);
   const newCount = known ? catalog.reduce((n, c) => n + c.entries.filter(isNew).length, 0) : 0;
@@ -87,20 +84,17 @@ export function AdminNav({ current, go, locked, onNavigate }: { current: string;
     write(OPEN_KEY, next);
   };
 
-  const needle = q.trim().toLowerCase();
-  const terms = needle.split(/\s+/).filter(Boolean);
   const visible = catalog
     .filter((c) => !locked || c.id === "admin")
     .map((c) => ({
       ...c,
       entries: c.entries.filter((e) => {
         if (locked && e.go !== "security") return false;
-        if (terms.length) return terms.every((t) => e.search.includes(t));
-        // Inner tabs show under their section only while it is open (search always finds them).
+        // Inner tabs show under their section only while it is open (the top-bar search always finds them).
         return e.kind !== "tab" || (!!e.go && current.split("/")[0] === e.go.split("/")[0]);
       }),
     }))
-    .filter((c) => (cat === "all" || c.id === cat) && c.entries.length);
+    .filter((c) => c.entries.length);
 
   const activate = (e: NavEntry) => {
     markSeen([e.key]);
@@ -113,28 +107,6 @@ export function AdminNav({ current, go, locked, onNavigate }: { current: string;
 
   return (
     <div className="tya-navx">
-      <label className="tya-navx-search">
-        <Search size={15} aria-hidden="true" />
-        <input ref={box} type="text" role="searchbox" placeholder="Search everything…" aria-label="Search the admin and the site" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => {
-          if (e.key === "Escape") setQ("");
-          if (e.key === "Enter") {
-            const first = visible[0]?.entries[0];
-            if (first) activate(first);
-          }
-        }} />
-        {q ? <button className="tya-navx-clear" aria-label="Clear search" onClick={() => setQ("")}><X size={14} /></button> : <kbd>/</kbd>}
-      </label>
-
-      {!locked && (
-        <div className="tya-navx-pills" role="tablist" aria-label="Categories">
-          {[{ id: "all", label: "All", n: catalog.reduce((n, c) => n + c.entries.length, 0) }, ...catalog.map((c) => ({ id: c.id, label: c.label, n: c.entries.length }))].map((c) => (
-            <button key={c.id} role="tab" className="tya-navx-pill" aria-selected={cat === c.id} onClick={() => setCat(c.id)}>
-              {c.label} <span>{c.n}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
       {newCount > 0 && !locked && (
         <div className="tya-navx-new">
           <Sparkle size={13} aria-hidden="true" /> {newCount} new since your last visit
@@ -143,16 +115,14 @@ export function AdminNav({ current, go, locked, onNavigate }: { current: string;
       )}
 
       <div className="tya-navx-list">
-        {visible.length === 0 && <p className="tya-navx-empty">Nothing matches “{q}”.</p>}
         {visible.map((c) => {
-          const searching = terms.length > 0 || cat !== "all";
-          const catOpen = searching || c.id === "admin" || !!open[`cat:${c.id}`];
+          const catOpen = c.id === "admin" || !!open[`cat:${c.id}`];
           const groups = [...new Set(c.entries.map((e) => e.group))];
           const catNew = c.entries.filter(isNew).length;
           return (
             <section key={c.id} className="tya-navx-cat" data-cat={c.id}>
-              {c.id !== "admin" || searching ? (
-                <button className="tya-navx-cathead" aria-expanded={catOpen} onClick={() => !searching && toggle(`cat:${c.id}`)}>
+              {c.id !== "admin" ? (
+                <button className="tya-navx-cathead" aria-expanded={catOpen} onClick={() => toggle(`cat:${c.id}`)}>
                   <ChevronRight size={14} className="tya-navx-chev" aria-hidden="true" />
                   <span>{c.label}</span>
                   {catNew > 0 && <span className="tya-navx-dot" title={`${catNew} new`} />}
@@ -162,7 +132,7 @@ export function AdminNav({ current, go, locked, onNavigate }: { current: string;
               {catOpen && groups.map((g) => {
                 const items = c.entries.filter((e) => e.group === g);
                 const gKey = `grp:${c.id}:${g}`;
-                const collapsible = c.id !== "admin" && !searching && items.length > 1;
+                const collapsible = c.id !== "admin" && items.length > 1;
                 const gOpen = !collapsible || open[gKey] !== false;
                 return (
                   <nav key={g || "main"} className="tya-nav-group" aria-label={`${c.label}: ${g}`}>

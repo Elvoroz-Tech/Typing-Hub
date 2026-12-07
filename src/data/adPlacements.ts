@@ -10,8 +10,12 @@ import type { PlacementConfig } from "@/lib/shared/ads/schema";
  *
  * `defaults` are used until an admin saves the placement. Site-wide placements (`global: true`) are rendered on
  * every public page by GlobalAdSlots; admins narrow them down with page patterns.
+ *
+ * v2.11.0: "home.top" (an ad between the intro and the typing test) was removed — it pushed the test down. The home
+ * page now uses the side rails (site.rail-left / site.rail-right, wide screens only), below the test, under the
+ * results, and between later sections.
  */
-export type PlacementType = "inline" | "interstitial" | "banner" | "sticky" | "floating";
+export type PlacementType = "inline" | "interstitial" | "banner" | "sticky" | "floating" | "rail";
 
 export interface PlacementDef {
   id: string;
@@ -23,6 +27,8 @@ export interface PlacementDef {
   /** Plain description of the exact position on the page. */
   position: string;
   type: PlacementType;
+  /** Which slots get an ad first when a page has more slots than ads / the per-page limit (lower = first). v2.11.0 */
+  rank?: number;
   global?: boolean;
   defaults: Partial<PlacementConfig> & { enabled: boolean };
 }
@@ -33,12 +39,13 @@ export const AD_PLACEMENTS: PlacementDef[] = [
   { id: "site.before-footer", label: "Above the footer", page: "Every page", paths: ["/**"], position: "Wide card at the end of the page content, just above the footer.", type: "inline", global: true, defaults: { enabled: false, rotation: "weighted", maxWidth: 1100 } },
   { id: "site.bottom-sticky", label: "Sticky bottom bar", page: "Every page", paths: ["/**"], position: "Slim bar fixed to the bottom of the screen (above the phone tab bar); visitors can close it.", type: "sticky", global: true, defaults: { enabled: false, rotation: "weighted", closable: true, delaySeconds: 5 } },
   { id: "site.floating", label: "Floating corner card", page: "Every page", paths: ["/**"], position: "Small card floating in the bottom-left corner; visitors can close it.", type: "floating", global: true, defaults: { enabled: false, rotation: "weighted", closable: true, delaySeconds: 10 } },
+  { id: "site.rail-left", label: "Left side rail", page: "Every page", paths: ["/**"], position: "Tall card in the empty space LEFT of the page on wide screens (about 1540 px and wider); never covers the page. Home page only until you add more pages.", type: "rail", rank: 1, global: true, defaults: { enabled: true, rotation: "weighted", pagesInclude: ["/"], delaySeconds: 2 } },
+  { id: "site.rail-right", label: "Right side rail", page: "Every page", paths: ["/**"], position: "Tall card in the empty space RIGHT of the page on wide screens (about 1540 px and wider); never covers the page. Home page only until you add more pages.", type: "rail", rank: 1, global: true, defaults: { enabled: true, rotation: "weighted", pagesInclude: ["/"], delaySeconds: 2 } },
   { id: "site.page-entry", label: "Page-open interstitial", page: "Every page", paths: ["/**"], position: "Full-screen ad shown when a page opens (use page patterns to choose which pages).", type: "interstitial", global: true, defaults: { enabled: false, seconds: 5, skippable: true, skipAfter: 3, capMinutes: 60 } },
 
   // ── Home / typing test ─────────────────────────────────────────────────────────────────────
-  { id: "home.top", label: "Home — above the typing test", page: "Home (typing test)", paths: ["/"], position: "Under the intro and exam chips, just above the typing test box.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 1100 } },
-  { id: "home.results", label: "Typing test — under the results", page: "Home (typing test)", paths: ["/"], position: "Below the result panel after a typing test on the home page.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 960 } },
-  { id: "home.after-test", label: "Home — below the typing test", page: "Home (typing test)", paths: ["/"], position: "Right after the typing test, before “Choose your exam”.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 1100 } },
+  { id: "home.results", label: "Typing test — under the results", page: "Home (typing test)", paths: ["/"], position: "Below the result panel after a typing test on the home page.", type: "inline", rank: 2, defaults: { enabled: true, rotation: "weighted", maxWidth: 960 } },
+  { id: "home.after-test", label: "Home — below the typing test", page: "Home (typing test)", paths: ["/"], position: "Right after the typing test, before “Choose your exam”.", type: "inline", rank: 2, defaults: { enabled: true, rotation: "weighted", maxWidth: 1100 } },
   { id: "home.mid", label: "Home — middle of the page", page: "Home (typing test)", paths: ["/"], position: "Between “Free tools for exam day” and “What makes this practice different”.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 1100 } },
   { id: "home.bottom", label: "Home — before the questions", page: "Home (typing test)", paths: ["/"], position: "Above “Common questions” near the end of the home page.", type: "inline", defaults: { enabled: true, rotation: "weighted", maxWidth: 1100 } },
 
@@ -70,6 +77,12 @@ export const AD_PLACEMENTS: PlacementDef[] = [
 ];
 
 export const PLACEMENT_IDS = AD_PLACEMENTS.map((p) => p.id);
+const TYPE_RANK: Record<PlacementType, number> = { rail: 1, banner: 3, inline: 4, sticky: 5, floating: 6, interstitial: 9 };
+/** Fill order on a page (lower first): the placement's own rank, else by type. */
+export const placementRank = (id: string) => {
+  const p = AD_PLACEMENTS.find((x) => x.id === id);
+  return p ? (p.rank ?? TYPE_RANK[p.type]) : 99;
+};
 export const placementById = (id: string) => AD_PLACEMENTS.find((p) => p.id === id);
 export const PLACEMENT_TYPE_LABEL: Record<PlacementType, string> = {
   inline: "Inline card",
@@ -77,4 +90,5 @@ export const PLACEMENT_TYPE_LABEL: Record<PlacementType, string> = {
   banner: "Banner",
   sticky: "Sticky bar",
   floating: "Floating card",
+  rail: "Side rail",
 };
