@@ -12,7 +12,7 @@ export const CONTENT_UPDATED = {
   examsReviewed: "2026-11-29",
   tools: "2026-11-30",
   guides: "2026-11-30",
-  games: "2026-11-28",
+  games: "2026-12-24",
   professions: "2026-11-28",
   about: "2026-11-30",
   legal: "2026-11-28",

@@ -12,7 +12,7 @@
 The project folder (`Typing Yatra`) and the zip must be in the **same parent folder**. Open Git Bash / a terminal in that parent folder, set `ZIP` to the zip name (without `.zip`) and run:
 
 ```bash
-ZIP="typingyatra_cf_analytics"; DST="Typing Yatra"
+ZIP="typingyatra_3d_arcade"; DST="Typing Yatra"
 unzip -oq "$ZIP.zip" || { echo "Could not unzip $ZIP.zip - nothing was copied."; false; } && {
 SRC="$ZIP"; [ -d "$SRC/$ZIP" ] && SRC="$SRC/$ZIP"
 ok=0; bad=0; failed=(); while IFS= read -r -d '' f; do rel="${f#$SRC/}"; mkdir -p "$DST/$(dirname "$rel")" && cp -f "$f" "$DST/$rel" && cmp -s "$f" "$DST/$rel" && { rm -f "$f"; ok=$((ok+1)); } || { bad=$((bad+1)); failed+=("$rel"); }; done < <(find "$SRC" -type f -print0)

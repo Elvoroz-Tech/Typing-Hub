@@ -38,4 +38,5 @@ Start here. Every file describes the code **as it is now**. Keep it that way —
 | 28 | [28-naming-and-seo-files.md](28-naming-and-seo-files.md) | Name collision, domain change, robots/sitemap/llms/security files |
 | 29 | [29-elvoroz-brand-and-intro.md](29-elvoroz-brand-and-intro.md) | Elvoroz parent brand, logos, door intro + its env switches |
 | 36 | [36-visitor-analytics.md](36-visitor-analytics.md) | Our own visitor counting: unique / new / returning, members, pages, sources, journeys, bots kept out |
+| 37 | [37-arcade-3d-and-story-games.md](37-arcade-3d-and-story-games.md) | 3D arcade, story games, sounds, assets and licences |
 | — | [FILE_DELIVERY.md](FILE_DELIVERY.md) | How changes are delivered (changed files only) + the apply / git commands |

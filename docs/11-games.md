@@ -1,5 +1,7 @@
 # 11 · Games
 
+> v2.12: every game now has a 3D scene, new sound and music, and there are six 3D story games. See `37-arcade-3d-and-story-games.md`. This page describes the game rules and the Classic 2D art.
+
 All games: `src/components/games/`. Catalog metadata (titles, story, cast, colours): `src/data/games.ts`.
 
 ## Engines

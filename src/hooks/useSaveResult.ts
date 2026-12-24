@@ -53,7 +53,8 @@ export function useSaveResult() {
 
   return useCallback(
     async (r: EngineResult, meta: SaveMeta): Promise<{ saved: "account" | "local" | "skipped" | "queued"; xp?: number; resultId?: string }> => {
-      if (r.elapsedSec < 5 || r.typed.length < 5) return { saved: "skipped" };
+      // Games send no typed text, only counters: judge by correct characters (before v2.12 every game result was dropped here).
+      if (r.elapsedSec < 5 || Math.max(r.typed.length, meta.kind === "game" ? r.correctChars : 0) < 5) return { saved: "skipped" };
       track(meta.kind === "game" ? "game_complete" : "test_complete", {
         kind: meta.kind,
         mode: meta.mode?.slice(0, 40),

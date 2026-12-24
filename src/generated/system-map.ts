@@ -123,7 +123,7 @@ export const SITE_PAGES: SitePage[] = [
   {
     "path": "/games",
     "file": "src/app/(site)/games/page.tsx",
-    "title": "Typing Games",
+    "title": "Free 3D Typing Games",
     "category": "Games",
     "dynamic": false
   },

@@ -244,7 +244,7 @@ export function drawRain(c: CanvasRenderingContext2D, w: number, h: number, t: n
     const r = 2 + life * 7;
     c.globalAlpha = 1 - life;
     c.beginPath();
-    c.ellipse(x, gy + 3, r, r * 0.3, 0, Math.PI, TAU);
+    c.ellipse(x, gy + 3, Math.max(0, r), Math.max(0, r) * 0.3, 0, Math.PI, TAU);
     c.stroke();
   }
   c.globalAlpha = 1;

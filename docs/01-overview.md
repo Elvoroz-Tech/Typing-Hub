@@ -1,7 +1,7 @@
 # 01 · Overview
 
 ## What it is
-A free typing-practice platform for **Indian government exam aspirants**. It reproduces the real rules of each exam's typing/skill test (speed, duration, language, backspace rule and mistake model), scores attempts the way the recruiting body does, and makes daily practice enjoyable with drills, a daily challenge and 14 typing games.
+A free typing-practice platform for **Indian government exam aspirants**. It reproduces the real rules of each exam's typing/skill test (speed, duration, language, backspace rule and mistake model), scores attempts the way the recruiting body does, and makes daily practice enjoyable with drills, a daily challenge and 20 typing games.
 
 The site is **Typing Yatra** at **https://typingyatra.online**. The public name stays **dynamic** (`NEXT_PUBLIC_APP_NAME`, default "Typing Yatra"). It is published by **Elvoroz**.
 
@@ -13,7 +13,7 @@ The site is **Typing Yatra** at **https://typingyatra.online**. The public name 
 | Exams (`/exams`) | 50 presets in 8 categories · catalog search + category + language filters · global Ctrl/⌘+K search · exam pages with rules, scoring explanation, tips, leaderboard, related tests · runner with language/duration/backspace/view options, warm-up · exam-formula verdict (full/half mistakes, net WPM, error %), word-by-word review |
 | Drills (`/drills`) | 16 drills (rows, hands, fingers, numbers, symbols, punctuation, bigrams, capitals, 3 Hindi Inscript rows) · strict mode · per-drill bests · "your weak keys" drill from results |
 | Daily (`/daily`) | Same seeded passage for everyone each day (India time) · English or Hindi · streak and yesterday comparison |
-| Games (`/games`) | 14 games on a shared canvas engine + race/duel/mystery engines · story intros, waves, bosses, power-ups, combos · Exam mode (exam vocabulary + target pace) |
+| Games (`/games`) | 20 games: shared word-game engine, race/duel/mystery engines, 3D story engine (doc 37) · story intros, waves, bosses, power-ups, combos · Exam mode (exam vocabulary + target pace) |
 | Office (`/word-excel-practice`) | Word-style memo formatting task with checklist · Excel-style data entry with `=SUM()` |
 | Accounts | Email + OTP signup, login, Google sign-in (optional), forgot/reset, profile, avatar, preferences, sessions list, export data, reset stats, delete account |
 | Progress (`/user/analytics`) | KPIs, level/XP, trend chart, practice calendar, weak-key heatmap, 16 achievements, paginated history |

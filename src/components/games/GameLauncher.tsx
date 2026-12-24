@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { openA11yPanel } from "@/lib/client/a11y";
 import Link from "next/link";
 import { Play, GraduationCap, Infinity as InfinityIcon, BookOpen, ArrowLeft, Gauge } from "lucide-react";
-import { gameBySlug } from "@/data/games";
+import { gameBySlug, gameCover } from "@/data/games";
 import { EXAMS, examById } from "@/data/exams";
 import { gameWords } from "@/lib/shared/textgen";
 import { WORD_GAMES } from "./registry";
@@ -12,9 +12,13 @@ import { WordGame, type GameOptions } from "./core/WordGame";
 import { RaceGame } from "./RaceGame";
 import { DuelGame } from "./DuelGame";
 import { DetectiveGame } from "./DetectiveGame";
+import { StoryGame } from "./story/StoryGame";
 import { useInterstitial } from "@/components/ads/Interstitial";
 import { lsGet, lsSet, LS } from "@/lib/client/storage";
 import { PACES, type GamePace } from "./core/deck";
+import { useArcadePrefs } from "@/hooks/useArcadePrefs";
+import { gfxLevel } from "@/lib/client/arcadePrefs";
+import { ArcadeSettings } from "./ArcadeSettings";
 import { useTypingLangPref } from "@/hooks/useTypingLangPref";
 import { useI18n } from "@/components/providers/I18nProvider";
 
@@ -31,6 +35,13 @@ export function GameLauncher({ slug }: { slug: string }) {
   const [pace, setPace] = useState<GamePace>("normal");
   const [playing, setPlaying] = useState<GameOptions | null>(null);
   const { L } = useI18n();
+  // Classic 2D graphics chosen (or this device has no 3D): show the live 2D scene instead of the 3D screenshot.
+  const [prefs] = useArcadePrefs();
+  const [classic, setClassic] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setClassic(gfxLevel(prefs.gfx) === "2d" && meta.engine !== "story"));
+    return () => cancelAnimationFrame(id);
+  }, [prefs.gfx, meta.engine]);
   // Remember difficulty + speed across games; default language follows the typing preference.
   useEffect(() => {
     const p = lsGet<GamePrefs>(PREFS_KEY, {});
@@ -48,6 +59,7 @@ export function GameLauncher({ slug }: { slug: string }) {
   const buildOptions = (): GameOptions => {
     const lang = mode === "exam" ? (hindi && exam.languages.hindi ? "hindi" : "english") : hindi ? "hindi" : "english";
     const style = mode === "exam" ? (exam.passageStyle === "news" ? "general" : exam.passageStyle) : undefined;
+    if (meta.engine === "story") return { difficulty, mode: "story", words: gameWords({ language: "english", minLen: 3, maxLen: 11 }), hindi: false };
     const words = gameWords({ language: lang, style: style as "general" | "legal" | "official" | "data" | undefined, minLen: 2, maxLen: 12 });
     const rule = exam.languages[lang] || exam.languages.english || exam.languages.hindi!;
     return {
@@ -67,18 +79,25 @@ export function GameLauncher({ slug }: { slug: string }) {
     const exit = () => setPlaying(null);
     if (meta.engine === "race") return <RaceGame options={playing} onExit={exit} />;
     if (meta.engine === "duel") return <DuelGame variant={slug === "wizard-duel" ? "wizard" : "brawler"} options={playing} onExit={exit} />;
+    if (meta.engine === "story") return <StoryGame slug={slug} title={meta.title} options={playing} onExit={exit} />;
     if (meta.engine === "mystery") return <DetectiveGame options={playing} onExit={exit} />;
     return <WordGame def={WORD_GAMES[slug]} title={meta.title} options={playing} onExit={exit} />;
   }
 
-  const supportsStory = meta.engine !== "race" && meta.engine !== "mystery";
+  const isStory = meta.engine === "story";
+  const supportsStory = meta.engine !== "race" && meta.engine !== "mystery" && !isStory;
   const myBest = best[`${slug}:${mode}:${difficulty}`];
 
   return (
     <div className="th-launcher" style={{ ["--g1" as string]: meta.colors[0], ["--g2" as string]: meta.colors[1] }}>
       {modal}
       <div className="th-launcher-art">
-        <GameArt slug={slug} words={meta.skills.map((k) => k.split(" ")[0].toLowerCase())} live />
+        {classic ? (
+          <GameArt slug={slug} words={meta.skills.map((k) => k.split(" ")[0].toLowerCase())} live />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- small pre-sized WebP in public/
+          <img className="th-launcher-cover" src={gameCover(slug)} alt={`${meta.title} — screenshot`} width={640} height={400} fetchPriority="high" />
+        )}
       </div>
       <div className="th-launcher-body">
         <Link href="/games" className="th-btn th-btn-ghost th-btn-sm"><ArrowLeft size={16} aria-hidden="true" /> All games</Link>
@@ -91,7 +110,7 @@ export function GameLauncher({ slug }: { slug: string }) {
 
         {meta.engine !== "mystery" && (
           <div className="th-exam-setup">
-            <fieldset className="th-ctl">
+            {!isStory && <fieldset className="th-ctl">
               <legend className="th-ctl-label">Mode</legend>
               <div className="th-chips">
                 {supportsStory && <button className="th-chip" aria-pressed={mode === "story"} onClick={() => setMode("story")}><BookOpen size={14} aria-hidden="true" /> Story</button>}
@@ -99,7 +118,7 @@ export function GameLauncher({ slug }: { slug: string }) {
                 {meta.engine !== "duel" && meta.engine !== "race" && <button className="th-chip" aria-pressed={mode === "endless"} onClick={() => setMode("endless")}><InfinityIcon size={14} aria-hidden="true" /> Endless</button>}
                 {meta.examLinked && <button className="th-chip" aria-pressed={mode === "exam"} onClick={() => setMode("exam")}><GraduationCap size={14} aria-hidden="true" /> Exam mode</button>}
               </div>
-            </fieldset>
+            </fieldset>}
             {mode === "exam" && (
               <label className="th-ctl">
                 <span className="th-ctl-label">Exam (vocabulary + target speed)</span>
@@ -117,7 +136,7 @@ export function GameLauncher({ slug }: { slug: string }) {
                   </div>
                 </fieldset>
               )}
-              {meta.engine !== "race" && mode !== "exam" && (
+              {meta.engine !== "race" && !isStory && mode !== "exam" && (
                 <fieldset className="th-ctl">
                   <legend className="th-ctl-label"><Gauge size={13} aria-hidden="true" /> {L("Speed", "गति")}</legend>
                   <div className="th-chips">
@@ -125,7 +144,7 @@ export function GameLauncher({ slug }: { slug: string }) {
                   </div>
                 </fieldset>
               )}
-              {meta.engine !== "duel" && (mode !== "exam" || examLangs.includes("hindi")) && (
+              {meta.engine !== "duel" && !isStory && (mode !== "exam" || examLangs.includes("hindi")) && (
                 <fieldset className="th-ctl">
                   <legend className="th-ctl-label">Language</legend>
                   <div className="th-chips">
@@ -142,6 +161,7 @@ export function GameLauncher({ slug }: { slug: string }) {
           <button className="th-btn th-btn-marigold th-btn-lg" onClick={() => gate(() => setPlaying(buildOptions()))}>
             <Play size={18} aria-hidden="true" /> Play {meta.title}
           </button>
+          <ArcadeSettings />
           {myBest ? <span className="th-badge">Your best: {myBest.toLocaleString("en-IN")}</span> : null}
         </div>
         <p className="th-small th-faint">Works with any keyboard. Phones: connect a keyboard for the best experience — on-screen keyboards cover most of the game.</p>

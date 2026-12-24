@@ -6,6 +6,10 @@ import { useTypingEngine, type EngineResult } from "@/hooks/useTypingEngine";
 import { useSaveResult } from "@/hooks/useSaveResult";
 import { TypingStage } from "@/components/typing/TypingStage";
 import { RaceScene } from "./RaceScene";
+import { Scene3D } from "./core3d/Scene3D";
+import { ArcadeSettings, FullscreenButton } from "./ArcadeSettings";
+import { SoundBank } from "./core/sfx";
+import { useArcadePrefs } from "@/hooks/useArcadePrefs";
 import { generateText, examPassage } from "@/lib/shared/textgen";
 import { lsGet, lsSet } from "@/lib/client/storage";
 import type { GameOptions } from "./core/WordGame";
@@ -25,11 +29,12 @@ const RIVALS: Rival[] = [
   { name: "Glitchy Gopal", color: "#b7f36b", wpm: (t, b) => b * (1.45 - Math.min(0.6, t / 70)), note: "fast starter, fades" },
   { name: "Professor Pace", color: "#c58cff", wpm: (t, b) => b * (0.9 + 0.08 * Math.sin(t / 6)), note: "perfect rhythm" },
 ];
+const loadRace = () => import("./core3d/scenes").then((m) => m.raceScene);
 const GHOST_KEY = "th.race.ghost.v1";
 
 export function RaceGame({ options, onExit }: { options: GameOptions; onExit: () => void }) {
   const [track, setTrack] = useState<(typeof TRACKS)[number] | null>(options.mode === "exam" ? { id: "exam", name: `${options.examName} pace`, base: options.targetWpm || 30, color: "#f2a93b", blurb: "" } : null);
-  const [countdown, setCountdown] = useState<number | null>(null);
+  const [countdown, setCountdown] = useState<number | null>(options.mode === "exam" ? 3 : null);
   const [now, setNow] = useState(0);
   const [result, setResult] = useState<{ r: EngineResult; place: number; order: string[] } | null>(null);
   const save = useSaveResult();
@@ -67,6 +72,31 @@ export function RaceGame({ options, onExit }: { options: GameOptions; onExit: ()
   );
 
   const engine = useTypingEngine({ text, durationSec: null, onFinish: finishRace });
+
+  // sounds: engine note follows your speed, music starts with the countdown
+  const sfx = useRef(new SoundBank());
+  const [prefs] = useArcadePrefs();
+  useEffect(() => void sfx.current.applyPrefs(), [prefs]);
+  useEffect(() => { const s = sfx.current; return () => s.dispose(); }, []);
+  const typed = engine.typed.length;
+  const wpmNow = countdown === 0 && now > 1 ? typed / 5 / (now / 60) : 0;
+  useEffect(() => {
+    if (countdown === null || result) return;
+    if (countdown === 3) sfx.current.playMusic("race");
+    if (countdown > 0) sfx.current.play("select", 1);
+    else sfx.current.play("horn");
+  }, [countdown, result]);
+  useEffect(() => {
+    if (countdown !== 0 || result) return;
+    sfx.current.ambience("engine", 0.55, 0.7 + Math.min(1.1, wpmNow / 60));
+    sfx.current.intensity(0.45 + Math.min(0.5, typed / Math.max(1, text.length) * 0.55));
+  }, [countdown, result, wpmNow, typed, text.length]);
+  useEffect(() => {
+    if (!result) return;
+    sfx.current.stopAmbience();
+    sfx.current.music?.stop();
+    sfx.current.play(result.place === 1 ? "win" : "lose");
+  }, [result]);
 
   // countdown 3-2-1
   useEffect(() => {
@@ -121,8 +151,13 @@ export function RaceGame({ options, onExit }: { options: GameOptions; onExit: ()
     <div className="th-race" ref={rootRef} data-typing-zone>
       <div className="th-race-head">
         <span className="th-race-title"><Flag size={18} aria-hidden="true" style={{ color: track.color }} /> {track.name}</span>
+        <span className="th-game-hud-actions"><ArcadeSettings /><FullscreenButton target={rootRef} /><button className="th-icon-btn" onClick={onExit} aria-label="Quit"><LogOut size={18} /></button></span>
       </div>
-      <RaceScene lanes={lanes} theme={track.id} title={track.name} countdown={countdown} />
+      <div className="th-race-view">
+        <Scene3D key={track.id} load={loadRace} live={{ lanes, theme: track.id, countdown }}>
+          <RaceScene lanes={lanes} theme={track.id} title={track.name} countdown={countdown} />
+        </Scene3D>
+      </div>
       {countdown !== null && countdown > 0 && <div className="th-race-count" aria-live="assertive">{countdown}</div>}
       {result ? (
         <div className="th-game-card th-game-end" style={{ margin: "1rem auto" }}>

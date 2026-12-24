@@ -55,7 +55,8 @@ export function DuelScene(props: DuelSceneProps) {
     const onA11y = () => (calm = prefersCalm());
     window.addEventListener(A11Y_EVENT, onA11y);
     const resize = () => {
-      const r = wrapRef.current!.getBoundingClientRect();
+      const r = wrapRef.current?.getBoundingClientRect();
+      if (!r) return; // unmounted while a resize was pending
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       w = r.width;
       h = r.height;

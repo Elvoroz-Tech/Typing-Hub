@@ -7,7 +7,20 @@ import { useTypingEngine, type EngineResult } from "@/hooks/useTypingEngine";
 import { useSaveResult } from "@/hooks/useSaveResult";
 import { TypingStage } from "@/components/typing/TypingStage";
 import type { GameOptions } from "./core/WordGame";
-import { DetectiveScene } from "./DetectiveScene";
+import { DetectiveScene, type DetectiveSceneProps } from "./DetectiveScene";
+import { Scene3D } from "./core3d/Scene3D";
+import { ArcadeSettings, FullscreenButton } from "./ArcadeSettings";
+import { SoundBank } from "./core/sfx";
+import { useArcadePrefs } from "@/hooks/useArcadePrefs";
+
+const loadOffice = () => import("./core3d/scenes").then((m) => m.detectiveScene);
+function Office(p: DetectiveSceneProps) {
+  return (
+    <div className="th-detective-view">
+      <Scene3D load={loadOffice} live={p}><DetectiveScene {...p} /></Scene3D>
+    </div>
+  );
+}
 
 /**
  * The Typing Detective — a short interactive mystery. You type each witness
@@ -61,6 +74,51 @@ const CASES: Case[] = [
     culprit: "Steno Rita",
     reveal: "Rita said she took dictation all morning, but it ended at twelve — and at half past twelve someone with a notepad was in the pantry. Her oily notepad sealed it. The parathas were very good, she admitted.",
   },
+  {
+    id: "mansion",
+    title: "Case 4: The Haveli Necklace",
+    brief: "At a wedding in Lakshmi Haveli the bride's kundan necklace disappeared during the ten minutes the lights went out. The doors were locked from inside. Three people were near the bride's room.",
+    scenes: [
+      { kind: "statement", who: "Cousin Vikram", text: "When the lights went off I was on the terrace smoking. I counted the fireworks across the river until the power came back." },
+      { kind: "statement", who: "Decorator Farid", text: "I was up on the ladder fixing marigolds. In the dark I did not dare to climb down, so I shouted for a torch." },
+      { kind: "statement", who: "Cook Shanti", text: "I was frying kachoris by the light of the stove. Two guests stood with me the whole time, asking for more." },
+      { kind: "clue", who: "Notebook", text: "It rained from eight until midnight. The terrace door was bolted from inside, and there were no fireworks that night." },
+      { kind: "clue", who: "Notebook", text: "A wet cigarette packet lies under the bride's window. Marigold petals are everywhere, but none in her room." },
+    ],
+    suspects: ["Cousin Vikram", "Decorator Farid", "Cook Shanti"],
+    culprit: "Cousin Vikram",
+    reveal: "No fireworks were lit in that rain, and the terrace was bolted. Vikram invented the whole story — he had switched off the mains himself. The necklace was sewn inside his turban.",
+  },
+  {
+    id: "train",
+    title: "Case 5: Murder of a Manuscript",
+    brief: "On the Kalka Mail a famous novelist's only handwritten manuscript was torn to pieces between Kanpur and Prayagraj. Nobody got on or off. Three passengers shared the coach.",
+    scenes: [
+      { kind: "statement", who: "Critic Mehta", text: "I admire his work. I slept from Kanpur onwards and heard nothing at all, not even the tea seller." },
+      { kind: "statement", who: "Publisher Anand", text: "That book would have saved my company. I had already paid him the advance. Why would I destroy my own money?" },
+      { kind: "statement", who: "Nephew Rohan", text: "Uncle read us the last chapter after dinner. I went to the pantry car at ten and talked to the cook until eleven." },
+      { kind: "clue", who: "Notebook", text: "The tea seller says Mehta bought two cups from him at half past ten and complained that the sugar was too much." },
+      { kind: "clue", who: "Notebook", text: "The last chapter describes a cruel critic who steals another man's poems. The torn pages from that chapter are missing." },
+    ],
+    suspects: ["Critic Mehta", "Publisher Anand", "Nephew Rohan"],
+    culprit: "Critic Mehta",
+    reveal: "Mehta said he slept from Kanpur and never heard the tea seller — who sold him two cups at 10:30. The novel's villain was Mehta himself, and the stolen poems were real.",
+  },
+  {
+    id: "vault",
+    title: "Case 6: The Silent Alarm",
+    brief: "The treasury alarm did not ring, yet a sealed bag of old silver coins is gone. The alarm has a paper log and a key. Only three officers know where the key is kept.",
+    scenes: [
+      { kind: "statement", who: "Treasurer Iyer", text: "The bag was sealed on Friday in my presence. On Monday the seal looked perfect, but the bag was full of iron washers." },
+      { kind: "statement", who: "Guard Balbir", text: "I walked my round every hour on the hour, all three nights. The red lamp of the alarm was glowing each time." },
+      { kind: "statement", who: "Technician Joseph", text: "I repaired the alarm on Thursday. If anyone cuts its power, the lamp goes dark and the paper log prints a gap." },
+      { kind: "clue", who: "Notebook", text: "The paper log shows a gap on Saturday from two until four in the morning. The lamp was dark for two full hours." },
+      { kind: "clue", who: "Notebook", text: "Iron washers of the same size were bought on Saturday from a shop opposite the guard's quarters." },
+    ],
+    suspects: ["Treasurer Iyer", "Guard Balbir", "Technician Joseph"],
+    culprit: "Guard Balbir",
+    reveal: "Balbir swore the red lamp was glowing on every round, but the log proves it was dark from two to four on Saturday. He would have seen it at two, three and four — unless he was inside the vault, counting out washers.",
+  },
 ];
 
 export function DetectiveGame({ options, onExit }: { options: GameOptions; onExit: () => void }) {
@@ -72,6 +130,14 @@ export function DetectiveGame({ options, onExit }: { options: GameOptions; onExi
   const [totals, setTotals] = useState({ chars: 0, keys: 0, errs: 0, secs: 0 });
   const save = useSaveResult();
   const rootRef = useRef<HTMLDivElement>(null);
+  const sfx = useRef(new SoundBank());
+  const [prefs] = useArcadePrefs();
+  useEffect(() => void sfx.current.applyPrefs(), [prefs]);
+  useEffect(() => { const b = sfx.current; return () => b.dispose(); }, []);
+  useEffect(() => {
+    if (stage === "type") { sfx.current.playMusic("mystery"); sfx.current.ambience("rain", 0.45); sfx.current.play("page"); }
+    if (stage === "accuse") { sfx.current.intensity(0.8); sfx.current.play("thunder"); }
+  }, [stage, scene]);
   // Each new case / scene / verdict: bring the case file back into view.
   useEffect(() => {
     bringIntoViewSoon(rootRef.current, { force: true, smooth: true });
@@ -96,6 +162,9 @@ export function DetectiveGame({ options, onExit }: { options: GameOptions; onExi
   const accuse = async (s: string) => {
     setChoice(s);
     setStage("verdict");
+    sfx.current.play("stamp");
+    sfx.current.play(s === c?.culprit ? "win" : "lose");
+    sfx.current.intensity(0.2);
     const wpm = totals.secs ? totals.chars / 5 / (totals.secs / 60) : 0;
     await save(
       { wpm: Math.round(wpm * 10) / 10, rawWpm: Math.round(wpm * 10) / 10, accuracy: totals.keys ? Math.round(((totals.keys - totals.errs) / totals.keys) * 1000) / 10 : 100, consistency: 0, correctChars: totals.chars, errorChars: totals.errs, totalKeystrokes: totals.keys, errorKeystrokes: totals.errs, backspaces: 0, elapsedSec: totals.secs, typed: "", text: "", samples: [], problemKeys: {}, confusions: {} },
@@ -106,7 +175,7 @@ export function DetectiveGame({ options, onExit }: { options: GameOptions; onExi
   if (!c) {
     return (
       <div className="th-detective" ref={rootRef}>
-        <DetectiveScene stage="pick" progress={0} keys={0} suspects={[]} accused={null} correct={null} />
+        <Office stage="pick" progress={0} keys={0} suspects={[]} accused={null} correct={null} />
         <h2><Search size={20} aria-hidden="true" /> Inspector Durga’s case files</h2>
         <div className="th-drill-grid">
           {CASES.map((k, i) => (
@@ -127,7 +196,7 @@ export function DetectiveGame({ options, onExit }: { options: GameOptions; onExi
 
   return (
     <div className="th-detective" ref={rootRef}>
-      <DetectiveScene
+      <Office
         stage={stage}
         progress={current && stage === "type" ? engine.typed.length / Math.max(1, current.text.length) : stage === "brief" ? 0 : 1}
         keys={engine.typed.length}
@@ -137,7 +206,7 @@ export function DetectiveGame({ options, onExit }: { options: GameOptions; onExi
       />
       <div className="th-exam-run-head">
         <h2 style={{ margin: 0 }}>{c.title}</h2>
-        <button className="th-btn th-btn-ghost th-btn-sm" onClick={() => setCaseIdx(null)}>All cases</button>
+        <span className="th-game-hud-actions"><ArcadeSettings /><FullscreenButton target={rootRef} /><button className="th-btn th-btn-ghost th-btn-sm" onClick={() => setCaseIdx(null)}>All cases</button></span>
       </div>
       {stage === "brief" && (
         <div className="th-panel th-detective-brief">

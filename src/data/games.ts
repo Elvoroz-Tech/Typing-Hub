@@ -1,9 +1,9 @@
 /**
- * Arcade catalog. Each game is a module in src/components/games/modes/*.
+ * Arcade catalog. Word games: src/components/games/defs/*; story games: src/components/games/story/stories/*.
  * `engine` decides which runtime drives it; `examLinked` games can load the
  * vocabulary + target speed of any exam ("Exam Mode").
  */
-export type GameEngine = "shooter" | "runner" | "race" | "duel" | "serve" | "mystery";
+export type GameEngine = "shooter" | "runner" | "race" | "duel" | "serve" | "mystery" | "story";
 
 export interface GameMeta {
   slug: string;
@@ -17,9 +17,124 @@ export interface GameMeta {
   skills: string[];
   examLinked: boolean;
   isNew?: boolean;
+  /** Rough play time shown on the card. */
+  length?: string;
 }
 
 export const GAMES: GameMeta[] = [
+  {
+    slug: "akshar-quest",
+    title: "Akshar Quest: The Stolen Syllables",
+    tagline: "A sword, a lamp, and a king who stole every word.",
+    description:
+      "Words are vanishing from the kingdom of Akshargarh. Go down into the crypt under the library as Veera, strike skeletons by typing the word above them, cross spike floors, answer the King's riddles and decide who to trust. Five chapters and three endings that depend on your choices.",
+    engine: "story",
+    colors: ["#1a1430", "#ffb84d"],
+    cast: [
+      { name: "Veera", role: "The gatekeeper's daughter (you)" },
+      { name: "Chhaya", role: "A thief without a shadow — friend or foe?" },
+      { name: "Guru Bhasha", role: "Keeper of the library" },
+      { name: "The Hush King", role: "He hated noise so much that he stole it" },
+    ],
+    skills: ["Accuracy under attack", "Sentences", "Decision making"],
+    examLinked: false,
+    isNew: true,
+    length: "5 chapters",
+  },
+  {
+    slug: "haunted-haveli",
+    title: "The Haunted Haveli",
+    tagline: "Type softly. Every mistake is a noise.",
+    description:
+      "Tara has one night to list everything inside Chandni Haveli before it is auctioned. The house has other plans. Search rooms by lantern light, piece together what happened to three sisters in 1931, and stay quiet — each typing mistake makes a sound, and something in the house is listening.",
+    engine: "story",
+    colors: ["#10172e", "#9fd0ff"],
+    cast: [
+      { name: "Tara", role: "Records surveyor (you)" },
+      { name: "Chowkidar Bhim", role: "He will not come inside after dark" },
+      { name: "The three sisters", role: "They only want to be written down" },
+      { name: "The Listener", role: "It hunts by sound" },
+    ],
+    skills: ["Clean typing", "Reading for clues", "Staying calm"],
+    examLinked: false,
+    isNew: true,
+    length: "4 chapters",
+  },
+  {
+    slug: "mission-mangal",
+    title: "Mission Mangal: Base Zero",
+    tagline: "Five sols on Mars. Three of you. One keyboard.",
+    description:
+      "A dust storm has cut off India's first base on Mars. As systems officer Kavya, type commands to repair modules before they fail, choose which crisis comes first, share out oxygen and power, and keep the crew alive until the rescue window opens.",
+    engine: "story",
+    colors: ["#4d2a24", "#ff9a5c"],
+    cast: [
+      { name: "Kavya", role: "Systems officer (you)" },
+      { name: "Commander Arjun", role: "Calm, stubborn, hurt" },
+      { name: "Dr. Noor", role: "Botanist with one last tomato plant" },
+      { name: "Vani", role: "The base computer" },
+    ],
+    skills: ["Prioritising", "Typing under time pressure", "Commands & numbers"],
+    examLinked: false,
+    isNew: true,
+    length: "5 sols",
+  },
+  {
+    slug: "dak-express",
+    title: "Dak Express: The Last Letter",
+    tagline: "One old van, five letters, and a road that keeps closing.",
+    description:
+      "Postman Ramu has one day left before retirement and five letters that never reached their owners. Drive the mountain road, type words to change lanes around rockfalls and goats, and read every letter aloud by typing it. The last one is addressed to him.",
+    engine: "story",
+    colors: ["#24406b", "#ffd166"],
+    cast: [
+      { name: "Ramu", role: "Postman for forty years (you)" },
+      { name: "Motu", role: "The van. She has opinions." },
+      { name: "Five strangers", role: "Each waiting for a letter" },
+    ],
+    skills: ["Passage typing", "Reaction speed", "Long sentences"],
+    examLinked: false,
+    isNew: true,
+    length: "5 letters",
+  },
+  {
+    slug: "rajya-kingdom",
+    title: "Rajya: Rise of a Kingdom",
+    tagline: "Type a house, then a mill, then a legend.",
+    description:
+      "You inherit a muddy field and forty hungry people. Type the names of buildings to raise them, write royal orders, balance grain, gold and trust through the seasons, and defend your town when raiders come. Your decisions decide what the kingdom is remembered for.",
+    engine: "story",
+    colors: ["#2f5d3a", "#f2c14e"],
+    cast: [
+      { name: "You", role: "Ruler of a field" },
+      { name: "Minister Kaveri", role: "Knows every number by heart" },
+      { name: "Captain Zoravar", role: "Wants a wall. Always." },
+      { name: "Queen Ambika", role: "A neighbour with a big army" },
+    ],
+    skills: ["Planning", "Formal sentences", "Speed bursts"],
+    examLinked: false,
+    isNew: true,
+    length: "5 seasons",
+  },
+  {
+    slug: "rasoi-royale",
+    title: "Rasoi Royale: The Royal Kitchen",
+    tagline: "Chop, fry, stir, plate — one word at a time.",
+    description:
+      "Meher washed dishes in the palace kitchen until the head chef walked out an hour before the feast. Cook real dishes step by step, keep three pans from burning at once, and face the famous Chef Bhairav in the Maharani's final.",
+    engine: "story",
+    colors: ["#5a2a18", "#ff8a5c"],
+    cast: [
+      { name: "Meher", role: "Dishwasher turned chef (you)" },
+      { name: "Dadi", role: "Cooks by smell, never by recipe" },
+      { name: "Chef Bhairav", role: "The rival with golden knives" },
+      { name: "Maharani Sahiba", role: "Has not smiled since the monsoon" },
+    ],
+    skills: ["Sequencing", "Multitasking", "Rhythm"],
+    examLinked: false,
+    isNew: true,
+    length: "4 feasts",
+  },
   {
     slug: "word-invasion",
     title: "Word Invasion",
@@ -220,7 +335,7 @@ export const GAMES: GameMeta[] = [
     title: "The Typing Detective",
     tagline: "Solve a case by typing statements, clues and the final accusation.",
     description:
-      "Inspector Durga investigates a missing file at the Collectorate. Interview suspects by typing their statements, copy clues into your notebook, spot the contradiction, then type your accusation. Three cases, each with a twist.",
+      "Inspector Durga investigates a missing file at the Collectorate. Interview suspects by typing their statements, copy clues into your notebook, spot the contradiction, then name the culprit. Six cases, each with a twist.",
     engine: "mystery",
     colors: ["#1f1c17", "#e0c08a"],
     cast: [
@@ -233,5 +348,8 @@ export const GAMES: GameMeta[] = [
     examLinked: false,
   },
 ];
+
+/** Card / share image: a real screenshot of the game (640×400 WebP). */
+export const gameCover = (slug: string) => `/arcade/v1/covers/${slug}.webp`;
 
 export const gameBySlug = (s: string) => GAMES.find((g) => g.slug === s);

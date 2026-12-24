@@ -2,7 +2,7 @@
 
 > **https://typingyatra.online** — an Elvoroz product. The public name is configurable (`NEXT_PUBLIC_APP_NAME`, default "Typing Yatra").
 
-Free typing practice for **Indian government exam aspirants**, built around the real rules of each typing test: speed, duration, language, backspace policy and how mistakes are counted. Practice in **English and हिंदी**, see exactly which words cost you marks, follow an animated finger guide, and keep practice fun with drills, a daily challenge and 14 typing games.
+Free typing practice for **Indian government exam aspirants**, built around the real rules of each typing test: speed, duration, language, backspace policy and how mistakes are counted. Practice in **English and हिंदी**, see exactly which words cost you marks, follow an animated finger guide, and keep practice fun with drills, a daily challenge and 20 typing games.
 
 ## Features
 - **50 exam presets:** SSC (CHSL, CGL DEST, DEO, Steno), RRB NTPC, Supreme Court & High Courts, Delhi Police & CAPF HCM, EPFO, ESIC, AIIMS, KVS/NVS, CSIR, DDA, CBSE, DRDO, UPSSSC, UP Police, RSSB, MP CPCT, DSSSB, BPSC, BSSC, HSSC, PSSSB, HP, Uttarakhand, plus custom rules.
@@ -12,7 +12,7 @@ Free typing practice for **Indian government exam aspirants**, built around the 
 - **Typing test:** 15 seconds to 10 minutes or passage mode, 13 text types, Focus or Exam-hall view, live stats, results chart.
 - **Finger guide:** colour-coded finger zones and animated hands that reach for the next key; Hindi Inscript supported.
 - **Drills and daily challenge:** row and finger drills, Hindi Inscript drills, a drill built from your weak keys, and one shared passage a day with streaks.
-- **14 typing games:** animated characters and scenes, stories, bosses and power-ups. Exam Mode paces any game to your exam's required speed.
+- **20 typing games:** 3D scenes with animated characters, six story adventures with chapters and choices, bosses and power-ups. Exam Mode paces any game to your exam's required speed.
 - **Word & Excel practice:** for computer skill tests.
 - **Progress tracking:** levels, achievements, an interactive progress dashboard (trend, candles, calendar, heatmaps, exam readiness…) and leaderboards. An account is optional.
 - **Google Analytics:** paste `NEXT_PUBLIC_GOOGLE_TAG_ID` and every page view is tracked (doc 33).

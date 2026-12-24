@@ -22,6 +22,7 @@ import "@/styles/hands.css";
 import "@/styles/ads.css";
 import "@/styles/pages.css";
 import "@/styles/games.css";
+import "@/styles/story.css";
 import "@/styles/viz.css"; // v2.9.3: charts, results dashboard, certificates, game summary (was never loaded)
 import "@/styles/focus.css"; // v2.9.3: full-screen (OTG) mode, typing focus (was never loaded)
 import "@/styles/admin.css";

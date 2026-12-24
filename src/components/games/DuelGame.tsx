@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Heart, RotateCcw, LogOut, Shield, Flame, Snowflake, Sparkles, Swords, Volume2, VolumeX } from "lucide-react";
+import { Heart, RotateCcw, LogOut, Shield, Flame, Snowflake, Sparkles, Swords } from "lucide-react";
 import { SoundBank } from "./core/sfx";
 import { useSaveResult } from "@/hooks/useSaveResult";
 import { round1 } from "@/lib/shared/scoring";
@@ -9,7 +9,12 @@ import type { GameOptions } from "./core/WordGame";
 import { WordDeck, paceOf } from "./core/deck";
 import { useGameFocus } from "@/hooks/useTypingFocus";
 import { focusNoScroll } from "@/lib/client/typingFocus";
-import { DuelScene, type DuelAction } from "./DuelScene";
+import { DuelScene, type DuelAction, type DuelSceneProps } from "./DuelScene";
+import { Scene3D } from "./core3d/Scene3D";
+import { ArcadeSettings, FullscreenButton } from "./ArcadeSettings";
+import { useArcadePrefs } from "@/hooks/useArcadePrefs";
+
+const loadDuel = () => import("./core3d/scenes").then((m) => m.duelScene);
 
 /**
  * Duel engine (Wizard Duel + Spell Brawler).
@@ -68,7 +73,7 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
     };
   }, [bank, options.mode, options.words]);
   const sfx = useRef(new SoundBank());
-  const [sound, setSound] = useState(true);
+  const [prefs] = useArcadePrefs();
   const [stage, setStage] = useState(0);
   const [foeHp, setFoeHp] = useState(foes[0].hp);
   const [hp, setHp] = useState(100);
@@ -90,10 +95,9 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
   const logId = useRef(0);
   const say = (text: string, who: "you" | "foe") => setLog((l) => [{ id: ++logId.current, text, who }, ...l].slice(0, 5));
 
-  useEffect(() => {
-    sfx.current.enabled = sound;
-  }, [sound]);
-  useEffect(() => () => sfx.current.dispose(), []);
+  useEffect(() => void sfx.current.applyPrefs(), [prefs]);
+  useEffect(() => { const s = sfx.current; return () => s.dispose(); }, []);
+  useEffect(() => sfx.current.intensity(0.55 + (incoming ? 0.25 : 0) + (hp < 35 ? 0.2 : 0)), [incoming, hp]);
 
   const dealCards = useCallback(() => {
     // Every card needs a different first letter (typing the first letter picks the card).
@@ -114,6 +118,8 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
 
   const begin = () => {
     setPhase("fight");
+    sfx.current.playMusic("battle");
+    sfx.current.ambience(variant === "wizard" ? "fire" : "market", 0.6);
     stats.current.start = stats.current.start || performance.now();
     setFoeHp(foe.hp);
     setIncoming(null);
@@ -125,6 +131,7 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
   const finish = useCallback(
     async (won: boolean) => {
       setPhase(won ? "won" : "lost");
+      sfx.current.music?.stop();
       sfx.current.play(won ? "win" : "lose");
       const secs = Math.max(1, (performance.now() - stats.current.start) / 1000);
       const s = stats.current;
@@ -188,7 +195,7 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
     if (id === "block") {
       act("block");
       setIncoming(null);
-      sfx.current.play("power");
+      sfx.current.play("shield");
       say(`Blocked "${word}"!${clean ? " Perfect parry — counter hit!" : ""}`, "you");
       if (clean) dealDamage(Math.round(8 * quality), "attack");
       return;
@@ -199,7 +206,7 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
       setHp((h) => Math.min(100, h + amt));
       setShield(variant === "wizard" ? 0 : 3);
       say(`You recover ${amt} HP.`, "you");
-      sfx.current.play("power");
+      sfx.current.play("heal");
       return;
     }
     if (id === "freeze") {
@@ -217,7 +224,7 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
 
   const dealDamage = (d: number, kind: DuelAction | null) => {
     if (kind) act(kind);
-    sfx.current.play(variant === "wizard" ? "spell" : "hit");
+    sfx.current.play(variant === "wizard" ? (kind === "heavy" ? "boom" : "spell") : "hit");
     say(`You deal ${d} damage.`, "you");
     setFoeHp((f) => {
       const nf = f - d;
@@ -262,6 +269,11 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
     } else setLock(n);
   };
 
+  const scene: DuelSceneProps = {
+    variant, stage, foeColor: foe.color, action, incoming: incoming ? 1 - incoming.t / incoming.max : null,
+    frozen: frozen > 0, shielded: shield > 0, youDown: hp <= 0, foeDown: foeHp <= 0,
+  };
+
   const ICONS = { fire: Flame, frost: Snowflake, heal: Heart, shield: Shield, fist: Swords, spark: Sparkles };
 
   return (
@@ -269,22 +281,15 @@ export function DuelGame({ variant, options, onExit }: { variant: "wizard" | "br
       <div className="th-duel-top">
         <span className="th-badge">{foe.title}</span>
         <span className="th-game-hud-actions">
-          <button className="th-icon-btn" onClick={() => setSound((s) => !s)} aria-label={sound ? "Mute" : "Unmute"}>{sound ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
+          <ArcadeSettings />
+          <FullscreenButton target={rootRef} />
           <button className="th-icon-btn" onClick={onExit} aria-label="Quit"><LogOut size={18} /></button>
         </span>
       </div>
       <div className="th-duel-arena">
-        <DuelScene
-          variant={variant}
-          stage={stage}
-          foeColor={foe.color}
-          action={action}
-          incoming={incoming ? 1 - incoming.t / incoming.max : null}
-          frozen={frozen > 0}
-          shielded={shield > 0}
-          youDown={hp <= 0}
-          foeDown={foeHp <= 0}
-        />
+        <Scene3D key={variant} load={loadDuel} live={scene}>
+          <DuelScene {...scene} />
+        </Scene3D>
         <div className="th-duel-hud">
           <div className="th-fighter is-you">
             <Bar label="You" value={hp} max={100} color="#45e0c2" />

@@ -1,3 +1,4 @@
+import { GAMES } from "@/data/games";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
@@ -24,7 +25,7 @@ export default function AboutPage() {
         <li><strong>Practice should be free.</strong> Every test, preset, drill and game is free to use, with or without an account.</li>
         <li><strong>Hindi deserves first-class support.</strong> Devanagari is rendered word by word so matras never break, and the finger guide knows Inscript.</li>
         <li><strong>Be honest about sources.</strong> Every exam page says whether its rules come from an official notice, consistent reporting or are a practice preset, shows when it was last reviewed — and asks you to check your own notification. <Link href="/methodology">How we check rules</Link>.</li>
-        <li><strong>Make it fun.</strong> Fourteen typing games turn drills into something you want to come back to.</li>
+        <li><strong>Make it fun.</strong> {GAMES.length} typing games turn drills into something you want to come back to.</li>
       </ul>
       <h2>Who makes it</h2>
       <p>

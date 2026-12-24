@@ -1,11 +1,12 @@
 /*
  * Service worker — offline practice + installable app.
- *  - Static build assets (/_next/static, fonts, icons): cache-first (they are content-hashed).
+ *  - Static build assets (/_next/static, fonts, icons) and game models / sounds (/arcade/v1): cache-first.
+ *    A game that was opened once can be played offline. Changed arcade files must go into a new folder (/arcade/v2).
  *  - Pages: network-first, falling back to the cached copy, then to /offline.
  *  - /api/*: never cached (results queue offline in the page and sync later).
  * Bump VERSION to force every browser to refresh its caches.
  */
-const VERSION = "v2.3.0";
+const VERSION = "v2.12.0";
 const STATIC = `th-static-${VERSION}`;
 const PAGES = `th-pages-${VERSION}`;
 const PRECACHE = ["/", "/offline", "/exams", "/drills", "/games", "/daily", "/keyboard-check", "/hindi-keyboard", "/steno", "/10-key-test", "/text-expander", "/tools", "/manifest.webmanifest"];
@@ -35,7 +36,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin")) return;
 
-  const isStatic = url.pathname.startsWith("/_next/static/") || /\.(woff2?|ttf|svg|png|ico|webp)$/.test(url.pathname);
+  const isStatic = url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/arcade/v1/") || /\.(woff2?|ttf|svg|png|ico|webp)$/.test(url.pathname);
   if (isStatic) {
     event.respondWith(
       caches.match(req).then(

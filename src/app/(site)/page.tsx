@@ -1,3 +1,4 @@
+import { GAMES } from "@/data/games";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TypingTest } from "@/components/typing/TypingTest";
@@ -102,7 +103,7 @@ export default function HomePage() {
           </div>
           <div>
             <h3>Practice that doesn’t feel like homework</h3>
-            <p>Fourteen typing games — from an alien invasion to a dhaba rush — can load any exam’s vocabulary and target speed.</p>
+            <p>{GAMES.length} typing games: 3D story adventures with chapters and choices, zombie nights, races and duels. Many can load any exam’s vocabulary and target speed.</p>
           </div>
         </div>
       </section>

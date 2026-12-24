@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pause, Play, RotateCcw, LogOut, Heart, Zap, Volume2, VolumeX } from "lucide-react";
+import { Pause, Play, RotateCcw, LogOut, Heart, Zap, LoaderCircle } from "lucide-react";
 import type { DeathStyle, Entity, GameApi, GameDef, GameState, Particle } from "./types";
 import { SoundBank } from "./sfx";
 import { useSaveResult } from "@/hooks/useSaveResult";
@@ -15,6 +15,10 @@ import { focusNoScroll } from "@/lib/client/typingFocus";
 import { useModern } from "@/lib/client/vizPrefs";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { GameSummary } from "@/components/games/GameSummary";
+import { ArcadeSettings, FullscreenButton } from "@/components/games/ArcadeSettings";
+import { useArcadePrefs } from "@/hooks/useArcadePrefs";
+import { drawSkin, useSkin } from "../core3d/useSkin";
+import { soundscape } from "./soundscape";
 
 export interface GameOptions {
   difficulty: "easy" | "normal" | "hard";
@@ -188,16 +192,23 @@ export function tickEffects(s: GameState, dt: number) {
 }
 
 /** Draw one frame of a word game. Shared by the live game and the poster previews. */
-export function drawScene(c2: CanvasRenderingContext2D, def: GameDef, s: GameState, opts: { labels?: boolean } = {}) {
+export function drawScene(c2: CanvasRenderingContext2D, def: GameDef, s: GameState, opts: { labels?: boolean; overlay?: boolean } = {}) {
+  // overlay: a 3D scene is already drawn underneath — only labels, particles and effects go on top
+  if (opts.overlay) c2.clearRect(0, 0, s.w, s.h);
   c2.save();
   if (s.shake > 0) c2.translate((Math.random() - 0.5) * s.shake, (Math.random() - 0.5) * s.shake);
-  def.drawBg(c2, s);
-  // dying entities animate out underneath the living
-  for (const d of s.dying) drawDying(c2, def, d, s);
-  for (const e of s.entities) drawLive(c2, def, e, s);
-  def.drawPlayer(c2, s);
-  drawParticles(c2, s.particles);
-  def.drawFx?.(c2, s);
+  if (opts.overlay) {
+    for (const e of s.entities) e.d.hk = typeof e.d.hitAt === "number" ? clamp(1 - (s.t - (e.d.hitAt as number)) / 0.16) : 0;
+    drawParticles(c2, s.particles);
+  } else {
+    def.drawBg(c2, s);
+    // dying entities animate out underneath the living
+    for (const d of s.dying) drawDying(c2, def, d, s);
+    for (const e of s.entities) drawLive(c2, def, e, s);
+    def.drawPlayer(c2, s);
+    drawParticles(c2, s.particles);
+    def.drawFx?.(c2, s);
+  }
   // combo aura around the edges
   if (s.combo >= 10 && s.phase === "play") {
     const k = Math.min(1, (s.combo - 8) / 25);
@@ -208,7 +219,7 @@ export function drawScene(c2: CanvasRenderingContext2D, def: GameDef, s: GameSta
     c2.fillStyle = g;
     c2.fillRect(0, 0, s.w, s.h);
   }
-  vignette(c2, s.w, s.h, def.vignette ?? 0.45);
+  vignette(c2, s.w, s.h, (def.vignette ?? 0.45) * (opts.overlay ? 0.75 : 1));
   if (opts.labels !== false) for (const e of s.entities) drawLabel(c2, def, e, s, e.id === s.targetId);
   for (const f of s.floaters) {
     c2.globalAlpha = Math.max(0, f.life);
@@ -222,7 +233,7 @@ export function drawScene(c2: CanvasRenderingContext2D, def: GameDef, s: GameSta
     c2.fillText(f.text, f.x, f.y);
   }
   c2.globalAlpha = 1;
-  def.drawFg?.(c2, s);
+  if (!opts.overlay) def.drawFg?.(c2, s);
   if (s.freeze > 0) {
     c2.fillStyle = `rgba(150,215,255,${0.1 + 0.05 * Math.sin(s.t * 8)})`;
     c2.fillRect(0, 0, s.w, s.h);
@@ -453,6 +464,7 @@ function drawLabel(c2: CanvasRenderingContext2D, def: GameDef, e: Entity, s: Gam
 
 export function WordGame({ def, title, options, onExit }: { def: GameDef; title: string; options: GameOptions; onExit: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvas3dRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const stateRef = useRef<GameState | null>(null);
@@ -469,13 +481,16 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
   const [end, setEnd] = useState<EndStats | null>(null);
   /** keystroke trace for the modern end screen (ms since start) */
   const trace = useRef<{ ok: number[]; err: number[]; missed: Record<string, number> }>({ ok: [], err: [], missed: {} });
-  const [sound, setSound] = useState(true);
+  const [prefs] = useArcadePrefs();
+  const scape = soundscape(def.slug);
   const [focused, setFocused] = useState(true);
   const save = useSaveResult();
   const optsRef = useRef(options);
   optsRef.current = options;
   const rootRef = useRef<HTMLDivElement>(null);
   useGameFocus({ rootRef, inputRef, playing: phase === "play" && !paused && !end });
+  const skin = useSkin(def.slug, wrapRef, canvas3dRef);
+  const skinLive = skin.live;
 
   // ── word supply: a no-repeat deck + unique first letters among live entities (Z-Type rule) ──
   const deckRef = useRef<WordDeck | null>(null);
@@ -525,6 +540,7 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
     themedDecks.current.clear();
     apiRef.current = makeFxApi(() => stateRef.current!, sfx.current, pickWord, idRef, pickMany, pickThemed);
     def.setup?.(s, apiRef.current);
+    if (process.env.NODE_ENV !== "production") (window as unknown as { __thGame?: unknown }).__thGame = stateRef; // for automated play tests
   }, [def, pickWord, pickMany, pickThemed]);
 
   const finish = useCallback(
@@ -533,6 +549,8 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
       if (s.phase === "over" || s.phase === "won") return;
       s.phase = won ? "won" : "over";
       setPhase(s.phase);
+      sfx.current.music?.stop();
+      sfx.current.stopAmbience();
       sfx.current.play(won ? "win" : "lose");
       if (won) apiRef.current?.confetti(s.w / 2, s.h * 0.6, 60);
       const seconds = Math.max(1, (performance.now() - startedAt.current) / 1000);
@@ -596,6 +614,7 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
       s.correctChars++;
       trace.current.ok.push(performance.now() - startedAt.current);
       sfx.current.play("type", 1 + target.typed * 0.04);
+      if (scape.shot && target.typed % 2 === 1) sfx.current.play(scape.shot, 0.9 + target.typed * 0.03);
       def.onType?.(target, s, api);
       if (target.typed >= target.word.length) {
         s.correctChars++; // the implicit word gap
@@ -632,12 +651,12 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
             api.banner(`${s.combo} combo!`);
             sfx.current.play("combo", 1 + s.combo / 100);
           }
-          sfx.current.play("kill", 1 + Math.random() * 0.2);
+          sfx.current.play(scape.kill ?? "kill", 1 + Math.random() * 0.2);
           def.onKill(target, s, api);
         }
       }
     },
-    [def],
+    [def, scape],
   );
 
   // ── loop ──────────────────────────────────────────────────────────────
@@ -656,7 +675,8 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
     };
     window.addEventListener(A11Y_EVENT, onA11y);
     const resize = () => {
-      const r = wrapRef.current!.getBoundingClientRect();
+      const r = wrapRef.current?.getBoundingClientRect();
+      if (!r) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       c.width = Math.round(r.width * dpr);
       c.height = Math.round(r.height * dpr);
@@ -668,6 +688,7 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
         s.w = r.width;
         s.h = r.height;
       }
+      skinLive.current?.stage.resize(r.width, r.height);
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -755,6 +776,7 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
         s.g.hudT = 0.1;
         const tgt = s.entities.find((e) => e.id === s.targetId);
         const mins = Math.max(1 / 60, s.t / 60);
+        sfx.current.intensity(0.28 + Math.min(0.3, s.combo * 0.015) + Math.min(0.2, s.entities.length * 0.03) + (s.bossActive ? 0.4 : 0) + (s.lives <= 1 ? 0.2 : 0));
         setHud({
           score: s.score, lives: s.lives, maxLives: s.maxLives, combo: s.combo, wave: s.wave,
           wpm: Math.round(s.correctChars / 5 / mins), charge: s.charge, extra: def.hudExtra?.(s) ?? null,
@@ -768,7 +790,8 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
       raf = requestAnimationFrame(frame);
       const s = stateRef.current!;
       const api = apiRef.current!;
-      let dt = Math.min(0.05, (now - last) / 1000);
+      const realDt = Math.min(0.2, (now - last) / 1000);
+      let dt = Math.min(0.05, realDt);
       last = now;
       if (pausedRef.current) dt = 0;
       s.dt = dt;
@@ -780,7 +803,8 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
         frameAvg = frameAvg * 0.95 + dt * 0.05;
         if (!s.lowFx && frameAvg > 0.026 && s.t > 3) s.lowFx = true;
       }
-      drawScene(ctx, def, s);
+      if (skinLive.current) drawSkin(skinLive.current, s, dt, realDt);
+      drawScene(ctx, def, s, { overlay: !!skinLive.current });
     };
     raf = requestAnimationFrame(frame);
 
@@ -799,11 +823,10 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
       window.removeEventListener(A11Y_EVENT, onA11y);
       snd.dispose();
     };
-  }, [def, init, finish]);
+  }, [def, init, finish, skinLive]);
 
-  useEffect(() => {
-    sfx.current.enabled = sound;
-  }, [sound]);
+  useEffect(() => void sfx.current.applyPrefs(), [prefs]);
+  useEffect(() => sfx.current.pause(paused), [paused]);
 
   const beginPlay = () => {
     const s = stateRef.current!;
@@ -813,6 +836,8 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
     startedAt.current = performance.now();
     trace.current = { ok: [], err: [], missed: {} };
     apiRef.current!.banner(optsRef.current.mode === "exam" ? `${optsRef.current.examName} — exam pace` : "Wave 1", optsRef.current.mode === "exam" ? `Keep up with ${optsRef.current.targetWpm} WPM` : undefined);
+    sfx.current.playMusic(scape.mood);
+    for (const [k, v] of scape.ambience) sfx.current.ambience(k, v);
     focusNoScroll(inputRef.current);
   };
 
@@ -853,13 +878,15 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
         )}
         {hud.extra && <span className="th-game-hud-item">{hud.extra}</span>}
         <span className="th-game-hud-actions">
-          <button className="th-icon-btn" onClick={() => setSound((v) => !v)} aria-label={sound ? "Mute" : "Unmute"}>{sound ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
+          <ArcadeSettings />
+          <FullscreenButton target={rootRef} />
           {phase === "play" && <button className="th-icon-btn" onClick={togglePause} aria-label={paused ? "Resume" : "Pause"}>{paused ? <Play size={18} /> : <Pause size={18} />}</button>}
           <button className="th-icon-btn" onClick={onExit} aria-label="Quit game"><LogOut size={18} /></button>
         </span>
       </div>
 
       <div className="th-game-stage" ref={wrapRef} onMouseDown={(e) => { e.preventDefault(); focusNoScroll(inputRef.current); }}>
+        <canvas key={skin.key} ref={canvas3dRef} className="th-game-canvas3d" aria-hidden="true" style={{ visibility: skin.status === "on" ? "visible" : "hidden" }} />
         <canvas ref={canvasRef} className="th-game-canvas" aria-label={`${title} game area`} role="img" />
         <input
           ref={inputRef}
@@ -924,6 +951,7 @@ export function WordGame({ def, title, options, onExit }: { def: GameDef; title:
                       : "Type the word on any target to lock on — finish it to clear it. Esc releases a target."}
                   </p>
                   <div className="th-game-card-actions">
+                    {skin.status === "loading" && <span className="th-game-loading"><LoaderCircle size={16} className="th-spin" aria-hidden="true" /> Loading 3D scene… {Math.round(skin.progress * 100)}%</span>}
                     <button className="th-btn th-btn-primary th-btn-lg" autoFocus onClick={beginPlay}><Play size={18} aria-hidden="true" /> Start</button>
                   </div>
                 </>

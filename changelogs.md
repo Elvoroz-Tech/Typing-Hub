@@ -2,6 +2,30 @@
 
 Newest first. Every major change adds an entry here (see `docs/AI_DOCS_UPDATE_RULES.md`).
 
+## 2026-12-24 — v2.12.0: 3D arcade, six story games, new sound and music
+
+Owner: better visuals and sounds in all games, and more real games with stories (doc 37).
+
+**All 14 existing games**
+- Real 3D scenes with animated characters, light, shadows and weather. The 2D art remains as "Classic 2D" (automatic on
+  weak phones / data saver). Settings button in every game: graphics, music, sound volume; full-screen button.
+- Recorded sound effects (CC0) with room echo, background ambience, and live raga-style music that follows the action.
+- The Typing Detective: three new cases (six in total).
+
+**Six new 3D story games** (28 chapters, choices, checkpoints, stars, endings): Akshar Quest, The Haunted Haveli,
+Mission Mangal, Dak Express, Rajya, Rasoi Royale.
+
+**Games hub**: featured story, filters, "continue your story", covers from real screenshots; share images and
+VideoGame / ItemList structured data for every game.
+
+**Fixed**
+- Scores of word games, duels and the detective were never saved (`useSaveResult` dropped results without typed text),
+  so they were missing from history and achievements.
+- Type Racer never started in Exam mode. Duel messages were unreadable in the light theme.
+- Errors when leaving a race / duel / detective scene, and in the 2D rain.
+
+**New dependency**: `three` (MIT) — run `npm install`. No new environment variables.
+
 ## 2026-12-07 — v2.11.0: admin search in the top bar, visitor counter fixed, ad sizes, side rails, new ad editor
 
 Owner: the admin search sat in the sidebar; Visitors showed ~3–4 people a day while Cloudflare Web Analytics showed

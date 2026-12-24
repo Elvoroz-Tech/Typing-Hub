@@ -107,6 +107,11 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
       },
       {
+        // 3D models, sounds and covers never change inside a version folder (new files go to /arcade/v2).
+        source: "/arcade/v1/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         // The service worker must always be re-checked so updates reach users.
         source: "/sw.js",
         headers: [
